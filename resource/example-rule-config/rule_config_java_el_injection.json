@@ -1,0 +1,196 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_el_injection"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "parseExpression",
+          "calleeType": "org.springframework.expression.ExpressionParser",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "parseExpression",
+          "calleeType": "org.springframework.expression.spel.standard.SpelExpressionParser",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "ognl.Ognl",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "OGNL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "setValue",
+          "calleeType": "ognl.Ognl",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "OGNL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "parseExpression",
+          "calleeType": "ognl.Ognl",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "OGNL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "eval",
+          "calleeType": "org.mvel2.MVEL",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "MVEL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "evalToBoolean",
+          "calleeType": "org.mvel2.MVEL",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "MVEL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "evalToString",
+          "calleeType": "org.mvel2.MVEL",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "MVEL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "compileExpression",
+          "calleeType": "org.mvel2.MVEL",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "MVEL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "executeExpression",
+          "calleeType": "org.mvel2.MVEL",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "MVEL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "createExpression",
+          "calleeType": "org.apache.commons.jexl3.JexlEngine",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "JEXL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "createScript",
+          "calleeType": "org.apache.commons.jexl3.JexlEngine",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "JEXL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "createValueExpression",
+          "calleeType": "jakarta.el.ExpressionFactory",
+          "args": ["1"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "eval",
+          "calleeType": "jakarta.el.ELProcessor",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "direct"
+        },
+        {
+          "fsig": "createValueExpression",
+          "calleeType": "javax.el.ExpressionFactory",
+          "args": ["1"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "parse"
+        },
+        {
+          "fsig": "eval",
+          "calleeType": "javax.el.ELProcessor",
+          "args": ["0"],
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "direct"
+        }
+      ],
+      "ObjectTaintFuncCallSink": [
+        {
+          "fsig": "getValue",
+          "calleeType": "org.springframework.expression.Expression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "setValue",
+          "calleeType": "org.springframework.expression.Expression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "org.springframework.expression.spel.standard.SpelExpression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "setValue",
+          "calleeType": "org.springframework.expression.spel.standard.SpelExpression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "SpEL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "evaluate",
+          "calleeType": "org.apache.commons.jexl3.JexlExpression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "JEXL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "execute",
+          "calleeType": "org.apache.commons.jexl3.JexlScript",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "JEXL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "jakarta.el.ValueExpression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "evaluate"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "javax.el.ValueExpression",
+          "attribute": "JavaELInjection:CWE-917",
+          "elFamily": "EL",
+          "elPhase": "evaluate"
+        }
+      ]
+    }
+  }
+]

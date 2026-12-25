@@ -107,6 +107,15 @@
     "description": "Node.js CLI/script 污点追踪规则包"
   },
   {
+    "checkerPackId": "taint-flow-java-el-injection",
+    "checkerIds": [
+      "taint_flow_java_el_injection",
+      "callgraph",
+      "sanitizer"
+    ],
+    "description": "Opt-in Java expression language injection analysis (CWE-917)"
+  },
+  {
     "checkerPackId": "taint-flow-python-default",
     "checkerIds": [
       "taint_flow_python_input",
