@@ -1,0 +1,57 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_xxe"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "calleeType": "javax.xml.parsers.DocumentBuilder",
+          "fsig": "parse",
+          "args": ["0"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        { "calleeType": "javax.xml.parsers.SAXParser", "fsig": "parse", "args": ["0"], "attribute": "JavaXXE,CWE-611" },
+        {
+          "calleeType": "javax.xml.stream.XMLInputFactory",
+          "fsig": "createXMLStreamReader",
+          "args": ["0", "1"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        {
+          "calleeType": "javax.xml.stream.XMLInputFactory",
+          "fsig": "createXMLEventReader",
+          "args": ["0", "1"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        {
+          "calleeType": "javax.xml.transform.Transformer",
+          "fsig": "transform",
+          "args": ["0"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        {
+          "calleeType": "javax.xml.transform.TransformerFactory",
+          "fsig": "newTransformer",
+          "args": ["0"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        {
+          "calleeType": "javax.xml.validation.SchemaFactory",
+          "fsig": "newSchema",
+          "args": ["0"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        {
+          "calleeType": "javax.xml.validation.Validator",
+          "fsig": "validate",
+          "args": ["0"],
+          "attribute": "JavaXXE,CWE-611"
+        },
+        { "calleeType": "org.dom4j.io.SAXReader", "fsig": "read", "args": ["0"], "attribute": "JavaXXE,CWE-611" },
+        { "calleeType": "org.jdom2.input.SAXBuilder", "fsig": "build", "args": ["0"], "attribute": "JavaXXE,CWE-611" },
+        { "calleeType": "org.jdom.input.SAXBuilder", "fsig": "build", "args": ["0"], "attribute": "JavaXXE,CWE-611" },
+        { "calleeType": "org.xml.sax.XMLReader", "fsig": "parse", "args": ["0"], "attribute": "JavaXXE,CWE-611" }
+      ]
+    }
+  }
+]

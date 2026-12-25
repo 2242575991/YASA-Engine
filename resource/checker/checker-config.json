@@ -35,6 +35,12 @@
     "description": "CallGraph采集checker"
   },
   {
+    "checkerId": "taint_flow_java_xxe",
+    "checkerPath": "checker/taint/java/java-xxe-checker.ts",
+    "description": "Guard-aware Java XML external entity checker (CWE-611)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_xxe.json"
+  },
+  {
     "checkerId": "sanitizer",
     "checkerPath": "checker/sanitizer/sanitizer-checker.ts",
     "description": "Sanitizer checker",

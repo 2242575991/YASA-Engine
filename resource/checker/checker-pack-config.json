@@ -142,6 +142,15 @@
     "description": "Python Skill Script 污点追踪规则包"
   },
   {
+    "checkerPackId": "taint-flow-java-xxe",
+    "checkerIds": [
+      "taint_flow_java_xxe",
+      "callgraph",
+      "sanitizer"
+    ],
+    "description": "Guard-aware Java XML external entity analysis (CWE-611)"
+  },
+  {
     "checkerPackId": "antql-dataflow-inner",
     "checkerIds": [
       "antql_getbaseclass",
