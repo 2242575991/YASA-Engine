@@ -1,0 +1,199 @@
+[
+  {
+    "checkerIds": [
+      "taint_flow_php_unsafe_deserialization"
+    ],
+    "sources": {
+      "TaintSource": [
+        {
+          "className": "",
+          "path": "_GET",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "className": "",
+          "path": "_POST",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "className": "",
+          "path": "_COOKIE",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "className": "",
+          "path": "_REQUEST",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "className": "",
+          "path": "_FILES",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "className": "",
+          "path": "_SERVER",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "unserialize",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpUnsafeDeserialization"
+        },
+        {
+          "fsig": "igbinary_unserialize",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpUnsafeDeserialization"
+        },
+        {
+          "fsig": "yaml_parse",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpUnsafeDeserialization"
+        },
+        {
+          "fsig": "yaml_parse_file",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpUnsafeDeserialization"
+        },
+        {
+          "fsig": "file_exists",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "is_file",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "is_dir",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "is_readable",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "filesize",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "filetype",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "filemtime",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "stat",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "lstat",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "file_get_contents",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "fopen",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "md5_file",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "sha1_file",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "getimagesize",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "exif_read_data",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "unlink",
+          "args": [
+            "0"
+          ],
+          "attribute": "PhpPharDeserialization"
+        },
+        {
+          "fsig": "copy",
+          "args": [
+            "0",
+            "1"
+          ],
+          "attribute": "PhpPharDeserialization"
+        }
+      ]
+    }
+  }
+]

@@ -223,6 +223,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go.json"
   },
   {
+    "checkerId": "taint_flow_php_unsafe_deserialization",
+    "checkerPath": "checker/taint/php/php-deserialization-checker.ts",
+    "description": "PHP unsafe deserialization and Phar stream paths with local guards (CWE-502)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_deserialization.json"
+  },
+  {
     "checkerId": "callchain_js",
     "checkerPath": "checker/callchain/js/js-callchain-checker.ts",
     "description": "JavaScript callchain checker，只检测sink匹配并输出调用链路",
