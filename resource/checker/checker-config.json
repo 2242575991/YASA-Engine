@@ -58,6 +58,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go.json"
   },
   {
+    "checkerId": "taint_flow_js_ssrf_guard",
+    "checkerPath": "checker/taint/js/js-ssrf-guard-checker.ts",
+    "description": "Opt-in JavaScript/TypeScript guard-aware SSRF checker (CWE-918)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_ssrf_guard.json"
+  },
+  {
     "checkerId": "taint_flow_go_input",
     "checkerPath": "checker/taint/go/go-default-taint-checker.ts",
     "description": "Go framework checker，会使用CallGraph边界制作entrypoint",

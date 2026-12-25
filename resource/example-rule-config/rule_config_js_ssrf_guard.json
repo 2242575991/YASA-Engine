@@ -1,0 +1,192 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_ssrf_guard"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "req.query",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "req.params",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "req.body",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "req.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "req.url",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "ctx.query",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "ctx.params",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "ctx.request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "ctx.request.query",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "this.ctx.query",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "this.ctx.params",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "this.ctx.request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "process.argv",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        },
+        {
+          "path": "process.env",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "kind": "JS_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fetch",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "globalThis.fetch",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios.get",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios.post",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios.put",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios.delete",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios.request",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "axios",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.get",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.request",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "https.get",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "https.request",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "got",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "got.get",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "got.post",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "undici.request",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "undici.fetch",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "superagent.get",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "superagent.post",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        }
+      ]
+    }
+  }
+]

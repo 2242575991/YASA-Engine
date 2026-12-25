@@ -19,6 +19,14 @@
     "description": "golang污点追踪-对外默认使用规则包"
   },
   {
+    "checkerPackId": "taint-flow-js-ssrf-guard",
+    "checkerIds": [
+      "taint_flow_js_ssrf_guard",
+      "callgraph"
+    ],
+    "description": "Opt-in JavaScript/TypeScript guard-aware SSRF analysis (CWE-918)"
+  },
+  {
     "checkerPackId": "taint-flow-golang-inner",
     "checkerIds": [
       "taint_flow_gin_input_inner",
