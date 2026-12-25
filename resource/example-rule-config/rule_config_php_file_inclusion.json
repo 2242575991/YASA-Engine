@@ -1,0 +1,13 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_file_inclusion"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "include", "args": [0], "attribute": "CWE-98" },
+        { "fsig": "include_once", "args": [0], "attribute": "CWE-98" },
+        { "fsig": "require", "args": [0], "attribute": "CWE-98" },
+        { "fsig": "require_once", "args": [0], "attribute": "CWE-98" }
+      ]
+    }
+  }
+]

@@ -155,6 +155,13 @@
     "description": "antql数据流-蚂蚁内部使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-php-file-inclusion",
+    "checkerIds": [
+      "taint_flow_php_file_inclusion"
+    ],
+    "description": "Opt-in PHP dynamic file inclusion and stream-wrapper guard checker (CWE-98)"
+  },
+  {
     "checkerPackId": "java-sdk-inner",
     "checkerIds": [
       "get_file_ast",
