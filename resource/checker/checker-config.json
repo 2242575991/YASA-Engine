@@ -169,6 +169,12 @@
     "description": "Python脚本命令行参数source添加，支持argparse/sys.argv/input/os.environ/getopt等"
   },
   {
+    "checkerId": "taint_flow_php_sql_injection_guard",
+    "checkerPath": "checker/taint/php/php-sqli-guard-checker.ts",
+    "description": "Guard-aware PHP SQL template injection checker (CWE-89)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_sqli_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_skill_script_input",
     "checkerPath": "checker/taint/python/skill-script-taint-checker.ts",
     "description": "Python skill目录脚本命令行参数source添加，支持argparse/sys.argv/input/os.environ/getopt等"

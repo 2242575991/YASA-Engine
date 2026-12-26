@@ -1,0 +1,113 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_sql_injection_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "mysqli_query",
+          "args": ["1"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "mysqli_real_query",
+          "args": ["1"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "mysqli_multi_query",
+          "args": ["1"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "mysqli_prepare",
+          "args": ["1"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "query",
+          "calleeType": "PDO",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "exec",
+          "calleeType": "PDO",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "prepare",
+          "calleeType": "PDO",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "query",
+          "calleeType": "mysqli",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "real_query",
+          "calleeType": "mysqli",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "multi_query",
+          "calleeType": "mysqli",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "prepare",
+          "calleeType": "mysqli",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "query",
+          "calleeType": "wpdb",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "get_results",
+          "calleeType": "wpdb",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "get_var",
+          "calleeType": "wpdb",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "query",
+          "calleeType": "Db",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "execute",
+          "calleeType": "Db",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "select",
+          "calleeType": "DB",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "fsig": "statement",
+          "calleeType": "DB",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        }
+      ]
+    }
+  }
+]

@@ -120,6 +120,11 @@
     "description": "python污点追踪-对外默认使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-php-sql-injection-guard",
+    "checkerIds": ["taint_flow_php_sql_injection_guard", "callgraph"],
+    "description": "Opt-in guard-aware PHP SQL injection analysis (CWE-89)"
+  },
+  {
     "checkerPackId": "taint-flow-python-inner",
     "checkerIds": [
       "taint_flow_python_input_inner",
