@@ -60,6 +60,15 @@
     "description": "java污点追踪-对外默认使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-java-jndi-ldap-guard",
+    "checkerIds": [
+      "taint_flow_java_jndi_ldap_guard",
+      "callgraph",
+      "sanitizer"
+    ],
+    "description": "Opt-in guard-aware Java JNDI lookup and LDAP injection checks"
+  },
+  {
     "checkerPackId": "taint-flow-java-inner",
     "checkerIds": [
       "taint_flow_java_input_inner",

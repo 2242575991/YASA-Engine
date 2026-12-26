@@ -46,6 +46,12 @@
     "description": "为第三方库方法cobra.command做建模，添加entryPoints"
   },
   {
+    "checkerId": "taint_flow_java_jndi_ldap_guard",
+    "checkerPath": "checker/taint/java/java-jndi-ldap-guard-checker.ts",
+    "description": "Opt-in guard-aware Java JNDI lookup and LDAP injection checker (CWE-74 / CWE-90)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_jndi_ldap_guard.json"
+  },
+  {
     "checkerId": "taint_flow_gin_input",
     "checkerPath": "checker/taint/go/gin-default-taint-checker.ts",
     "description": "Gin taint_flow checker，不会使用CallGraph边界制作entrypoint",

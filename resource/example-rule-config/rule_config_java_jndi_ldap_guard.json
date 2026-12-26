@@ -1,0 +1,169 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_jndi_ldap_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getParameter",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getHeader",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getRequestURI",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getParameter",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getHeader",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getRequestURI",
+          "kind": "JAVA_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.Context",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.InitialContext",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.directory.DirContext",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.directory.InitialDirContext",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.ldap.LdapContext",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "javax.naming.ldap.InitialLdapContext",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "org.springframework.jndi.JndiTemplate",
+          "fsig": "lookup"
+        },
+        {
+          "args": ["0"],
+          "attribute": ["JavaJndiLookup", "CWE-74"],
+          "calleeType": "com.sun.rowset.JdbcRowSetImpl",
+          "fsig": "setDataSourceName"
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.directory.DirContext",
+          "fsig": "search",
+          "argNum": 3
+        },
+        {
+          "args": ["0", "1", "2"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.directory.DirContext",
+          "fsig": "search",
+          "argNum": 4
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.directory.InitialDirContext",
+          "fsig": "search",
+          "argNum": 3
+        },
+        {
+          "args": ["0", "1", "2"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.directory.InitialDirContext",
+          "fsig": "search",
+          "argNum": 4
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.ldap.LdapContext",
+          "fsig": "search",
+          "argNum": 3
+        },
+        {
+          "args": ["0", "1", "2"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.ldap.LdapContext",
+          "fsig": "search",
+          "argNum": 4
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.ldap.InitialLdapContext",
+          "fsig": "search",
+          "argNum": 3
+        },
+        {
+          "args": ["0", "1", "2"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "javax.naming.ldap.InitialLdapContext",
+          "fsig": "search",
+          "argNum": 4
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "org.springframework.ldap.core.LdapTemplate",
+          "fsig": "search"
+        },
+        {
+          "args": ["0", "1"],
+          "attribute": ["JavaLdapInjection", "CWE-90"],
+          "calleeType": "org.springframework.ldap.core.LdapTemplate",
+          "fsig": "authenticate"
+        }
+      ]
+    }
+  }
+]
