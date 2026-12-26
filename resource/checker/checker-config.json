@@ -81,6 +81,12 @@
     "description": "Mux entryPoint采集以及框架source添加"
   },
   {
+    "checkerId": "taint_flow_js_cmd_injection_guard",
+    "checkerPath": "checker/taint/js/js-cmd-injection-guard-checker.ts",
+    "description": "Opt-in JavaScript/TypeScript OS command injection checker with guard-aware suppression (CWE-78)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_cmd_injection_guard.json"
+  },
+  {
     "checkerId": "gRpc-entryPoint-collect-checker",
     "checkerPath": "checker/taint/go/gRpc-entrypoint-collect-checker.ts",
     "description": "gRpc entrypoint采集以及框架source添加"

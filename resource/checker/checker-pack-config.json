@@ -89,6 +89,15 @@
     "description": "js污点追踪-蚂蚁内部使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-js-cmd-injection-guard",
+    "checkerIds": [
+      "taint_flow_js_cmd_injection_guard",
+      "callgraph",
+      "sanitizer"
+    ],
+    "description": "Opt-in JavaScript/TypeScript command injection guard analysis (CWE-78)"
+  },
+  {
     "checkerPackId": "taint-flow-express",
     "checkerIds": [
       "taint_flow_express_input",

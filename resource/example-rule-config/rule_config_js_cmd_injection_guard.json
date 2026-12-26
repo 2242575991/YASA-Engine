@@ -1,0 +1,40 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_cmd_injection_guard"],
+    "sources": {
+      "TaintSource": [
+        { "path": "req.query", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "req.params", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "req.body", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "req.headers", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "req.url", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "request.query", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "request.body", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "ctx.query", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "ctx.request.body", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "process.argv", "scopeFile": "all", "scopeFunc": "all" },
+        { "path": "process.env", "scopeFile": "all", "scopeFunc": "all" }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "child_process.exec", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "child_process.execSync", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "child_process.spawn", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "child_process.spawnSync", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "child_process.execFile", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "child_process.execFileSync", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "exec", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "execSync", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "spawn", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "spawnSync", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "execFile", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "execFileSync", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "execa", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "execaCommand", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "execaSync", "args": ["0", "1"], "attribute": "CWE-78" },
+        { "fsig": "shelljs.exec", "args": ["0"], "attribute": "CWE-78" }
+      ]
+    }
+  }
+]
