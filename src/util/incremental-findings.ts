@@ -463,14 +463,25 @@ function remapArtifactUri(uri: string, sourceRootRemap: SourceRootRemap | undefi
   const comparableRawPath = rawPath.replace(/^\/+/, '')
   const suffix = normalizedPath === normalizedBaseRoot ? '' : comparableRawPath.slice(sourceRootRemap.baseRoot.length)
   const mapped = `${sourceRootRemap.headRoot}${suffix}`
-  if (uri.startsWith('file:///')) return `file:///${mapped}`
-  if (uri.startsWith('file://')) return `file://${mapped}`
+  if (uri.startsWith('file://')) {
+    const encodedPath = encodeURI(mapped).replace(/[?#]/g, (character) => encodeURIComponent(character))
+    if (uri.startsWith('file:///')) return `file:///${encodedPath}`
+    return `file://${encodedPath}`
+  }
   if (uri.startsWith('/')) return `/${mapped}`
   return mapped
 }
 
 function stripUriPrefix(uri: string): string {
-  return uri.replace(/^file:\/\//, '').replace(/\\/g, '/')
+  let filePath = uri.replace(/^file:\/\//, '')
+  if (uri.startsWith('file://')) {
+    try {
+      filePath = decodeURIComponent(filePath)
+    } catch {
+      // Legacy reports can contain unescaped percent characters in file paths.
+    }
+  }
+  return filePath.replace(/\\/g, '/')
 }
 
 function normalizePathPreserveCase(filePath: string): string {
@@ -601,7 +612,7 @@ function normalizeLocationForId(location: FindingLocation | null): string {
 }
 
 function normalizePath(filePath: string): string {
-  return filePath.replace(/^file:\/\//, '').replace(/^\/+/, '').replace(/\\/g, '/').toLowerCase()
+  return stripUriPrefix(filePath).replace(/^\/+/, '').toLowerCase()
 }
 
 function cloneSarifWithResults(source: SarifLog, results: SarifResult[]): SarifLog {
