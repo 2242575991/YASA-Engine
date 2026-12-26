@@ -1,0 +1,175 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_ssti"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getParameter",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getParameterValues",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getHeader",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getReader",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getParameter",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getParameterValues",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getHeader",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getReader",
+          "kind": "JAVA_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "calleeType": "freemarker.template.Template",
+          "fsig": "Template",
+          "args": ["1"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "freemarker-source"
+        },
+        {
+          "calleeType": "freemarker.cache.StringTemplateLoader",
+          "fsig": "putTemplate",
+          "args": ["1"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "loader-source"
+        },
+        {
+          "calleeType": "freemarker.template.Template",
+          "fsig": "process",
+          "args": ["-1"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "freemarker-process"
+        },
+        {
+          "calleeType": "org.apache.velocity.app.Velocity",
+          "fsig": "evaluate",
+          "args": ["3"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "org.apache.velocity.app.VelocityEngine",
+          "fsig": "evaluate",
+          "args": ["3"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "org.apache.velocity.app.Velocity",
+          "fsig": "mergeTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "org.apache.velocity.app.VelocityEngine",
+          "fsig": "mergeTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "org.thymeleaf.TemplateEngine",
+          "fsig": "process",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "org.thymeleaf.spring5.SpringTemplateEngine",
+          "fsig": "process",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "org.thymeleaf.spring6.SpringTemplateEngine",
+          "fsig": "process",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "org.thymeleaf.ITemplateEngine",
+          "fsig": "process",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "name"
+        },
+        {
+          "calleeType": "io.pebbletemplates.pebble.PebbleEngine",
+          "fsig": "getLiteralTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "com.mitchellbosecke.pebble.PebbleEngine",
+          "fsig": "getLiteralTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "com.hubspot.jinjava.Jinjava",
+          "fsig": "render",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "com.github.mustachejava.MustacheFactory",
+          "fsig": "compile",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        },
+        {
+          "calleeType": "com.github.mustachejava.DefaultMustacheFactory",
+          "fsig": "compile",
+          "args": ["0"],
+          "attribute": "JavaSSTI:CWE-1336",
+          "sstiKind": "inline"
+        }
+      ]
+    }
+  }
+]

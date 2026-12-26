@@ -51,6 +51,11 @@
     "description": "golang CLI/script 污点追踪规则包"
   },
   {
+    "checkerPackId": "taint-flow-java-ssti",
+    "checkerIds": ["taint_flow_java_ssti", "callgraph", "sanitizer"],
+    "description": "Opt-in Java server-side template injection checks (CWE-1336)"
+  },
+  {
     "checkerPackId": "taint-flow-java-default",
     "checkerIds": [
       "taint_flow_java_input",

@@ -20,6 +20,12 @@
     "description": "antql_hasflow"
   },
   {
+    "checkerId": "taint_flow_java_ssti",
+    "checkerPath": "checker/taint/java/java-ssti-checker.ts",
+    "description": "Opt-in guard-aware Java template source injection checker (CWE-1336)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_ssti.json"
+  },
+  {
     "checkerId": "antql_hasfunctioncall",
     "checkerPath": "checker/antql/rules/antql-hasfunctioncall.ts",
     "description": "antql_hasfunctioncall"
