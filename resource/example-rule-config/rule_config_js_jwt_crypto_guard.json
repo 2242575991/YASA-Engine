@@ -1,0 +1,64 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_jwt_crypto_guard"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "jsonwebtoken.decode",
+          "kind": "jwt-decode",
+          "cwe": "CWE-347",
+          "message": "Untrusted JWT decoded without prior successful verification"
+        },
+        {
+          "fsig": "jose.decodeJwt",
+          "kind": "jwt-decode",
+          "cwe": "CWE-347",
+          "message": "Untrusted JWT decoded without prior successful verification"
+        },
+        {
+          "fsig": "jsonwebtoken.verify",
+          "kind": "jwt-verify",
+          "cwe": "CWE-347",
+          "message": "JWT verification requires a strong algorithm allowlist and expiration checking"
+        },
+        {
+          "fsig": "jose.jwtVerify",
+          "kind": "jwt-verify",
+          "cwe": "CWE-347",
+          "message": "JWT verification requires a strong algorithm allowlist and expiration checking"
+        },
+        {
+          "fsig": "crypto.createHash",
+          "kind": "weak-hash",
+          "cwe": "CWE-328",
+          "message": "Untrusted password or secret passed to MD5/SHA-1 hashing"
+        },
+        {
+          "fsig": "crypto.createCipher",
+          "kind": "legacy-cipher",
+          "cwe": "CWE-327",
+          "message": "Deprecated createCipher uses unsafe password-based key/IV derivation"
+        },
+        {
+          "fsig": "https.Agent",
+          "kind": "tls-verification",
+          "cwe": "CWE-295",
+          "message": "TLS certificate verification explicitly disabled"
+        },
+        {
+          "fsig": "tls.connect",
+          "kind": "tls-verification",
+          "cwe": "CWE-295",
+          "message": "TLS certificate verification explicitly disabled"
+        },
+        {
+          "fsig": "secret.compare",
+          "kind": "timing-compare",
+          "cwe": "CWE-208",
+          "message": "Secret values compared without a constant-time comparison"
+        }
+      ]
+    }
+  }
+]

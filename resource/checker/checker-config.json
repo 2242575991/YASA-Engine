@@ -143,6 +143,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_python.json"
   },
   {
+    "checkerId": "taint_flow_js_jwt_crypto_guard",
+    "checkerPath": "checker/taint/js/js-jwt-crypto-guard-checker.ts",
+    "description": "Guard-aware JavaScript/TypeScript JWT, secret hashing and TLS verification checks",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_jwt_crypto_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_input_inner",
     "checkerPath": "checker/taint/python/python-taint-checker.ts",
     "description": "Python污点分析checker，不会使用CallGraph边界制作entrypoint，蚂蚁内部使用",
