@@ -178,6 +178,11 @@
     "description": "Go callchain checker - 只检测sink匹配"
   },
   {
+    "checkerPackId": "taint-flow-js-nosql-injection-guard",
+    "checkerIds": ["taint_flow_js_nosql_injection_guard", "callgraph"],
+    "description": "Opt-in MongoDB/Mongoose guard-aware NoSQL injection analysis (CWE-943)"
+  },
+  {
     "checkerPackId": "callchain-js",
     "checkerIds": [
       "callchain_js"

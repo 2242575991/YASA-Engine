@@ -1,0 +1,178 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_nosql_injection_guard"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "req.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "req.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "req.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "req.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "req.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "this.ctx.request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "this.ctx.request.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "this.ctx.request.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "this.ctx.request.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "this.ctx.request.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "*.find",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.findOne",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.findOneAndDelete",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.deleteOne",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.deleteMany",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.countDocuments",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.aggregate",
+          "args": ["0"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.findOneAndUpdate",
+          "args": ["0", "1"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.findOneAndReplace",
+          "args": ["0", "1"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.updateOne",
+          "args": ["0", "1"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.updateMany",
+          "args": ["0", "1"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.distinct",
+          "args": ["1"],
+          "attribute": "NoSQLInjection"
+        },
+        {
+          "fsig": "*.$where",
+          "args": ["0"],
+          "attribute": "NoSQLJavaScriptInjection"
+        }
+      ]
+    }
+  }
+]

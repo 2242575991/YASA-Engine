@@ -137,6 +137,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_nodejs_cli.json"
   },
   {
+    "checkerId": "taint_flow_js_nosql_injection_guard",
+    "checkerPath": "checker/taint/js/js-nosqli-guard-checker.ts",
+    "description": "Opt-in MongoDB/Mongoose guard-aware NoSQL injection checker (CWE-943)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_nosqli_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_input",
     "checkerPath": "checker/taint/python/python-default-taint-checker.ts",
     "description": "Python污点分析checker，会使用CallGraph边界制作entrypoint",
