@@ -70,6 +70,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go.json"
   },
   {
+    "checkerId": "taint_flow_php_ssrf_guard",
+    "checkerPath": "checker/taint/php/php-ssrf-guard-checker.ts",
+    "description": "Opt-in PHP outbound HTTP SSRF checker with destination guards (CWE-918)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_ssrf_guard.json"
+  },
+  {
     "checkerId": "taint_flow_go_cli_input",
     "checkerPath": "checker/taint/go/go-cli-taint-checker.ts",
     "description": "Go CLI/script checker，标记命令行参数 source",

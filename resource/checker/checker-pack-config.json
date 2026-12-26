@@ -164,6 +164,14 @@
     "description": "java的sdk-蚂蚁内部使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-php-ssrf-guard",
+    "checkerIds": [
+      "taint_flow_php_ssrf_guard",
+      "callgraph"
+    ],
+    "description": "Opt-in PHP SSRF destination guard analysis (CWE-918)"
+  },
+  {
     "checkerPackId": "callchain-java",
     "checkerIds": [
       "callchain_java"

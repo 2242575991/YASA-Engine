@@ -1,0 +1,150 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_ssrf_guard"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "_GET",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_POST",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_REQUEST",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_COOKIE",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_SERVER",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_FILES",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "curl_init",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "file_get_contents",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "fopen",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "fsockopen",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "stream_socket_client",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "get_headers",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "getimagesize",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "wp_remote_get",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "wp_remote_post",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "wp_remote_request",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "wp_safe_remote_get",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "curl_setopt",
+          "args": [2],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "SimpleXMLElement",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "request",
+          "calleeType": "GuzzleHttp\\Client",
+          "args": [1],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "get",
+          "calleeType": "GuzzleHttp\\Client",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "post",
+          "calleeType": "GuzzleHttp\\Client",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "request",
+          "calleeType": "Symfony\\Component\\HttpClient\\HttpClient",
+          "args": [1],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "get",
+          "calleeType": "Illuminate\\Support\\Facades\\Http",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "post",
+          "calleeType": "Illuminate\\Support\\Facades\\Http",
+          "args": [0],
+          "attribute": ["CWE-918"]
+        },
+        {
+          "fsig": "send",
+          "calleeType": "Illuminate\\Support\\Facades\\Http",
+          "args": [1],
+          "attribute": ["CWE-918"]
+        }
+      ]
+    }
+  }
+]
