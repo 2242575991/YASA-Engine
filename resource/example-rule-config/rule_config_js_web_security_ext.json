@@ -1,0 +1,126 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "request.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ],
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "searchParams.get",
+          "calleeType": "",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "vm.runInNewContext",
+          "args": ["0"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "vm.runInThisContext",
+          "args": ["0"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "Function",
+          "args": ["*"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "eval",
+          "args": ["0"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "res.redirect",
+          "args": ["0"],
+          "attribute": "NodejsOpenRedirect",
+          "sanitizerIds": ["ext.js.uri-component"],
+          "argNum": 1
+        },
+        {
+          "fsig": "res.send",
+          "args": ["0"],
+          "attribute": "NodejsXSS",
+          "sanitizerIds": ["ext.js.dompurify", "ext.js.html"]
+        },
+        {
+          "fsig": "document.write",
+          "args": ["*"],
+          "attribute": "NodejsXSS",
+          "sanitizerIds": ["ext.js.dompurify", "ext.js.html"]
+        },
+        {
+          "fsig": "sequelize.query",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection"
+        },
+        {
+          "fsig": "knex.raw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection"
+        },
+        {
+          "fsig": "fs.readFileSync",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext.js.basename"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext.js.dompurify",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "DOMPurify.sanitize",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.js.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "validator.escape",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.js.uri-component",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "encodeURIComponent",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.js.basename",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "path.basename",
+        "args": ["0"]
+      }
+    ]
+  }
+]

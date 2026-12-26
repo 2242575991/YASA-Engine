@@ -1,0 +1,131 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input", "taint_flow_java_input_inner"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getQueryParams",
+          "calleeType": "org.springframework.http.server.reactive.ServerHttpRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getFirst",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "jakarta.servlet.http.Cookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getOriginalFilename",
+          "calleeType": "org.springframework.web.multipart.MultipartFile",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "exec",
+          "calleeType": "Runtime",
+          "args": ["0"],
+          "attribute": "JavaCommandExec"
+        },
+        {
+          "fsig": "command",
+          "calleeType": "ProcessBuilder",
+          "args": ["0"],
+          "attribute": "JavaCommandExec"
+        },
+        {
+          "fsig": "eval",
+          "calleeType": "javax.script.ScriptEngine",
+          "args": ["0"],
+          "attribute": "JavaCodeInjection"
+        },
+        {
+          "fsig": "forName",
+          "calleeType": "Class",
+          "args": ["0"],
+          "attribute": "JavaUnsafeReflection"
+        },
+        {
+          "fsig": "openConnection",
+          "calleeType": "java.net.URL",
+          "args": ["-1"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "getForObject",
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "readAllBytes",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "write",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "sendRedirect",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0"],
+          "attribute": "JavaOpenRedirect"
+        },
+        {
+          "fsig": "print",
+          "calleeType": "java.io.PrintWriter",
+          "args": ["0"],
+          "attribute": "JavaXSS",
+          "sanitizerIds": ["ext.java.html", "ext.java.esapi-html"]
+        },
+        {
+          "fsig": "executeQuery",
+          "calleeType": "java.sql.Statement",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection",
+          "sanitizerIds": ["ext.java.integer"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext.java.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlEscape",
+        "calleeType": "org.springframework.web.util.HtmlUtils",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.java.esapi-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "encodeForHTML",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.java.integer",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseInt",
+        "calleeType": "Integer",
+        "args": ["0"]
+      }
+    ]
+  }
+]

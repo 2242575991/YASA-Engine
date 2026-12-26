@@ -1,0 +1,133 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "_COOKIE",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_FILES",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "_SERVER",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ],
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Request.input",
+          "calleeType": "",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Request.query",
+          "calleeType": "",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "eval",
+          "args": ["0"],
+          "attribute": "PhpCodeInjection"
+        },
+        {
+          "fsig": "preg_replace",
+          "args": ["0"],
+          "attribute": "PhpRegexInjection"
+        },
+        {
+          "fsig": "unserialize",
+          "args": ["0"],
+          "attribute": "PhpDeserialization"
+        },
+        {
+          "fsig": "header",
+          "args": ["0"],
+          "attribute": "PhpHeaderInjection"
+        },
+        {
+          "fsig": "move_uploaded_file",
+          "args": ["1"],
+          "attribute": "PhpPathTraversal",
+          "sanitizerIds": ["ext.php.basename"]
+        },
+        {
+          "fsig": "file_put_contents",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal",
+          "sanitizerIds": ["ext.php.basename"]
+        },
+        {
+          "fsig": "unlink",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal",
+          "sanitizerIds": ["ext.php.basename"]
+        },
+        {
+          "fsig": "simplexml_load_string",
+          "args": ["0"],
+          "attribute": "PhpXXE"
+        },
+        {
+          "fsig": "printf",
+          "args": ["0"],
+          "attribute": "PhpXSS",
+          "sanitizerIds": ["ext.php.html"]
+        },
+        {
+          "fsig": "system",
+          "args": ["0"],
+          "attribute": "PhpCommandInjection",
+          "sanitizerIds": ["ext.php.shell-arg"]
+        },
+        {
+          "fsig": "mysqli_query",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext.php.integer"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext.php.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlspecialchars",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.php.integer",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "intval",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.php.shell-arg",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeshellarg",
+        "args": ["0"]
+      },
+      {
+        "id": "ext.php.basename",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "basename",
+        "args": ["0"]
+      }
+    ]
+  }
+]
