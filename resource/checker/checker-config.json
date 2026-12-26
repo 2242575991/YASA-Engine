@@ -86,6 +86,12 @@
     "description": "gRpc entrypoint采集以及框架source添加"
   },
   {
+    "checkerId": "taint_flow_php_xxe_guard",
+    "checkerPath": "checker/taint/php/php-xxe-guard-checker.ts",
+    "description": "Guard-aware PHP XML external entity checker (CWE-611)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_xxe_guard.json"
+  },
+  {
     "checkerId": "go-main-entryPoints-collection",
     "checkerPath": "checker/taint/go/main-entrypoint-collect-checker.ts",
     "description": "go-main-entryPoints-collection"

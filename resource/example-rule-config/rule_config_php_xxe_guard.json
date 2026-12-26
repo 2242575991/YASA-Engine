@@ -1,0 +1,17 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_xxe_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "loadXML", "calleeType": "DOMDocument", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "load", "calleeType": "DOMDocument", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "simplexml_load_string", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "simplexml_load_file", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "SimpleXMLElement", "calleeType": "SimpleXMLElement", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "XML", "calleeType": "XMLReader", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "open", "calleeType": "XMLReader", "args": ["0"], "attribute": "PhpXXE" },
+        { "fsig": "xml_parse", "args": ["1"], "attribute": "PhpXXE" }
+      ]
+    }
+  }
+]
