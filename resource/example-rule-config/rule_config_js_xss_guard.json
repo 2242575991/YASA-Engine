@@ -1,0 +1,127 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_xss_guard"],
+    "xssGuard": {
+      "sourcePrefixes": [
+        "req.query",
+        "req.body",
+        "req.params",
+        "req.headers",
+        "req.url",
+        "request.query",
+        "request.body",
+        "request.params",
+        "request.headers",
+        "request.url",
+        "ctx.query",
+        "ctx.request.body",
+        "ctx.params",
+        "location",
+        "window.location",
+        "document.location",
+        "document.URL",
+        "document.referrer",
+        "document.cookie",
+        "event.data",
+        "event.target.value"
+      ],
+      "sanitizerCalls": [
+        "DOMPurify.sanitize",
+        "sanitizeHtml",
+        "xss",
+        "escapeHtml",
+        "he.encode",
+        "validator.escape",
+        "_.escape"
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "res.send",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "res.write",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "res.end",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "reply.send",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "response.send",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "response.write",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "response.end",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "document.write",
+          "args": ["*"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "document.writeln",
+          "args": ["*"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "*.insertAdjacentHTML",
+          "args": ["1"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "*.createContextualFragment",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "jQuery.html",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "jQuery().html",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "$().html",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        }
+      ],
+      "FieldTaintSink": [
+        {
+          "field": "innerHTML",
+          "attribute": "CWE-79"
+        },
+        {
+          "field": "outerHTML",
+          "attribute": "CWE-79"
+        },
+        {
+          "field": "dangerouslySetInnerHTML",
+          "attribute": "CWE-79"
+        }
+      ]
+    }
+  }
+]

@@ -191,6 +191,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_test.json"
   },
   {
+    "checkerId": "taint_flow_js_xss_guard",
+    "checkerPath": "checker/taint/js/js-xss-guard-checker.ts",
+    "description": "Opt-in JavaScript/TypeScript HTML XSS guard analysis (CWE-79)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_xss_guard.json"
+  },
+  {
     "checkerId": "go-restful-entryPoints-collect-checker",
     "checkerPath": "checker/taint/go/restful-entrypoint-collect-checker.ts",
     "description": "go-restful entrypoint采集以及框架source添加"
