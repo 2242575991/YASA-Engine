@@ -96,6 +96,12 @@
     "description": "为Go内置库方法sync.Once.Do做建模，执行且只执行一次传给Do方法的funcDef"
   },
   {
+    "checkerId": "taint_flow_js_path_traversal_guard",
+    "checkerPath": "checker/taint/js/js-path-traversal-guard-checker.ts",
+    "description": "Opt-in JavaScript/TypeScript guard-aware file and archive path traversal checker (CWE-22)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_path_traversal_guard.json"
+  },
+  {
     "checkerId": "urfave-cli-builtIn",
     "checkerPath": "checker/taint/go/urfave-cli-checker.ts",
     "description": "为第三方库方法urfave.cli做建模，添加entryPoints"

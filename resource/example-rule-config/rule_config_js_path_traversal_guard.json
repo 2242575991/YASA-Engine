@@ -1,0 +1,95 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_path_traversal_guard"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fs.readFile",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.readFileSync",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.writeFile",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.writeFileSync",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.createReadStream",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.createWriteStream",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.unlink",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.unlinkSync",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.rm",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.rmSync",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.open",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.promises.readFile",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.promises.writeFile",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.promises.unlink",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "fs.promises.rm",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "res.sendFile",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "res.download",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        }
+      ]
+    }
+  }
+]

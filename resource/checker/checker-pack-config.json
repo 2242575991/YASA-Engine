@@ -133,6 +133,11 @@
     "description": "python污点追踪-蚂蚁内部使用的规则包"
   },
   {
+    "checkerPackId": "taint-flow-js-path-traversal-guard",
+    "checkerIds": ["taint_flow_js_path_traversal_guard", "callgraph"],
+    "description": "Opt-in JavaScript/TypeScript file and archive path traversal guards (CWE-22)"
+  },
+  {
     "checkerPackId": "taint-flow-python-skill-script",
     "checkerIds": [
       "taint_flow_python_skill_script_input",
