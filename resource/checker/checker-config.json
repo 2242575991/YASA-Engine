@@ -25,6 +25,12 @@
     "description": "antql_hasfunctioncall"
   },
   {
+    "checkerId": "taint_flow_java_open_redirect_guard",
+    "checkerPath": "checker/taint/java/java-open-redirect-guard-checker.ts",
+    "description": "Guard-aware Java open redirect checker (CWE-601)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_open_redirect_guard.json"
+  },
+  {
     "checkerId": "antql_hasproperty",
     "checkerPath": "checker/antql/rules/antql-hasproperty.ts",
     "description": "antql_hasproperty"

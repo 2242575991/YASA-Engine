@@ -1,0 +1,171 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_open_redirect_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getParameter",
+          "calleeType": "javax.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getHeader",
+          "calleeType": "javax.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getQueryString",
+          "calleeType": "javax.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getRequestURI",
+          "calleeType": "javax.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getParameter",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getQueryString",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getRequestURI",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "sendRedirect",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "redirectKind": "location-header"
+        },
+        {
+          "fsig": "addHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "redirectKind": "location-header"
+        },
+        {
+          "fsig": "sendRedirect",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "redirectKind": "location-header"
+        },
+        {
+          "fsig": "addHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "redirectKind": "location-header"
+        },
+        {
+          "fsig": "RedirectView",
+          "calleeType": "org.springframework.web.servlet.view.RedirectView",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "org.springframework.web.servlet.view.RedirectView",
+          "calleeType": "org.springframework.web.servlet.view.RedirectView",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "setUrl",
+          "calleeType": "org.springframework.web.servlet.view.RedirectView",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "ModelAndView",
+          "calleeType": "org.springframework.web.servlet.ModelAndView",
+          "args": ["0"],
+          "attribute": "CWE-601",
+          "redirectKind": "redirect-view-name"
+        },
+        {
+          "fsig": "org.springframework.web.servlet.ModelAndView",
+          "calleeType": "org.springframework.web.servlet.ModelAndView",
+          "args": ["0"],
+          "attribute": "CWE-601",
+          "redirectKind": "redirect-view-name"
+        },
+        {
+          "fsig": "location",
+          "calleeType": "org.springframework.http.ResponseEntity.BodyBuilder",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "location",
+          "calleeType": "org.springframework.http.ResponseEntity.HeadersBuilder",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "setLocation",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "seeOther",
+          "calleeType": "javax.ws.rs.core.Response",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "temporaryRedirect",
+          "calleeType": "javax.ws.rs.core.Response",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "location",
+          "calleeType": "javax.ws.rs.core.Response.ResponseBuilder",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "seeOther",
+          "calleeType": "jakarta.ws.rs.core.Response",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "temporaryRedirect",
+          "calleeType": "jakarta.ws.rs.core.Response",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "location",
+          "calleeType": "jakarta.ws.rs.core.Response.ResponseBuilder",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        }
+      ]
+    }
+  }
+]
