@@ -119,6 +119,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_js.json"
   },
   {
+    "checkerId": "taint_flow_php_cmd_injection_guard",
+    "checkerPath": "checker/taint/php/php-cmd-injection-guard-checker.ts",
+    "description": "PHP OS command injection with contextual escaping and validation guards (CWE-78)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_cmd_injection_guard.json"
+  },
+  {
     "checkerId": "taint_flow_express_input",
     "checkerPath": "checker/taint/js/express/express-taint-checker.ts",
     "description": "JavaScript Express框架污点分析checker",

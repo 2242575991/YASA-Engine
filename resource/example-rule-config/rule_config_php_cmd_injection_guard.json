@@ -1,0 +1,22 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_cmd_injection_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "exec", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "shell_exec", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "system", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "passthru", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "popen", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "proc_open", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "pcntl_exec", "args": ["0", "1"], "attribute": "CWE-78" },
+        {
+          "fsig": "Symfony\\Component\\Process\\Process::fromShellCommandline",
+          "args": ["0"],
+          "attribute": "CWE-78"
+        },
+        { "fsig": "Symfony\\Component\\Process\\Process", "args": ["0"], "attribute": "CWE-78" }
+      ]
+    }
+  }
+]
