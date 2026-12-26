@@ -235,6 +235,8 @@ function prepareArgsByType(callInfo: CallInfo | undefined, fclos: any, rule: Rul
  *
  */
 function initRules(): void {
+  rules = []
+  preconditionMap = undefined
   if (config.ruleConfigFile && config.ruleConfigFile !== '') {
     rules = FileUtil.loadJSONfile(FileUtil.getAbsolutePath(config.ruleConfigFile))
     // Extract taint trace output strategy from ruleConfig
