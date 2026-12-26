@@ -211,6 +211,12 @@
     "description": "获取AST对应的源码"
   },
   {
+    "checkerId": "taint_flow_java_deser_guard",
+    "checkerPath": "checker/taint/java/java-deser-guard-checker.ts",
+    "description": "Opt-in guard-aware Java unsafe deserialization checker (CWE-502)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_deser_guard.json"
+  },
+  {
     "checkerId": "callchain_java",
     "checkerPath": "checker/callchain/java/java-callchain-checker.ts",
     "description": "Java callchain checker，只检测sink匹配并输出调用链路",

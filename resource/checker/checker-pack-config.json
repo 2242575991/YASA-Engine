@@ -192,6 +192,15 @@
     "description": "Python callchain checker - 只检测sink匹配"
   },
   {
+    "checkerPackId": "taint-flow-java-deser-guard",
+    "checkerIds": [
+      "taint_flow_java_deser_guard",
+      "callgraph",
+      "sanitizer"
+    ],
+    "description": "Opt-in guard-aware Java deserialization taint analysis (CWE-502)"
+  },
+  {
     "checkerPackId": "taint-flow-php-default",
     "checkerIds": [
       "taint_flow_php_input",

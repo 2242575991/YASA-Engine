@@ -1,0 +1,126 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_deser_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "calleeType": "HttpServletRequest",
+          "fsig": "getParameter"
+        },
+        {
+          "calleeType": "HttpServletRequest",
+          "fsig": "getHeader"
+        },
+        {
+          "calleeType": "HttpServletRequest",
+          "fsig": "getInputStream"
+        },
+        {
+          "calleeType": "HttpServletRequest",
+          "fsig": "getReader"
+        },
+        {
+          "calleeType": "ServletRequest",
+          "fsig": "getParameter"
+        },
+        {
+          "calleeType": "ServletRequest",
+          "fsig": "getHeader"
+        },
+        {
+          "calleeType": "ServletRequest",
+          "fsig": "getInputStream"
+        },
+        {
+          "calleeType": "ServletRequest",
+          "fsig": "getReader"
+        }
+      ]
+    },
+    "sinks": {
+      "ObjectTaintFuncCallSink": [
+        {
+          "calleeType": "ObjectInputStream",
+          "fsig": "readObject",
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "ObjectInputStream",
+          "fsig": "readUnshared",
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "XMLDecoder",
+          "fsig": "readObject",
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "HessianInput",
+          "fsig": "readObject",
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Hessian2Input",
+          "fsig": "readObject",
+          "attribute": "CWE-502"
+        }
+      ],
+      "FuncCallTaintSink": [
+        {
+          "calleeType": "Yaml",
+          "fsig": "load",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Yaml",
+          "fsig": "loadAll",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Yaml",
+          "fsig": "loadAs",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "XStream",
+          "fsig": "fromXML",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Kryo",
+          "fsig": "readObject",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Kryo",
+          "fsig": "readObjectOrNull",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "Kryo",
+          "fsig": "readClassAndObject",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "JSON",
+          "fsig": "parseObject",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        },
+        {
+          "calleeType": "JSON",
+          "fsig": "parse",
+          "args": ["0"],
+          "attribute": "CWE-502"
+        }
+      ]
+    }
+  }
+]
