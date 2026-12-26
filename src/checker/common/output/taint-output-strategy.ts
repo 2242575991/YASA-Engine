@@ -612,7 +612,7 @@ class TaintOutputStrategy extends OutputStrategy {
         startColumn,
         endLine,
         endColumn,
-        finding.sourcefile,
+        FindingUtil.sourceFileURI(finding.sourcefile),
         finding.node?._prettyPrint ?? AstUtil.prettyPrint(finding.node),
         finding.node?._meta?.nodehash
       )

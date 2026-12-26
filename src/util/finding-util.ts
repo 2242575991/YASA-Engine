@@ -159,9 +159,11 @@ function shortenSourceFile(original: string): string {
  */
 function sourceFileURI(original: string): string {
   if (original) {
-    const filepath = shortenSourceFile(original)
-    if (!filepath.startsWith('/')) return `file:///${filepath}`
-    return `file://${filepath}`
+    const filepath = shortenSourceFile(original).replace(/\\/g, '/')
+    const encodedPath = encodeURI(filepath).replace(/[?#]/g, (character) => encodeURIComponent(character))
+    if (filepath.startsWith('//')) return `file:${encodedPath}`
+    if (!filepath.startsWith('/')) return `file:///${encodedPath}`
+    return `file://${encodedPath}`
   }
   return ''
 }
