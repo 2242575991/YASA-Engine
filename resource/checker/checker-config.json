@@ -10,6 +10,12 @@
     "description": "antql_getdefinition"
   },
   {
+    "checkerId": "taint_flow_java_sqli_guard",
+    "checkerPath": "checker/taint/java/java-sqli-guard-checker.ts",
+    "description": "Opt-in guard-aware Java SQL injection checker (CWE-89)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_sqli_guard.json"
+  },
+  {
     "checkerId": "antql_getsubclass",
     "checkerPath": "checker/antql/rules/antql-getsubclass.ts",
     "description": "antql_getsubclass"

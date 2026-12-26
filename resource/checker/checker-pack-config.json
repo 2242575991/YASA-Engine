@@ -98,6 +98,11 @@
     "description": "Express 污点追踪"
   },
   {
+    "checkerPackId": "taint-flow-java-sqli-guard",
+    "checkerIds": ["taint_flow_java_sqli_guard", "callgraph"],
+    "description": "Opt-in guard-aware Java SQL injection checker pack (CWE-89)"
+  },
+  {
     "checkerPackId": "taint-flow-nodejs-cli",
     "checkerIds": [
       "taint_flow_nodejs_cli_input",

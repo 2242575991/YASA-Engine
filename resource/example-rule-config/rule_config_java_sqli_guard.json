@@ -1,0 +1,145 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_sqli_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getParameter"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getHeader"
+        },
+        {
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getParameter"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getHeader"
+        },
+        {
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "fsig": "getQueryString"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "calleeType": "java.sql.Statement",
+          "fsig": "executeQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "java.sql.Statement",
+          "fsig": "executeUpdate",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "java.sql.Statement",
+          "fsig": "execute",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "java.sql.Statement",
+          "fsig": "addBatch",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "java.sql.Connection",
+          "fsig": "prepareStatement",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "java.sql.Connection",
+          "fsig": "prepareCall",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "fsig": "query",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "fsig": "queryForObject",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "fsig": "queryForList",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "fsig": "update",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "fsig": "execute",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "javax.persistence.EntityManager",
+          "fsig": "createNativeQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "javax.persistence.EntityManager",
+          "fsig": "createQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "jakarta.persistence.EntityManager",
+          "fsig": "createNativeQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "jakarta.persistence.EntityManager",
+          "fsig": "createQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.hibernate.Session",
+          "fsig": "createSQLQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.hibernate.Session",
+          "fsig": "createNativeQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        },
+        {
+          "calleeType": "org.hibernate.Session",
+          "fsig": "createQuery",
+          "args": ["0"],
+          "attribute": "CWE-89"
+        }
+      ]
+    }
+  }
+]
