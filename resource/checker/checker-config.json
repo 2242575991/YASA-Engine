@@ -235,6 +235,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_python.json"
   },
   {
+    "checkerId": "taint_flow_java_path_traversal_guard",
+    "checkerPath": "checker/taint/java/java-path-traversal-guard-checker.ts",
+    "description": "CWE-22: Java file I/O with canonical root confinement guard proofs",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_path_traversal_guard.json"
+  },
+  {
     "checkerId": "callchain_php",
     "checkerPath": "checker/callchain/php/php-callchain-checker.ts",
     "description": "PHP callchain checker，只检测sink匹配并输出调用链路",

@@ -1,0 +1,45 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_path_traversal_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        { "fsig": "getParameter", "calleeType": "javax.servlet.http.HttpServletRequest" },
+        { "fsig": "getParameter", "calleeType": "jakarta.servlet.http.HttpServletRequest" },
+        { "fsig": "getHeader", "calleeType": "javax.servlet.http.HttpServletRequest" },
+        { "fsig": "getHeader", "calleeType": "jakarta.servlet.http.HttpServletRequest" }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "readAllBytes", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "readString", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "readAllLines", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "newInputStream", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "newOutputStream", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "write", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "writeString", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "copy", "calleeType": "java.nio.file.Files", "args": ["0", "1"], "attribute": "CWE-22" },
+        { "fsig": "move", "calleeType": "java.nio.file.Files", "args": ["0", "1"], "attribute": "CWE-22" },
+        { "fsig": "delete", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "deleteIfExists", "calleeType": "java.nio.file.Files", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "FileInputStream", "calleeType": "java.io.FileInputStream", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "FileOutputStream", "calleeType": "java.io.FileOutputStream", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "FileReader", "calleeType": "java.io.FileReader", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "FileWriter", "calleeType": "java.io.FileWriter", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "RandomAccessFile", "calleeType": "java.io.RandomAccessFile", "args": ["0"], "attribute": "CWE-22" },
+        {
+          "fsig": "FileSystemResource",
+          "calleeType": "org.springframework.core.io.FileSystemResource",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "UrlResource",
+          "calleeType": "org.springframework.core.io.UrlResource",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        }
+      ]
+    }
+  }
+]
