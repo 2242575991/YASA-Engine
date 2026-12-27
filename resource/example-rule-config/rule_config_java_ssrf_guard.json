@@ -1,0 +1,77 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_ssrf_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        { "calleeType": "HttpServletRequest", "fsig": "getParameter" },
+        { "calleeType": "HttpServletRequest", "fsig": "getHeader" },
+        { "calleeType": "HttpServletRequest", "fsig": "getQueryString" }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "calleeType": "java.net.URL", "fsig": "URL", "args": ["0", "1", "2"], "attribute": "CWE-918" },
+        { "calleeType": "java.net.URL", "fsig": "openConnection", "args": ["-1"], "attribute": "CWE-918" },
+        { "calleeType": "java.net.URL", "fsig": "openStream", "args": ["-1"], "attribute": "CWE-918" },
+        { "calleeType": "java.net.http.HttpRequest", "fsig": "newBuilder", "args": ["0"], "attribute": "CWE-918" },
+        { "calleeType": "java.net.http.HttpRequest.Builder", "fsig": "uri", "args": ["0"], "attribute": "CWE-918" },
+        { "calleeType": "java.net.http.HttpClient", "fsig": "send", "args": ["0"], "attribute": "CWE-918" },
+        {
+          "calleeType": "org.apache.http.client.methods.HttpGet",
+          "fsig": "HttpGet",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.apache.http.client.methods.HttpPost",
+          "fsig": "HttpPost",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.apache.hc.client5.http.classic.methods.HttpGet",
+          "fsig": "HttpGet",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.apache.hc.client5.http.classic.methods.HttpPost",
+          "fsig": "HttpPost",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.apache.hc.client5.http.classic.methods.HttpUriRequestBase",
+          "fsig": "HttpUriRequestBase",
+          "args": ["1"],
+          "attribute": "CWE-918"
+        },
+        { "calleeType": "okhttp3.Request.Builder", "fsig": "url", "args": ["0"], "attribute": "CWE-918" },
+        {
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "fsig": "getForObject",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "fsig": "getForEntity",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "fsig": "exchange",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "calleeType": "org.springframework.web.reactive.function.client.WebClient.RequestHeadersUriSpec",
+          "fsig": "uri",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        }
+      ]
+    }
+  }
+]
