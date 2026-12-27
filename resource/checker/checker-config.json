@@ -217,6 +217,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_java.json"
   },
   {
+    "checkerId": "taint_flow_go_cmd_sql_guard",
+    "checkerPath": "checker/taint/go/go-cmd-sql-guard-checker.ts",
+    "description": "Go command and SQL injection with structural guard proofs (CWE-78 / CWE-89)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_go_cmd_sql_guard.json"
+  },
+  {
     "checkerId": "callchain_go",
     "checkerPath": "checker/callchain/go/go-callchain-checker.ts",
     "description": "Go callchain checker，只检测sink匹配并输出调用链路",

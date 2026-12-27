@@ -1,0 +1,160 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_cmd_sql_guard"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "exec.Command",
+          "calleeType": "",
+          "args": ["*"],
+          "attribute": ["GoCommandInjection", "CWE-78"]
+        },
+        {
+          "fsig": "exec.CommandContext",
+          "calleeType": "",
+          "args": ["*"],
+          "attribute": ["GoCommandInjection", "CWE-78"]
+        },
+        {
+          "fsig": "syscall.Exec",
+          "calleeType": "",
+          "args": ["*"],
+          "attribute": ["GoCommandInjection", "CWE-78"]
+        },
+        {
+          "fsig": "syscall.ForkExec",
+          "calleeType": "",
+          "args": ["*"],
+          "attribute": ["GoCommandInjection", "CWE-78"]
+        },
+        {
+          "fsig": "Query",
+          "calleeType": "*sql.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRow",
+          "calleeType": "*sql.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Exec",
+          "calleeType": "*sql.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryContext",
+          "calleeType": "*sql.DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRowContext",
+          "calleeType": "*sql.DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "ExecContext",
+          "calleeType": "*sql.DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Query",
+          "calleeType": "*sql.Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRow",
+          "calleeType": "*sql.Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Exec",
+          "calleeType": "*sql.Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Raw",
+          "calleeType": "*gorm.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Exec",
+          "calleeType": "*gorm.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Where",
+          "calleeType": "*gorm.DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Query",
+          "calleeType": "*DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRow",
+          "calleeType": "*DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Exec",
+          "calleeType": "*DB",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryContext",
+          "calleeType": "*DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRowContext",
+          "calleeType": "*DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "ExecContext",
+          "calleeType": "*DB",
+          "args": ["1"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Query",
+          "calleeType": "*Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "QueryRow",
+          "calleeType": "*Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        },
+        {
+          "fsig": "Exec",
+          "calleeType": "*Tx",
+          "args": ["0"],
+          "attribute": ["GoSqlInjection", "CWE-89"]
+        }
+      ]
+    }
+  }
+]
