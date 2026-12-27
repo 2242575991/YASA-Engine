@@ -179,6 +179,12 @@
     "description": "python AgentUniverse框架 source标记"
   },
   {
+    "checkerId": "taint_flow_python_web_guard",
+    "checkerPath": "checker/taint/python/python-web-guard-checker.ts",
+    "description": "Guard-aware Python SQL injection, template injection and SSRF checker (CWE-89/CWE-1336/CWE-918)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_python_web_guard.json"
+  },
+  {
     "checkerId": "taint_flow_php_input",
     "checkerPath": "checker/taint/php/php-default-taint-checker.ts",
     "description": "PHP污点分析checker，会使用CallGraph边界制作entrypoint",

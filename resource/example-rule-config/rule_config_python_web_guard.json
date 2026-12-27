@@ -1,0 +1,117 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_web_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "cursor.execute",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "cursor.executemany",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "connection.execute",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "session.execute",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "sqlalchemy.text",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "django.db.models.expressions.RawSQL",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "*.objects.raw",
+          "cwe": "CWE-89",
+          "argumentIndex": 0,
+          "argumentNames": ["query", "operation", "statement", "sql", "text"]
+        },
+        {
+          "fsig": "flask.render_template_string",
+          "cwe": "CWE-1336",
+          "argumentIndex": 0,
+          "argumentNames": ["source", "template", "text"]
+        },
+        {
+          "fsig": "jinja2.Template",
+          "cwe": "CWE-1336",
+          "argumentIndex": 0,
+          "argumentNames": ["source", "template", "text"]
+        },
+        {
+          "fsig": "jinja2.Environment.from_string",
+          "cwe": "CWE-1336",
+          "argumentIndex": 0,
+          "argumentNames": ["source", "template", "text"]
+        },
+        {
+          "fsig": "mako.template.Template",
+          "cwe": "CWE-1336",
+          "argumentIndex": 0,
+          "argumentNames": ["source", "template", "text"]
+        },
+        {
+          "fsig": "requests.get",
+          "cwe": "CWE-918",
+          "argumentIndex": 0,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "requests.post",
+          "cwe": "CWE-918",
+          "argumentIndex": 0,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "requests.request",
+          "cwe": "CWE-918",
+          "argumentIndex": 1,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "urllib.request.urlopen",
+          "cwe": "CWE-918",
+          "argumentIndex": 0,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "httpx.get",
+          "cwe": "CWE-918",
+          "argumentIndex": 0,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "httpx.post",
+          "cwe": "CWE-918",
+          "argumentIndex": 0,
+          "argumentNames": ["url", "fullurl"]
+        },
+        {
+          "fsig": "httpx.request",
+          "cwe": "CWE-918",
+          "argumentIndex": 1,
+          "argumentNames": ["url", "fullurl"]
+        }
+      ]
+    }
+  }
+]
