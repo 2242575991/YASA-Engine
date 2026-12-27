@@ -1,0 +1,121 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_web_tls_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "FormValue",
+          "calleeType": "*http.Request",
+          "values": [0],
+          "kind": "GO_INPUT"
+        },
+        {
+          "fsig": "PostFormValue",
+          "calleeType": "*http.Request",
+          "values": [0],
+          "kind": "GO_INPUT"
+        },
+        {
+          "fsig": "Query",
+          "calleeType": "*url.URL",
+          "values": [0],
+          "kind": "GO_INPUT"
+        },
+        {
+          "fsig": "Get",
+          "calleeType": "url.Values",
+          "values": [0],
+          "kind": "GO_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "Redirect",
+          "calleeType": "net/http",
+          "args": ["2"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "Redirect",
+          "calleeType": "github.com/gin-gonic/gin.Context",
+          "args": ["1"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "Redirect",
+          "calleeType": "github.com/labstack/echo/v4.Context",
+          "args": ["1"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "Redirect",
+          "calleeType": "github.com/gofiber/fiber/v2.Ctx",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "Set",
+          "calleeType": "net/http.Header",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "header": "Location"
+        },
+        {
+          "fsig": "Add",
+          "calleeType": "net/http.Header",
+          "args": ["1"],
+          "attribute": "CWE-601",
+          "header": "Location"
+        },
+        {
+          "fsig": "HTML",
+          "calleeType": "html/template",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "JS",
+          "calleeType": "html/template",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "URL",
+          "calleeType": "html/template",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "HTMLAttr",
+          "calleeType": "html/template",
+          "args": ["0"],
+          "attribute": "CWE-79"
+        },
+        {
+          "fsig": "WriteString",
+          "calleeType": "io",
+          "args": ["1"],
+          "attribute": "CWE-79",
+          "responseWriter": true
+        },
+        {
+          "fsig": "Fprintf",
+          "calleeType": "fmt",
+          "args": ["*"],
+          "attribute": "CWE-79",
+          "responseWriter": true
+        }
+      ],
+      "FieldTaintSink": [
+        {
+          "fsig": "InsecureSkipVerify",
+          "calleeType": "crypto/tls.Config",
+          "args": ["-1"],
+          "attribute": "CWE-295"
+        }
+      ]
+    }
+  }
+]

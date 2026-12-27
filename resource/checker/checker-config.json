@@ -91,6 +91,12 @@
     "description": "go-main-entryPoints-collection"
   },
   {
+    "checkerId": "taint_flow_go_web_tls_guard",
+    "checkerPath": "checker/taint/go/go-web-tls-guard-checker.ts",
+    "description": "Guard-aware Go open redirect, unsafe HTML and weak TLS checker (CWE-601/CWE-79/CWE-295)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_go_web_tls_guard.json"
+  },
+  {
     "checkerId": "sync.Once.Do-builtIn",
     "checkerPath": "checker/taint/go/sync-once-do-checker.ts",
     "description": "为Go内置库方法sync.Once.Do做建模，执行且只执行一次传给Do方法的funcDef"
