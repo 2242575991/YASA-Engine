@@ -1,0 +1,93 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "request.nextUrl.searchParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.raw.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.querystring",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "prisma.$executeRawUnsafe",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection"
+        },
+        {
+          "fsig": "got.get",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "undici.request",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "Handlebars.SafeString",
+          "args": ["0"],
+          "attribute": "NodejsXSS",
+          "sanitizerIds": ["ext2.js.html", "ext2.js.he"]
+        },
+        {
+          "fsig": "knex.schema.raw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection"
+        },
+        {
+          "fsig": "vm.compileFunction",
+          "args": ["0"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "globalThis.RegExp",
+          "args": ["0"],
+          "attribute": "NodejsRegexInjection",
+          "sanitizerIds": ["ext2.js.regex"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext2.js.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "_.escape",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.js.he",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "he.encode",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.js.regex",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "RegExp.escape",
+        "args": ["0"]
+      }
+    ]
+  }
+]

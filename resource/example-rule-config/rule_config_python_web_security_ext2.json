@@ -1,0 +1,116 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.query_params.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.headers.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_signed_cookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "jinja2.Template",
+          "args": ["0"],
+          "attribute": "PythonTemplateInjection"
+        },
+        {
+          "fsig": "sqlalchemy.text",
+          "args": ["0"],
+          "attribute": "PythonSqlInjection"
+        },
+        {
+          "fsig": "yaml.unsafe_load",
+          "args": ["0"],
+          "attribute": "PythonDeserialization"
+        },
+        {
+          "fsig": "pickle.load",
+          "args": ["0"],
+          "attribute": "PythonDeserialization"
+        },
+        {
+          "fsig": "subprocess.check_output",
+          "args": ["0"],
+          "attribute": "PythonCommandInjection"
+        },
+        {
+          "fsig": "subprocess.getoutput",
+          "args": ["0"],
+          "attribute": "PythonCommandInjection",
+          "sanitizerIds": ["ext2.python.shell-arg"]
+        },
+        {
+          "fsig": "flask.render_template_string",
+          "args": ["0"],
+          "attribute": "PythonTemplateInjection"
+        },
+        {
+          "fsig": "httpx.get",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "flask.make_response",
+          "args": ["0"],
+          "attribute": "PythonXSS",
+          "sanitizerIds": ["ext2.python.markupsafe", "ext2.python.html"]
+        },
+        {
+          "fsig": "re.compile",
+          "args": ["0"],
+          "attribute": "PythonRegexInjection",
+          "sanitizerIds": ["ext2.python.regex"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext2.python.shell-arg",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "shlex.quote",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.python.markupsafe",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "markupsafe.escape",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.python.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "html.escape",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.python.regex",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "re.escape",
+        "args": ["0"]
+      }
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getHeaders",
+          "calleeType": "org.springframework.http.server.reactive.ServerHttpRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "uri",
+          "calleeType": "io.netty.handler.codec.http.HttpRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getArgument",
+          "calleeType": "graphql.schema.DataFetchingEnvironment",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "url",
+          "calleeType": "okhttp3.Request.Builder",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "uri",
+          "calleeType": "org.springframework.web.reactive.function.client.WebClient.UriSpec",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "createNativeQuery",
+          "calleeType": "org.hibernate.Session",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "loadAs",
+          "calleeType": "org.yaml.snakeyaml.Yaml",
+          "args": ["0"],
+          "attribute": "JavaDeserialization"
+        },
+        {
+          "fsig": "evaluate",
+          "calleeType": "groovy.lang.GroovyShell",
+          "args": ["0"],
+          "attribute": "JavaCodeInjection"
+        },
+        {
+          "fsig": "println",
+          "calleeType": "javax.servlet.jsp.JspWriter",
+          "args": ["0"],
+          "attribute": "JavaXSS",
+          "sanitizerIds": ["ext2.java.html"]
+        },
+        {
+          "fsig": "compile",
+          "calleeType": "java.util.regex.Pattern",
+          "args": ["0"],
+          "attribute": "JavaRegexInjection",
+          "sanitizerIds": ["ext2.java.regex"]
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["1"],
+          "attribute": "JavaHeaderInjection",
+          "sanitizerIds": ["ext2.java.header"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext2.java.header",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "encode",
+        "calleeType": "java.net.URLEncoder",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.java.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forHtml",
+        "calleeType": "org.owasp.encoder.Encode",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.java.regex",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "Pattern.quote",
+        "calleeType": "",
+        "args": ["0"]
+      }
+    ]
+  }
+]

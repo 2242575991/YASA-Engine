@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Request.header",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Request.cookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getPayload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "DB.raw",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "DB.select",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "executeStatement",
+          "calleeType": "Doctrine\\DBAL\\Connection",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "requestAsync",
+          "calleeType": "GuzzleHttp\\Client",
+          "args": ["1"],
+          "attribute": "PhpSSRF"
+        },
+        {
+          "fsig": "createTemplate",
+          "calleeType": "Twig\\Environment",
+          "args": ["0"],
+          "attribute": "PhpTemplateInjection"
+        },
+        {
+          "fsig": "Blade.render",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "PhpTemplateInjection"
+        },
+        {
+          "fsig": "setContent",
+          "calleeType": "Symfony\\Component\\HttpFoundation\\Response",
+          "args": ["0"],
+          "attribute": "PhpXSS",
+          "sanitizerIds": ["ext2.php.html", "ext2.php.laminas-html"]
+        },
+        {
+          "fsig": "whereRaw",
+          "calleeType": "Illuminate\\Database\\Query\\Builder",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext2.php.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "e",
+        "calleeType": "",
+        "args": ["0"]
+      },
+      {
+        "id": "ext2.php.laminas-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml",
+        "calleeType": "Laminas\\Escaper\\Escaper",
+        "args": ["0"]
+      }
+    ]
+  }
+]
