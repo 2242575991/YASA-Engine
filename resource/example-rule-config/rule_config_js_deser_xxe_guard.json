@@ -1,0 +1,50 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_deser_xxe_guard"],
+    "deserXxeGuard": {
+      "sourceRoots": ["req", "request", "ctx", "context", "process", "location"],
+      "sourceCalls": ["request.text", "request.json", "req.param", "ctx.get", "process.stdin.read"],
+      "taintParameters": true,
+      "sinks": [
+        {
+          "kind": "deserialize",
+          "cwe": "CWE-502",
+          "calls": [
+            "node-serialize.unserialize",
+            "serialize-to-js.deserialize",
+            "cryo.parse",
+            "funcster.deepDeserialize"
+          ]
+        },
+        {
+          "kind": "yaml",
+          "cwe": "CWE-502",
+          "calls": ["js-yaml.load", "js-yaml.loadAll", "yaml.load"]
+        },
+        {
+          "kind": "eval",
+          "cwe": "CWE-502",
+          "calls": ["eval"]
+        },
+        {
+          "kind": "xml",
+          "cwe": "CWE-611",
+          "calls": [
+            "libxmljs.parseXml",
+            "libxmljs.parseXmlString",
+            "libxmljs2.parseXml",
+            "libxmljs2.parseXmlString",
+            "xml2js.parseString",
+            "xml2js.parseStringPromise",
+            "fast-xml-parser.parse"
+          ]
+        },
+        {
+          "kind": "regexp",
+          "cwe": "CWE-1333",
+          "calls": ["RegExp"]
+        }
+      ]
+    }
+  }
+]

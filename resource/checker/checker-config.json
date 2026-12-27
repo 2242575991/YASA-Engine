@@ -30,6 +30,12 @@
     "description": "antql_hasproperty"
   },
   {
+    "checkerId": "taint_flow_js_deser_xxe_guard",
+    "checkerPath": "checker/taint/js/js-deser-xxe-guard-checker.ts",
+    "description": "Guard-aware JS/TS deserialization, XXE and dynamic RegExp checker (CWE-502 / CWE-611 / CWE-1333)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_deser_xxe_guard.json"
+  },
+  {
     "checkerId": "callgraph",
     "checkerPath": "checker/callgraph/callgraph-checker.ts",
     "description": "CallGraph采集checker"
