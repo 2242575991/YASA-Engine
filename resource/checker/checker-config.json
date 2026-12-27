@@ -15,6 +15,12 @@
     "description": "antql_getsubclass"
   },
   {
+    "checkerId": "taint_flow_java_crypto_tls_guard",
+    "checkerPath": "checker/taint/java/java-crypto-tls-guard-checker.ts",
+    "description": "Opt-in guard-aware Java weak cryptography, PRNG and TLS checker",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_crypto_tls_guard.json"
+  },
+  {
     "checkerId": "antql_hasflow",
     "checkerPath": "checker/antql/rules/antql-hasflow.ts",
     "description": "antql_hasflow"

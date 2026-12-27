@@ -1,0 +1,144 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_crypto_tls_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getParameter",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getHeader",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getParameter",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getenv",
+          "calleeType": "java.lang.System",
+          "kind": "JAVA_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "getInstance",
+          "calleeType": "javax.crypto.Cipher",
+          "args": ["0"],
+          "attribute": "CWE-327",
+          "cryptoKind": "cipher"
+        },
+        {
+          "fsig": "getInstance",
+          "calleeType": "java.security.MessageDigest",
+          "args": ["0"],
+          "attribute": "CWE-328",
+          "cryptoKind": "digest"
+        },
+        {
+          "fsig": "getInstance",
+          "calleeType": "javax.net.ssl.SSLContext",
+          "args": ["0"],
+          "attribute": "CWE-295,CWE-327",
+          "cryptoKind": "tls"
+        },
+        {
+          "fsig": "md5Hex",
+          "calleeType": "org.apache.commons.codec.digest.DigestUtils",
+          "args": ["0"],
+          "attribute": "CWE-328",
+          "cryptoKind": "digest"
+        },
+        {
+          "fsig": "sha1Hex",
+          "calleeType": "org.apache.commons.codec.digest.DigestUtils",
+          "args": ["0"],
+          "attribute": "CWE-328",
+          "cryptoKind": "digest"
+        },
+        {
+          "fsig": "IvParameterSpec",
+          "calleeType": "javax.crypto.spec.IvParameterSpec",
+          "args": ["0"],
+          "attribute": "CWE-329",
+          "cryptoKind": "iv"
+        },
+        {
+          "fsig": "GCMParameterSpec",
+          "calleeType": "javax.crypto.spec.GCMParameterSpec",
+          "args": ["1"],
+          "attribute": "CWE-329",
+          "cryptoKind": "iv"
+        },
+        {
+          "fsig": "PBEParameterSpec",
+          "calleeType": "javax.crypto.spec.PBEParameterSpec",
+          "args": ["0"],
+          "attribute": "CWE-329",
+          "cryptoKind": "salt"
+        },
+        {
+          "fsig": "PBEKeySpec",
+          "calleeType": "javax.crypto.spec.PBEKeySpec",
+          "args": ["1"],
+          "attribute": "CWE-329",
+          "cryptoKind": "salt"
+        },
+        {
+          "fsig": "SecretKeySpec",
+          "calleeType": "javax.crypto.spec.SecretKeySpec",
+          "args": ["0"],
+          "attribute": "CWE-330",
+          "cryptoKind": "key"
+        },
+        {
+          "fsig": "Random",
+          "calleeType": "java.util.Random",
+          "args": ["*"],
+          "attribute": "CWE-330",
+          "cryptoKind": "random"
+        },
+        {
+          "fsig": "random",
+          "calleeType": "java.lang.Math",
+          "args": ["*"],
+          "attribute": "CWE-330",
+          "cryptoKind": "random"
+        },
+        {
+          "fsig": "checkServerTrusted",
+          "calleeType": "javax.net.ssl.X509TrustManager",
+          "args": ["*"],
+          "attribute": "CWE-295",
+          "cryptoKind": "trust"
+        },
+        {
+          "fsig": "verify",
+          "calleeType": "javax.net.ssl.HostnameVerifier",
+          "args": ["*"],
+          "attribute": "CWE-295",
+          "cryptoKind": "hostname"
+        }
+      ]
+    },
+    "cryptoTls": {
+      "weakCiphers": ["DES", "DESEDE", "3DES", "RC2", "RC4", "ARCFOUR", "BLOWFISH", "AES"],
+      "weakDigests": ["MD2", "MD4", "MD5", "SHA", "SHA-1", "SHA1"],
+      "weakProtocols": ["SSL", "SSLV2", "SSLV3", "TLSV1", "TLSV1.0", "TLSV1.1"],
+      "strongCiphers": ["AES/GCM/NOPADDING", "AES/CBC/PKCS5PADDING"],
+      "strongDigests": ["SHA-256", "SHA-384", "SHA-512", "SHA3-256", "SHA3-384", "SHA3-512"],
+      "strongProtocols": ["TLS", "TLSV1.2", "TLSV1.3"]
+    }
+  }
+]
