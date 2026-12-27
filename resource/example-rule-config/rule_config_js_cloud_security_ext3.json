@@ -1,0 +1,95 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "request.payload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "args.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "event.data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fs.promises.writeFile",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "fs.promises.unlink",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "axios.request",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "pug.render",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "lodash.template",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "child_process.execFileSync",
+          "args": ["0"],
+          "attribute": "NodejsCommandSelection"
+        },
+        {
+          "fsig": "mssql.Request.batch",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection"
+        },
+        {
+          "fsig": "reply.send",
+          "args": ["0"],
+          "attribute": "NodejsXSS",
+          "sanitizerIds": ["ext3.js.sanitize-html", "ext3.js.xss", "ext3.js.entities"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext3.js.sanitize-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "sanitizeHtml",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext3.js.xss",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "xss",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext3.js.entities",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "entities.escapeText",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

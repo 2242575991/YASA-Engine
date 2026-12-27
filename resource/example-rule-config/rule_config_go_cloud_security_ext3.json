@@ -1,0 +1,119 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "PathValue",
+          "calleeType": "*http.Request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "QueryParam",
+          "calleeType": "echo.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Queries",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "GetReqHeaders",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "WriteFile",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Open",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Parse",
+          "calleeType": "*template.Template",
+          "args": ["0"],
+          "attribute": "GoTemplateInjection"
+        },
+        {
+          "fsig": "DialContext",
+          "calleeType": "*net.Dialer",
+          "args": ["2"],
+          "attribute": "GoNetworkDestination"
+        },
+        {
+          "fsig": "NewRequestWithContext",
+          "calleeType": "net/http",
+          "args": ["2"],
+          "attribute": "GoSSRF"
+        },
+        {
+          "fsig": "MkdirAll",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Symlink",
+          "calleeType": "os",
+          "args": ["0", "1"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "HTMLBlob",
+          "calleeType": "echo.Context",
+          "args": ["1"],
+          "attribute": "GoXSS",
+          "sanitizerIds": ["ext3.go.html", "ext3.go.template-html"]
+        },
+        {
+          "fsig": "Compile",
+          "calleeType": "regexp",
+          "args": ["0"],
+          "attribute": "GoRegexInjection",
+          "sanitizerIds": ["ext3.go.regex"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext3.go.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "EscapeString",
+        "calleeType": "html",
+        "args": ["0"]
+      },
+      {
+        "id": "ext3.go.template-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "HTMLEscapeString",
+        "calleeType": "text/template",
+        "args": ["0"]
+      },
+      {
+        "id": "ext3.go.regex",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "QuoteMeta",
+        "calleeType": "regexp",
+        "args": ["0"]
+      }
+    ]
+  }
+]

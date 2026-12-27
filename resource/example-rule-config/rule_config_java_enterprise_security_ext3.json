@@ -1,0 +1,113 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getPathInfo",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getCookies",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getMessageContext",
+          "calleeType": "javax.xml.ws.WebServiceContext",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "delete",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "readString",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "loadClass",
+          "calleeType": "java.lang.ClassLoader",
+          "args": ["0"],
+          "attribute": "JavaClassSelection"
+        },
+        {
+          "fsig": "getForEntity",
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "lookup",
+          "calleeType": "javax.naming.InitialContext",
+          "args": ["0"],
+          "attribute": "JavaJNDI"
+        },
+        {
+          "fsig": "search",
+          "calleeType": "javax.naming.directory.DirContext",
+          "args": ["1"],
+          "attribute": "JavaLDAPInjection",
+          "sanitizerIds": ["ext3.java.ldap"]
+        },
+        {
+          "fsig": "invoke",
+          "calleeType": "java.lang.reflect.Method",
+          "args": ["1"],
+          "attribute": "JavaReflectionInput"
+        },
+        {
+          "fsig": "mergeTemplate",
+          "calleeType": "org.apache.velocity.app.VelocityEngine",
+          "args": ["0"],
+          "attribute": "JavaTemplatePath"
+        },
+        {
+          "fsig": "append",
+          "calleeType": "javax.servlet.jsp.JspWriter",
+          "args": ["0"],
+          "attribute": "JavaXSS",
+          "sanitizerIds": ["ext3.java.html-content", "ext3.java.html4"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext3.java.ldap",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "filterEncode",
+        "calleeType": "org.springframework.ldap.support.LdapEncoder",
+        "args": ["0"]
+      },
+      {
+        "id": "ext3.java.html-content",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forHtmlContent",
+        "calleeType": "org.owasp.encoder.Encode",
+        "args": ["0"]
+      },
+      {
+        "id": "ext3.java.html4",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml4",
+        "calleeType": "org.apache.commons.text.StringEscapeUtils",
+        "args": ["0"]
+      }
+    ]
+  }
+]

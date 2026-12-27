@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.META.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.COOKIES.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.match_info.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "aiohttp.ClientSession.get",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "lxml.etree.fromstring",
+          "args": ["0"],
+          "attribute": "PythonXMLParsing"
+        },
+        {
+          "fsig": "tarfile.TarFile.extractall",
+          "args": ["0"],
+          "attribute": "PythonExtractionDestination"
+        },
+        {
+          "fsig": "zipfile.ZipFile.extractall",
+          "args": ["0"],
+          "attribute": "PythonExtractionDestination"
+        },
+        {
+          "fsig": "shutil.rmtree",
+          "args": ["0"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "importlib.import_module",
+          "args": ["0"],
+          "attribute": "PythonModuleSelection"
+        },
+        {
+          "fsig": "django.utils.safestring.mark_safe",
+          "args": ["0"],
+          "attribute": "PythonXSS",
+          "sanitizerIds": ["ext3.python.html", "ext3.python.bleach", "ext3.python.xml-text"]
+        },
+        {
+          "fsig": "xml.dom.minidom.parseString",
+          "args": ["0"],
+          "attribute": "PythonXMLParsing"
+        },
+        {
+          "fsig": "mako.template.Template",
+          "args": ["0"],
+          "attribute": "PythonTemplateInjection"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext3.python.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "django.utils.html.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext3.python.bleach",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "bleach.clean",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext3.python.xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "xml.sax.saxutils.escape",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
