@@ -1,0 +1,29 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_cmd_deser_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [{ "fsig": "input" }, { "fsig": "os.getenv" }, { "fsig": "sys.stdin.read" }]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "os.system", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "os.popen", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.run", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.Popen", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.call", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.check_call", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.check_output", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.getoutput", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "subprocess.getstatusoutput", "args": ["0"], "attribute": "CWE-78" },
+        { "fsig": "pickle.loads", "args": ["0"], "attribute": "CWE-502" },
+        { "fsig": "pickle.load", "args": ["0"], "attribute": "CWE-502" },
+        { "fsig": "yaml.load", "args": ["0"], "attribute": "CWE-502" },
+        { "fsig": "yaml.unsafe_load", "args": ["0"], "attribute": "CWE-502" },
+        { "fsig": "marshal.loads", "args": ["0"], "attribute": "CWE-502" },
+        { "fsig": "eval", "args": ["0"], "attribute": "CWE-94" },
+        { "fsig": "exec", "args": ["0"], "attribute": "CWE-94" }
+      ]
+    },
+    "outputAtTaint": { "traceStrategy": "full" }
+  }
+]

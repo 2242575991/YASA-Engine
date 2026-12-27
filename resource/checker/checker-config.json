@@ -164,6 +164,12 @@
     "description": "python http.server框架 entrypoint采集以及框架source添加"
   },
   {
+    "checkerId": "taint_flow_python_cmd_deser_guard",
+    "checkerPath": "checker/taint/python/python-cmd-deser-guard-checker.ts",
+    "description": "Guard-aware Python command injection, unsafe deserialization and dynamic code input",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_python_cmd_deser_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_script_input",
     "checkerPath": "checker/taint/python/script-taint-checker.ts",
     "description": "Python脚本命令行参数source添加，支持argparse/sys.argv/input/os.environ/getopt等"
