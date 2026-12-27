@@ -76,6 +76,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go_cli.json"
   },
   {
+    "checkerId": "taint_flow_php_ssti_redirect_guard",
+    "checkerPath": "checker/taint/php/php-ssti-redirect-guard-checker.ts",
+    "description": "Guard-aware PHP template injection, dynamic code and open redirect checker (CWE-1336 / CWE-94 / CWE-601)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_ssti_redirect_guard.json"
+  },
+  {
     "checkerId": "gorilla-mux-entrypoint-collect-checker",
     "checkerPath": "checker/taint/go/gorilla-mux-entrypoint-collect-checker.ts",
     "description": "Mux entryPoint采集以及框架source添加"

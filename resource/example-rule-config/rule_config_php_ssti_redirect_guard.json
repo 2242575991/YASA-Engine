@@ -1,0 +1,71 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_ssti_redirect_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "createTemplate",
+          "calleeType": "Twig\\Environment",
+          "args": ["0"],
+          "attribute": "CWE-1336"
+        },
+        {
+          "fsig": "__construct",
+          "calleeType": "Twig\\Loader\\ArrayLoader",
+          "args": ["0"],
+          "attribute": "CWE-1336"
+        },
+        {
+          "fsig": "fetch",
+          "calleeType": "Smarty",
+          "args": ["0"],
+          "attribute": "CWE-1336"
+        },
+        {
+          "fsig": "display",
+          "calleeType": "Smarty",
+          "args": ["0"],
+          "attribute": "CWE-1336"
+        },
+        {
+          "fsig": "render",
+          "calleeType": "Illuminate\\Support\\Facades\\Blade",
+          "args": ["0"],
+          "attribute": "CWE-1336"
+        },
+        {
+          "fsig": "eval",
+          "args": ["0"],
+          "attribute": "CWE-94"
+        },
+        {
+          "fsig": "create_function",
+          "args": ["0", "1"],
+          "attribute": "CWE-94"
+        },
+        {
+          "fsig": "header",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "__construct",
+          "calleeType": "Symfony\\Component\\HttpFoundation\\RedirectResponse",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "to",
+          "calleeType": "Illuminate\\Routing\\Redirector",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        },
+        {
+          "fsig": "redirect",
+          "args": ["0"],
+          "attribute": "CWE-601"
+        }
+      ]
+    }
+  }
+]
