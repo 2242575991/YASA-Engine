@@ -1,0 +1,117 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_ssrf_path_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "http.Get",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.Head",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.Post",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.PostForm",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.NewRequest",
+          "calleeType": "",
+          "args": ["1"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "http.NewRequestWithContext",
+          "calleeType": "",
+          "args": ["2"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "Get",
+          "calleeType": "*http.Client",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "Post",
+          "calleeType": "*http.Client",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "Do",
+          "calleeType": "*http.Client",
+          "args": ["0"],
+          "attribute": "CWE-918"
+        },
+        {
+          "fsig": "os.Open",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.OpenFile",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.ReadFile",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.WriteFile",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.Create",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.Remove",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "os.RemoveAll",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "ioutil.ReadFile",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        },
+        {
+          "fsig": "ioutil.WriteFile",
+          "calleeType": "",
+          "args": ["0"],
+          "attribute": "CWE-22"
+        }
+      ]
+    }
+  }
+]

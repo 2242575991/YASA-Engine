@@ -52,6 +52,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go.json"
   },
   {
+    "checkerId": "taint_flow_go_ssrf_path_guard",
+    "checkerPath": "checker/taint/go/go-ssrf-path-guard-checker.ts",
+    "description": "Go SSRF and path traversal guard-aware checker (CWE-918 / CWE-22)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_go_ssrf_path_guard.json"
+  },
+  {
     "checkerId": "taint_flow_gin_input_inner",
     "checkerPath": "checker/taint/go/gin-taint-checker.ts",
     "description": "Gin taint_flow checker，不会使用CallGraph边界制作entrypoint，蚂蚁内部使用",
