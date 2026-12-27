@@ -229,6 +229,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_js.json"
   },
   {
+    "checkerId": "taint_flow_php_path_traversal_guard",
+    "checkerPath": "checker/taint/php/php-path-traversal-guard-checker.ts",
+    "description": "Guard-aware PHP filesystem and archive path traversal checker (CWE-22)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_path_traversal_guard.json"
+  },
+  {
     "checkerId": "callchain_python",
     "checkerPath": "checker/callchain/python/python-callchain-checker.ts",
     "description": "Python callchain checker，只检测sink匹配并输出调用链路",

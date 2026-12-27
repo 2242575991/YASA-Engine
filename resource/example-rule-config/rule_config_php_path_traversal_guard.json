@@ -1,0 +1,20 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_path_traversal_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "file_get_contents", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "file_put_contents", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "fopen", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "readfile", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "unlink", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "file", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "copy", "args": ["0", "1"], "attribute": "CWE-22" },
+        { "fsig": "rename", "args": ["0", "1"], "attribute": "CWE-22" },
+        { "fsig": "move_uploaded_file", "args": ["0", "1"], "attribute": "CWE-22" },
+        { "fsig": "__construct", "calleeType": "SplFileObject", "args": ["0"], "attribute": "CWE-22" },
+        { "fsig": "extractTo", "calleeType": "ZipArchive", "args": ["0"], "attribute": "CWE-22" }
+      ]
+    }
+  }
+]
