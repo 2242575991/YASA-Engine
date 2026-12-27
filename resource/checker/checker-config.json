@@ -159,6 +159,12 @@
     "description": "python Tornado框架 entrypoint采集以及框架source添加"
   },
   {
+    "checkerId": "taint_flow_python_crypto_xml_guard",
+    "checkerPath": "checker/taint/python/python-crypto-xml-guard-checker.ts",
+    "description": "Guard-aware Python TLS, JWT, XML and weak cryptography policy checker",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_python_crypto_xml_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_httpserver_input",
     "checkerPath": "checker/taint/python/httpserver-taint-checker.ts",
     "description": "python http.server框架 entrypoint采集以及框架source添加"

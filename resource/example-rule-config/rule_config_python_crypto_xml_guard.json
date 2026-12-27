@@ -1,0 +1,88 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_crypto_xml_guard"],
+    "cryptoXmlRules": [
+      {
+        "id": "python-disabled-tls-verification",
+        "family": "tls",
+        "cwe": "CWE-295",
+        "message": "TLS certificate or hostname verification is disabled.",
+        "calls": [
+          "requests.get",
+          "requests.post",
+          "requests.put",
+          "requests.delete",
+          "requests.request",
+          "requests.Session.get",
+          "requests.Session.post",
+          "requests.Session.put",
+          "requests.Session.delete",
+          "requests.Session.request",
+          "requests.sessions.Session.get",
+          "requests.sessions.Session.post",
+          "requests.sessions.Session.put",
+          "requests.sessions.Session.delete",
+          "requests.sessions.Session.request",
+          "httpx.get",
+          "httpx.post",
+          "httpx.Client",
+          "httpx.AsyncClient",
+          "httpx.Client.get",
+          "httpx.Client.post",
+          "httpx.Client.request",
+          "httpx.AsyncClient.get",
+          "httpx.AsyncClient.post",
+          "httpx.AsyncClient.request",
+          "aiohttp.ClientSession",
+          "aiohttp.ClientSession.get",
+          "aiohttp.ClientSession.post",
+          "aiohttp.ClientSession.request",
+          "ssl._create_unverified_context",
+          "ssl.SSLContext.check_hostname",
+          "ssl.SSLContext.verify_mode"
+        ]
+      },
+      {
+        "id": "python-jwt-verification-bypass",
+        "family": "jwt",
+        "cwe": "CWE-347",
+        "message": "JWT verification lacks an explicit trusted algorithm allowlist or uses unverified claims for authorization.",
+        "calls": ["jwt.decode", "jwt.api_jwt.decode", "jwt.get_unverified_header"]
+      },
+      {
+        "id": "python-untrusted-xml-parser",
+        "family": "xml",
+        "cwe": "CWE-611",
+        "message": "XML parsing lacks explicit entity and network restrictions for untrusted input.",
+        "calls": [
+          "lxml.etree.parse",
+          "lxml.etree.fromstring",
+          "lxml.etree.XMLParser",
+          "xml.sax.parseString",
+          "xml.dom.pulldom.parseString",
+          "xml.etree.ElementTree.fromstring",
+          "xml.etree.ElementTree.parse"
+        ]
+      },
+      {
+        "id": "python-weak-security-hash",
+        "family": "hash",
+        "cwe": "CWE-328",
+        "message": "MD5 or SHA-1 is used without an explicit usedforsecurity=False exemption.",
+        "calls": ["hashlib.md5", "hashlib.sha1", "hashlib.new"]
+      },
+      {
+        "id": "python-weak-cipher",
+        "family": "cipher",
+        "cwe": "CWE-327",
+        "message": "A legacy cipher or AES ECB mode is used.",
+        "calls": [
+          "Crypto.Cipher.DES.new",
+          "Crypto.Cipher.ARC4.new",
+          "Crypto.Cipher.Blowfish.new",
+          "Crypto.Cipher.AES.new"
+        ]
+      }
+    ]
+  }
+]
