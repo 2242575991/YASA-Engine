@@ -5,6 +5,11 @@
     "description": "antql_getbaseclass"
   },
   {
+    "checkerId": "taint_flow_js_ssti_redirect_guard",
+    "checkerPath": "checker/taint/js/js-ssti-redirect-guard-checker.ts",
+    "description": "Guard-aware JavaScript/TypeScript SSTI and open redirect checker"
+  },
+  {
     "checkerId": "antql_getdefinition",
     "checkerPath": "checker/antql/rules/antql-getdefinition.ts",
     "description": "antql_getdefinition"

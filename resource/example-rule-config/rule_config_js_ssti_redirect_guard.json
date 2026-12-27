@@ -1,0 +1,43 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_ssti_redirect_guard"],
+    "sources": {
+      "TaintSource": [
+        { "path": "req.query" },
+        { "path": "req.body" },
+        { "path": "req.params" },
+        { "path": "req.headers" },
+        { "path": "request.query" },
+        { "path": "request.body" },
+        { "path": "request.params" },
+        { "path": "request.headers" },
+        { "path": "ctx.query" },
+        { "path": "ctx.params" },
+        { "path": "ctx.request.query" },
+        { "path": "ctx.request.body" },
+        { "path": "this.ctx.query" },
+        { "path": "this.ctx.request.body" }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "fsig": "ejs.render", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "pug.render", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "handlebars.compile", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "nunjucks.renderString", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "lodash.template", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "_.template", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "doT.template", "args": ["0"], "attribute": "CWE-1336", "guard": "template" },
+        { "fsig": "vm.runInNewContext", "args": ["0"], "attribute": "CWE-94", "guard": "code" },
+        { "fsig": "vm.runInContext", "args": ["0"], "attribute": "CWE-94", "guard": "code" },
+        { "fsig": "Function", "args": ["*"], "attribute": "CWE-94", "guard": "code" },
+        { "fsig": "res.redirect", "args": ["redirect"], "attribute": "CWE-601", "guard": "redirect" },
+        { "fsig": "ctx.redirect", "args": ["redirect"], "attribute": "CWE-601", "guard": "redirect" },
+        { "fsig": "reply.redirect", "args": ["redirect"], "attribute": "CWE-601", "guard": "redirect" },
+        { "fsig": "res.location", "args": ["0"], "attribute": "CWE-601", "guard": "redirect" },
+        { "fsig": "res.setHeader", "args": ["1"], "attribute": "CWE-601", "guard": "header" },
+        { "fsig": "res.header", "args": ["1"], "attribute": "CWE-601", "guard": "header" }
+      ]
+    }
+  }
+]
