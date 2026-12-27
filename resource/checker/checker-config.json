@@ -64,6 +64,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_go.json"
   },
   {
+    "checkerId": "taint_flow_java_cmd_injection_guard",
+    "checkerPath": "checker/taint/java/java-cmd-injection-guard-checker.ts",
+    "description": "Opt-in guard-aware Java OS command injection checker (CWE-78)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_cmd_injection_guard.json"
+  },
+  {
     "checkerId": "taint_flow_go_http_input",
     "checkerPath": "checker/taint/go/go-http-taint-checker.ts",
     "description": "net/http taint_flow checker，注入 *http.Request / *url.URL / url.Values 默认 source",

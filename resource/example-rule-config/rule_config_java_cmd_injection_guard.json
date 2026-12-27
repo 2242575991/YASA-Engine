@@ -1,0 +1,20 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_cmd_injection_guard"],
+    "sources": {},
+    "sinks": {
+      "FuncCallTaintSink": [
+        { "calleeType": "java.lang.Runtime", "fsig": "exec", "args": ["0"], "attribute": "CWE-78" },
+        { "calleeType": "java.lang.ProcessBuilder", "fsig": "ProcessBuilder", "args": ["*"], "attribute": "CWE-78" },
+        { "calleeType": "java.lang.ProcessBuilder", "fsig": "command", "args": ["*"], "attribute": "CWE-78" },
+        { "calleeType": "org.apache.commons.exec.CommandLine", "fsig": "parse", "args": ["0"], "attribute": "CWE-78" },
+        {
+          "calleeType": "org.apache.commons.exec.CommandLine",
+          "fsig": "addArgument",
+          "args": ["0"],
+          "attribute": "CWE-78"
+        }
+      ]
+    }
+  }
+]
