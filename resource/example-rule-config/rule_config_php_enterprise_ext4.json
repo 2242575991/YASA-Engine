@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getParsedBody",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getQueryParam",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getServerParam",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "pg_send_query",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "pg_send_query_params",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "pg_prepare",
+          "args": ["2"],
+          "attribute": "PhpSqlInjection"
+        },
+        {
+          "fsig": "ldap_modify",
+          "args": ["1"],
+          "attribute": "PhpLDAPDistinguishedName"
+        },
+        {
+          "fsig": "gzopen",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "parse_ini_file",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "highlight_file",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "readgzfile",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "print_r",
+          "args": ["0"],
+          "attribute": "PhpHTMLText",
+          "sanitizerIds": ["ext4.php.html", "ext4.php.attribute", "ext4.php.textarea"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext4.php.html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc_html",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.php.attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc_attr",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.php.textarea",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc_textarea",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

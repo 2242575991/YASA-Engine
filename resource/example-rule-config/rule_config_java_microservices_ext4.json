@@ -1,0 +1,114 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getParam",
+          "calleeType": "io.vertx.core.http.HttpServerRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getBodyAsString",
+          "calleeType": "io.vertx.ext.web.RoutingContext",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "pathParam",
+          "calleeType": "io.vertx.ext.web.RoutingContext",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "addBatch",
+          "calleeType": "java.sql.Statement",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "executeUpdate",
+          "calleeType": "java.sql.Statement",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "parseExpression",
+          "calleeType": "org.springframework.expression.ExpressionParser",
+          "args": ["0"],
+          "attribute": "JavaExpressionInjection"
+        },
+        {
+          "fsig": "deleteIfExists",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "readAttributes",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "queryForList",
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "newInstance",
+          "calleeType": "java.net.URLClassLoader",
+          "args": ["0"],
+          "attribute": "JavaRemoteClassLoading"
+        },
+        {
+          "fsig": "Socket",
+          "args": ["0"],
+          "attribute": "JavaNetworkDestination"
+        },
+        {
+          "fsig": "format",
+          "calleeType": "java.io.PrintWriter",
+          "args": ["1"],
+          "attribute": "JavaHTMLAttribute",
+          "sanitizerIds": ["ext4.java.html-attribute", "ext4.java.unquoted-attribute", "ext4.java.esapi-attribute"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext4.java.html-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forHtmlAttribute",
+        "calleeType": "org.owasp.encoder.Encode",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.java.unquoted-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forHtmlUnquotedAttribute",
+        "calleeType": "org.owasp.encoder.Encode",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.java.esapi-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "encodeForHTMLAttribute",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

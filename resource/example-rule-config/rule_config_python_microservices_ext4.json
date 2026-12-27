@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.get_cookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.args.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.form.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "marshal.loads",
+          "args": ["0"],
+          "attribute": "PythonUnsafeDeserialization"
+        },
+        {
+          "fsig": "shelve.open",
+          "args": ["0"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "urllib.request.urlretrieve",
+          "args": ["0", "1"],
+          "attribute": "PythonURLRetrieval"
+        },
+        {
+          "fsig": "tempfile.mktemp",
+          "args": ["2"],
+          "attribute": "PythonTemporaryDirectory"
+        },
+        {
+          "fsig": "httpx.post",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "httpx.put",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "jinja2.Environment.from_string",
+          "args": ["0"],
+          "attribute": "PythonTemplateInjection"
+        },
+        {
+          "fsig": "lxml.etree.XML",
+          "args": ["0"],
+          "attribute": "PythonXMLParsing"
+        },
+        {
+          "fsig": "sanic.response.html",
+          "args": ["0"],
+          "attribute": "PythonHTMLFragment",
+          "sanitizerIds": ["ext4.python.xhtml", "ext4.python.conditional-html", "ext4.python.nh3"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext4.python.xhtml",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "tornado.escape.xhtml_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.python.conditional-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "django.utils.html.conditional_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext4.python.nh3",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "nh3.clean",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
