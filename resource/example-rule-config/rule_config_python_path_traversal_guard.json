@@ -1,0 +1,145 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_path_traversal_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "open",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["file", "filename", "path", "name"]
+        },
+        {
+          "fsig": "io.open",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["file", "filename", "path", "name"]
+        },
+        {
+          "fsig": "os.remove",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["file", "filename", "path", "name"]
+        },
+        {
+          "fsig": "os.unlink",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["file", "filename", "path", "name"]
+        },
+        {
+          "fsig": "shutil.rmtree",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["file", "filename", "path", "name"]
+        },
+        {
+          "fsig": "pathlib.Path.open",
+          "cwe": "CWE-22",
+          "argumentIndexes": [],
+          "argumentNames": [],
+          "receiver": true
+        },
+        {
+          "fsig": "pathlib.Path.read_text",
+          "cwe": "CWE-22",
+          "argumentIndexes": [],
+          "argumentNames": [],
+          "receiver": true
+        },
+        {
+          "fsig": "pathlib.Path.read_bytes",
+          "cwe": "CWE-22",
+          "argumentIndexes": [],
+          "argumentNames": [],
+          "receiver": true
+        },
+        {
+          "fsig": "pathlib.Path.write_text",
+          "cwe": "CWE-22",
+          "argumentIndexes": [],
+          "argumentNames": [],
+          "receiver": true
+        },
+        {
+          "fsig": "pathlib.Path.write_bytes",
+          "cwe": "CWE-22",
+          "argumentIndexes": [],
+          "argumentNames": [],
+          "receiver": true
+        },
+        {
+          "fsig": "shutil.copy",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0, 1],
+          "argumentNames": ["src", "dst"]
+        },
+        {
+          "fsig": "shutil.copy2",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0, 1],
+          "argumentNames": ["src", "dst"]
+        },
+        {
+          "fsig": "shutil.move",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0, 1],
+          "argumentNames": ["src", "dst"]
+        },
+        {
+          "fsig": "flask.send_file",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["path", "filename", "path_or_file"]
+        },
+        {
+          "fsig": "starlette.responses.FileResponse",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["path", "filename", "path_or_file"]
+        },
+        {
+          "fsig": "fastapi.responses.FileResponse",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["path", "filename", "path_or_file"]
+        },
+        {
+          "fsig": "tarfile.TarFile.extractall",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["path"],
+          "archive": "tar"
+        },
+        {
+          "fsig": "tarfile.TarFile.extract",
+          "cwe": "CWE-22",
+          "argumentIndexes": [1],
+          "argumentNames": ["path"],
+          "archive": "tar"
+        },
+        {
+          "fsig": "zipfile.ZipFile.extractall",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["path"],
+          "archive": "zip"
+        },
+        {
+          "fsig": "zipfile.ZipFile.extract",
+          "cwe": "CWE-22",
+          "argumentIndexes": [1],
+          "argumentNames": ["path"],
+          "archive": "zip"
+        },
+        {
+          "fsig": "flask.send_from_directory",
+          "cwe": "CWE-22",
+          "argumentIndexes": [0],
+          "argumentNames": ["directory"],
+          "directory": true
+        }
+      ]
+    }
+  }
+]

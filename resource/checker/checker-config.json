@@ -149,6 +149,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_python.json"
   },
   {
+    "checkerId": "taint_flow_python_path_traversal_guard",
+    "checkerPath": "checker/taint/python/python-path-traversal-guard-checker.ts",
+    "description": "Guard-aware Python path traversal, arbitrary file write and Zip-Slip checker (CWE-22)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_python_path_traversal_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_django_input",
     "checkerPath": "checker/taint/python/django-taint-checker.ts",
     "description": "python Django框架 entrypoint采集以及框架source添加"
