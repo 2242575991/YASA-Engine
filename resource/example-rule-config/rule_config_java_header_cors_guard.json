@@ -1,0 +1,139 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_header_cors_guard"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getHeader",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getParameter",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getQueryString",
+          "calleeType": "javax.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getParameter",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        },
+        {
+          "fsig": "getQueryString",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "kind": "JAVA_INPUT"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "addHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "addHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "add",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "set",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "args": ["0", "1"],
+          "attribute": "CWE-113"
+        },
+        {
+          "fsig": "addCookie",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0"],
+          "attribute": "CWE-614"
+        },
+        {
+          "fsig": "addCookie",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0"],
+          "attribute": "CWE-614"
+        },
+        {
+          "fsig": "addHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "javax.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "addHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "setHeader",
+          "calleeType": "jakarta.servlet.http.HttpServletResponse",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "add",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "set",
+          "calleeType": "org.springframework.http.HttpHeaders",
+          "args": ["0", "1"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "addAllowedOrigin",
+          "calleeType": "org.springframework.web.cors.CorsConfiguration",
+          "args": ["0"],
+          "attribute": "CWE-942"
+        },
+        {
+          "fsig": "setAllowCredentials",
+          "calleeType": "org.springframework.web.cors.CorsConfiguration",
+          "args": ["0"],
+          "attribute": "CWE-942"
+        }
+      ]
+    }
+  }
+]

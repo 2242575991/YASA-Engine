@@ -196,6 +196,12 @@
     "description": "go-restful entrypoint采集以及框架source添加"
   },
   {
+    "checkerId": "taint_flow_java_header_cors_guard",
+    "checkerPath": "checker/taint/java/java-header-cors-guard-checker.ts",
+    "description": "Java HTTP header CRLF, insecure cookie and credentialed CORS guard-aware checker (CWE-113/CWE-614/CWE-942)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_java_header_cors_guard.json"
+  },
+  {
     "checkerId": "beego-entrypoint-collect-checker",
     "checkerPath": "checker/taint/go/beego-entrypoint-collect-checker.ts",
     "description": "beego entrypoint采集以及框架source添加"
