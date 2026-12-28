@@ -1,0 +1,18 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_crypto_tls_guard"],
+    "phpCryptoTlsGuard": {
+      "enabledCWEs": ["CWE-295", "CWE-327", "CWE-328", "CWE-330", "CWE-614"],
+      "curlOptions": ["CURLOPT_SSL_VERIFYPEER", "CURLOPT_SSL_VERIFYHOST"],
+      "streamOptions": ["verify_peer", "verify_peer_name"],
+      "guzzleClasses": ["guzzlehttp\\client", "guzzlehttp\\clientinterface"],
+      "weakCipherPatterns": ["^(des|rc2|rc4|bf)(-|$)", "^aes-[0-9]+-ecb$"],
+      "weakHashFunctions": ["md5", "sha1"],
+      "weakHashAlgorithms": ["md5", "sha1"],
+      "strongHashAlgorithms": ["sha256", "sha384", "sha512", "sha512/256", "sha3-256", "sha3-384", "sha3-512"],
+      "weakRandomFunctions": ["rand", "mt_rand", "lcg_value", "uniqid"],
+      "cookieFunctions": ["setcookie", "setrawcookie"],
+      "securityContextPattern": "(password|passwd|secret|token|csrf|nonce|session|salt|(^|_)(pwd|sid|keys?)($|_))"
+    }
+  }
+]

@@ -41,6 +41,12 @@
     "demoRuleConfigPath": "resource/example-rule-config/rule_config_sanitizer_for_java_example.json"
   },
   {
+    "checkerId": "taint_flow_php_crypto_tls_guard",
+    "checkerPath": "checker/taint/php/php-crypto-tls-guard-checker.ts",
+    "description": "PHP guard-aware weak crypto, randomness, TLS and cookie configuration checker",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_php_crypto_tls_guard.json"
+  },
+  {
     "checkerId": "cobra.Command-builtIn",
     "checkerPath": "checker/taint/go/cobra-command-checker.ts",
     "description": "为第三方库方法cobra.command做建模，添加entryPoints"
