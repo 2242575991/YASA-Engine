@@ -1,0 +1,194 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "document.URL",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "document.referrer",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "window.location.href",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "message.data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "operation.variables",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "resolveInfo.variableValues",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "sequelize.literal",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "knex.whereRaw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "knex.orderByRaw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "knex.havingRaw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "dataSource.query",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "repository.query",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "Prisma.raw",
+          "args": ["0"],
+          "attribute": "NodejsSqlInjection",
+          "sanitizerIds": ["ext8.web.sqlstring-literal", "ext8.web.sequelize-literal"]
+        },
+        {
+          "fsig": "User.find",
+          "args": ["0"],
+          "attribute": "NodejsQuerySelectorInjection",
+          "sanitizerIds": ["ext8.web.mongoose-filter"]
+        },
+        {
+          "fsig": "User.aggregate",
+          "args": ["0"],
+          "attribute": "NodejsUntrustedAggregation"
+        },
+        {
+          "fsig": "redis.eval",
+          "args": ["0"],
+          "attribute": "NodejsRedisScriptInjection"
+        },
+        {
+          "fsig": "redis.sendCommand",
+          "args": ["0"],
+          "attribute": "NodejsRedisCommandSelection"
+        },
+        {
+          "fsig": "Handlebars.precompile",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "Mustache.render",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "pug.compile",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "ejs.compile",
+          "args": ["0"],
+          "attribute": "NodejsTemplateInjection"
+        },
+        {
+          "fsig": "document.writeln",
+          "args": ["0"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": ["ext8.web.handlebars-html", "ext8.web.mustache-html", "ext8.web.entities-utf8"]
+        },
+        {
+          "fsig": "element.insertAdjacentHTML",
+          "args": ["1"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": ["ext8.web.handlebars-html", "ext8.web.mustache-html", "ext8.web.entities-utf8"]
+        },
+        {
+          "fsig": "range.createContextualFragment",
+          "args": ["0"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": ["ext8.web.handlebars-html", "ext8.web.mustache-html", "ext8.web.entities-utf8"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext8.web.handlebars-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "Handlebars.escapeExpression",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.web.mustache-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "Mustache.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.web.entities-utf8",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "entities.escapeUTF8",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.web.sqlstring-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "sqlstring.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.web.sequelize-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "sequelize.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.web.mongoose-filter",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "mongoose.sanitizeFilter",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

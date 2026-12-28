@@ -1,0 +1,207 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "req.originalUrl",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "req.hostname",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ctx.request.rawBody",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.raw.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.info.referrer",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "request.info.host",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fs.open",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "fs.opendir",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "fs.readdir",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "fs.stat",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "fs.watch",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "fs.createWriteStream",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal",
+          "sanitizerIds": ["ext8.node.posix-basename", "ext8.node.win32-basename"]
+        },
+        {
+          "fsig": "child_process.execFile",
+          "args": ["0"],
+          "attribute": "NodejsCommandSelection"
+        },
+        {
+          "fsig": "child_process.fork",
+          "args": ["0"],
+          "attribute": "NodejsModuleSelection"
+        },
+        {
+          "fsig": "net.connect",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "net.createConnection",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "dns.resolve4",
+          "args": ["0"],
+          "attribute": "NodejsDnsTarget"
+        },
+        {
+          "fsig": "dns.lookup",
+          "args": ["0"],
+          "attribute": "NodejsDnsTarget"
+        },
+        {
+          "fsig": "tls.connect",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "vm.Script",
+          "args": ["0"],
+          "attribute": "NodejsCodeInjection"
+        },
+        {
+          "fsig": "worker_threads.Worker",
+          "args": ["0"],
+          "attribute": "NodejsWorkerModuleSelection"
+        },
+        {
+          "fsig": "response.write",
+          "args": ["0"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": [
+            "ext8.node.html-escaper",
+            "ext8.node.bun-html",
+            "ext8.node.lodash-html",
+            "ext8.node.html-entities"
+          ]
+        },
+        {
+          "fsig": "response.end",
+          "args": ["0"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": [
+            "ext8.node.html-escaper",
+            "ext8.node.bun-html",
+            "ext8.node.lodash-html",
+            "ext8.node.html-entities"
+          ]
+        },
+        {
+          "fsig": "h.response",
+          "args": ["0"],
+          "attribute": "NodejsHTMLTextOutput",
+          "sanitizerIds": [
+            "ext8.node.html-escaper",
+            "ext8.node.bun-html",
+            "ext8.node.lodash-html",
+            "ext8.node.html-entities"
+          ]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext8.node.posix-basename",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "path.posix.basename",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.node.win32-basename",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "path.win32.basename",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.node.html-escaper",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlEscaper.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.node.bun-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "Bun.escapeHTML",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.node.lodash-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "lodash.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext8.node.html-entities",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlEntities.encode",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
