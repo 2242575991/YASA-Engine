@@ -1,0 +1,115 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getQueryString",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getServletPath",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getRequestURI",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "executeLargeUpdate",
+          "calleeType": "java.sql.Statement",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "newInputStream",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "newOutputStream",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "createDirectory",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "createDirectories",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "exchange",
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "postForObject",
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        },
+        {
+          "fsig": "lookupLink",
+          "calleeType": "javax.naming.Context",
+          "args": ["0"],
+          "attribute": "JavaNamingLookup"
+        },
+        {
+          "fsig": "body",
+          "calleeType": "org.springframework.http.ResponseEntity.BodyBuilder",
+          "args": ["0"],
+          "attribute": "JavaHTMLFragment",
+          "sanitizerIds": ["ext5.java.decimal-html", "ext5.java.hex-html", "ext5.java.html5"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext5.java.decimal-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlEscapeDecimal",
+        "calleeType": "org.springframework.web.util.HtmlUtils",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.java.hex-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "htmlEscapeHex",
+        "calleeType": "org.springframework.web.util.HtmlUtils",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.java.html5",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml5",
+        "calleeType": "org.unbescape.html.HtmlEscape",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.get_body_argument",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_query_argument",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_header",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "os.unlink",
+          "args": ["0"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "os.rmdir",
+          "args": ["0"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "shutil.copyfile",
+          "args": ["0", "1"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "httpx.delete",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "httpx.patch",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "requests.request",
+          "args": ["1"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "regex.compile",
+          "args": ["0"],
+          "attribute": "PythonRegexInjection"
+        },
+        {
+          "fsig": "lxml.etree.parse",
+          "args": ["0"],
+          "attribute": "PythonXMLFileParsing"
+        },
+        {
+          "fsig": "starlette.responses.HTMLResponse",
+          "args": ["0"],
+          "attribute": "PythonHTMLFragment",
+          "sanitizerIds": ["ext5.python.markup-escape", "ext5.python.quoted-attribute", "ext5.python.json-script"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext5.python.markup-escape",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "markupsafe.Markup.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.python.quoted-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "xml.sax.saxutils.quoteattr",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.python.json-script",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "django.utils.html.json_script",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

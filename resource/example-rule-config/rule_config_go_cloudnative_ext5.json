@@ -1,0 +1,112 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "args.Peek",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "header.PeekCookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "uri.LastPathSegment",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "Mkdir",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Chown",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Lchown",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Readlink",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Lstat",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Listen",
+          "calleeType": "net",
+          "args": ["1"],
+          "attribute": "GoNetworkBinding"
+        },
+        {
+          "fsig": "Redirect",
+          "calleeType": "net/http",
+          "args": ["2"],
+          "attribute": "GoOpenRedirect"
+        },
+        {
+          "fsig": "MatchString",
+          "calleeType": "regexp",
+          "args": ["0"],
+          "attribute": "GoRegexInjection"
+        },
+        {
+          "fsig": "ParseExprFrom",
+          "calleeType": "go/parser",
+          "args": ["2"],
+          "attribute": "GoExpressionParsing",
+          "sanitizerIds": ["ext5.go.string-literal", "ext5.go.rune-literal", "ext5.go.ascii-rune-literal"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext5.go.string-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "QuoteToGraphic",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.go.rune-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "QuoteRune",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.go.ascii-rune-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "QuoteRuneToASCII",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

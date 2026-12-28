@@ -1,0 +1,100 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "event.rawPath",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "event.rawQueryString",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "event.requestContext.http.path",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fs.promises.rm",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "fs.promises.mkdir",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "fs.promises.copyFile",
+          "args": ["0", "1"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "fs.promises.rename",
+          "args": ["0", "1"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "fs.promises.access",
+          "args": ["0"],
+          "attribute": "NodejsPathTraversal"
+        },
+        {
+          "fsig": "axios.delete",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "axios.put",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "undici.fetch",
+          "args": ["0"],
+          "attribute": "NodejsSSRF"
+        },
+        {
+          "fsig": "h3.send",
+          "args": ["1"],
+          "attribute": "NodejsHTMLFragment",
+          "sanitizerIds": ["ext5.js.xml-entities", "ext5.js.html-entities", "ext5.js.he-escape"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext5.js.xml-entities",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "entities.encodeXML",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.js.html-entities",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "entities.encodeHTML",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext5.js.he-escape",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "he.escape",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
