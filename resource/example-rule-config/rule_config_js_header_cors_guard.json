@@ -1,0 +1,18 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_header_cors_guard"],
+    "headerCorsGuard": {
+      "requestNames": ["req", "request"],
+      "responseNames": ["res", "response", "reply"],
+      "contextNames": ["ctx", "context"],
+      "inputProperties": ["query", "params", "body", "headers", "cookies", "url", "originalUrl"],
+      "headerMethods": ["setHeader", "header", "set", "append"],
+      "cookieMethods": ["cookie", "setCookie"],
+      "sensitiveCookieNames": ["auth", "sess", "session", "token", "jwt", "sid"],
+      "sanitizers": ["encodeURIComponent", "Number", "parseInt"],
+      "checkHeaders": true,
+      "checkCookies": true,
+      "checkCors": true
+    }
+  }
+]

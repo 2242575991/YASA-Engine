@@ -206,6 +206,12 @@
     "description": "获取文件AST"
   },
   {
+    "checkerId": "taint_flow_js_header_cors_guard",
+    "checkerPath": "checker/taint/js/js-header-cors-guard-checker.ts",
+    "description": "Opt-in JS/TS header CRLF, cookie and CORS guard-aware checks (CWE-113/CWE-614/CWE-942)",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_js_header_cors_guard.json"
+  },
+  {
     "checkerId": "get_ast_source_code",
     "checkerPath": "checker/sdk/get-ast-source-code-checker.ts",
     "description": "获取AST对应的源码"
