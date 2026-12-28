@@ -174,6 +174,12 @@
     "description": "Python skill目录脚本命令行参数source添加，支持argparse/sys.argv/input/os.environ/getopt等"
   },
   {
+    "checkerId": "taint_flow_python_ldap_redirect_guard",
+    "checkerPath": "checker/taint/python/python-ldap-redirect-guard-checker.ts",
+    "description": "Opt-in Python LDAP/XPath injection and open redirect checker with value-specific guards",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_python_ldap_redirect_guard.json"
+  },
+  {
     "checkerId": "taint_flow_python_agentuniverse_input",
     "checkerPath": "checker/taint/python/agentuniverse-taint-checker.ts",
     "description": "python AgentUniverse框架 source标记"

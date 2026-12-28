@@ -1,0 +1,162 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_ldap_redirect_guard"],
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ldap.search_s",
+          "library": "ldap",
+          "method": "search_s",
+          "domain": "ldap-dn",
+          "cwe": "CWE-90",
+          "args": [0],
+          "keywordNames": ["base"]
+        },
+        {
+          "fsig": "ldap.search_s",
+          "library": "ldap",
+          "method": "search_s",
+          "domain": "ldap-filter",
+          "cwe": "CWE-90",
+          "args": [2],
+          "keywordNames": ["filterstr"]
+        },
+        {
+          "fsig": "ldap.search",
+          "library": "ldap",
+          "method": "search",
+          "domain": "ldap-dn",
+          "cwe": "CWE-90",
+          "args": [0],
+          "keywordNames": ["base"]
+        },
+        {
+          "fsig": "ldap.search",
+          "library": "ldap",
+          "method": "search",
+          "domain": "ldap-filter",
+          "cwe": "CWE-90",
+          "args": [2],
+          "keywordNames": ["filterstr"]
+        },
+        {
+          "fsig": "ldap.search_ext_s",
+          "library": "ldap",
+          "method": "search_ext_s",
+          "domain": "ldap-dn",
+          "cwe": "CWE-90",
+          "args": [0],
+          "keywordNames": ["base"]
+        },
+        {
+          "fsig": "ldap.search_ext_s",
+          "library": "ldap",
+          "method": "search_ext_s",
+          "domain": "ldap-filter",
+          "cwe": "CWE-90",
+          "args": [2],
+          "keywordNames": ["filterstr"]
+        },
+        {
+          "fsig": "ldap3.Connection.search",
+          "library": "ldap3",
+          "method": "search",
+          "domain": "ldap-dn",
+          "cwe": "CWE-90",
+          "args": [0],
+          "keywordNames": ["search_base"]
+        },
+        {
+          "fsig": "ldap3.Connection.search",
+          "library": "ldap3",
+          "method": "search",
+          "domain": "ldap-filter",
+          "cwe": "CWE-90",
+          "args": [1],
+          "keywordNames": ["search_filter"]
+        },
+        {
+          "fsig": "lxml.etree._Element.xpath",
+          "library": "lxml",
+          "method": "xpath",
+          "domain": "xpath",
+          "cwe": "CWE-643",
+          "args": [0],
+          "keywordNames": ["_path"]
+        },
+        {
+          "fsig": "lxml.etree.XPath",
+          "library": "lxml",
+          "method": "XPath",
+          "domain": "xpath",
+          "cwe": "CWE-643",
+          "args": [0],
+          "keywordNames": ["path"]
+        },
+        {
+          "fsig": "xml.etree.ElementTree.Element.findall",
+          "library": "xml.etree",
+          "method": "findall",
+          "domain": "xpath",
+          "cwe": "CWE-643",
+          "args": [0],
+          "keywordNames": ["path"]
+        },
+        {
+          "fsig": "xml.etree.ElementTree.Element.find",
+          "library": "xml.etree",
+          "method": "find",
+          "domain": "xpath",
+          "cwe": "CWE-643",
+          "args": [0],
+          "keywordNames": ["path"]
+        },
+        {
+          "fsig": "flask.redirect",
+          "library": "flask.redirect",
+          "method": "redirect",
+          "domain": "redirect",
+          "cwe": "CWE-601",
+          "args": [0],
+          "keywordNames": ["location", "to", "redirect_to", "url"]
+        },
+        {
+          "fsig": "django.shortcuts.redirect",
+          "library": "django.shortcuts.redirect",
+          "method": "redirect",
+          "domain": "redirect",
+          "cwe": "CWE-601",
+          "args": [0],
+          "keywordNames": ["location", "to", "redirect_to", "url"]
+        },
+        {
+          "fsig": "django.http.HttpResponseRedirect",
+          "library": "django.http.HttpResponseRedirect",
+          "method": "HttpResponseRedirect",
+          "domain": "redirect",
+          "cwe": "CWE-601",
+          "args": [0],
+          "keywordNames": ["location", "to", "redirect_to", "url"]
+        },
+        {
+          "fsig": "fastapi.responses.RedirectResponse",
+          "library": "fastapi.responses.RedirectResponse",
+          "method": "RedirectResponse",
+          "domain": "redirect",
+          "cwe": "CWE-601",
+          "args": [0],
+          "keywordNames": ["location", "to", "redirect_to", "url"]
+        },
+        {
+          "fsig": "starlette.responses.RedirectResponse",
+          "library": "starlette.responses.RedirectResponse",
+          "method": "RedirectResponse",
+          "domain": "redirect",
+          "cwe": "CWE-601",
+          "args": [0],
+          "keywordNames": ["location", "to", "redirect_to", "url"]
+        }
+      ]
+    }
+  }
+]
