@@ -1,0 +1,191 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.cookies.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.GET.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.POST.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.path_params.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_secure_cookie",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.matchdict.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "subprocess.getstatusoutput",
+          "args": ["0"],
+          "attribute": "PythonCommandExec"
+        },
+        {
+          "fsig": "os.posix_spawn",
+          "args": ["0"],
+          "attribute": "PythonExecutableSelection"
+        },
+        {
+          "fsig": "os.spawnv",
+          "args": ["1"],
+          "attribute": "PythonExecutableSelection"
+        },
+        {
+          "fsig": "sqlalchemy.literal_column",
+          "args": ["0"],
+          "attribute": "PythonSQLFragment"
+        },
+        {
+          "fsig": "psycopg.sql.SQL",
+          "args": ["0"],
+          "attribute": "PythonSQLFragment"
+        },
+        {
+          "fsig": "sqlite3.connect",
+          "args": ["0"],
+          "attribute": "PythonDatabasePath"
+        },
+        {
+          "fsig": "requests.head",
+          "args": ["0"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "urllib3.request",
+          "args": ["1"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "aiohttp.request",
+          "args": ["1"],
+          "attribute": "PythonSSRF"
+        },
+        {
+          "fsig": "xml.etree.ElementTree.parse",
+          "args": ["0"],
+          "attribute": "PythonXMLFileParsing"
+        },
+        {
+          "fsig": "yaml.unsafe_load_all",
+          "args": ["0"],
+          "attribute": "PythonDeserialization"
+        },
+        {
+          "fsig": "environment.compile_expression",
+          "args": ["0"],
+          "attribute": "PythonTemplateExpression"
+        },
+        {
+          "fsig": "chameleon.PageTemplate",
+          "args": ["0"],
+          "attribute": "PythonTemplateInjection"
+        },
+        {
+          "fsig": "pyramid.response.Response",
+          "args": ["0"],
+          "attribute": "PythonHTMLTextFragment",
+          "sanitizerIds": [
+            "ext7.python.jinja-forceescape",
+            "ext7.python.mako-html",
+            "ext7.python.markup-silent",
+            "ext7.python.bottle-html",
+            "ext7.python.django-forceescape"
+          ]
+        },
+        {
+          "fsig": "flask.redirect",
+          "args": ["0"],
+          "attribute": "PythonOpenRedirect"
+        },
+        {
+          "fsig": "shutil.copytree",
+          "args": ["0", "1"],
+          "attribute": "PythonPathTraversal"
+        },
+        {
+          "fsig": "regex.fullmatch",
+          "args": ["0"],
+          "attribute": "PythonRegexInjection",
+          "sanitizerIds": ["ext7.python.regex-literal"]
+        },
+        {
+          "fsig": "lookup.get_template",
+          "args": ["0"],
+          "attribute": "PythonTemplatePath"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext7.python.jinja-forceescape",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "jinja2.filters.do_forceescape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.python.mako-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "mako.filters.html_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.python.markup-silent",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "markupsafe.escape_silent",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.python.bottle-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "bottle.html_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.python.django-forceescape",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "django.template.defaultfilters.force_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.python.regex-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "regex.escape",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

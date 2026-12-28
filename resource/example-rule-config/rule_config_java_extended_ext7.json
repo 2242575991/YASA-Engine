@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getParameter",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getRequestedSessionId",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getAsString",
+          "calleeType": "io.netty.handler.codec.http.HttpHeaders",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getStringParameter",
+          "calleeType": "org.springframework.web.util.ServletRequestUtils",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getPath",
+          "calleeType": "io.micronaut.http.HttpRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getHeaderString",
+          "calleeType": "jakarta.ws.rs.core.HttpHeaders",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "prepareStatement",
+          "calleeType": "java.sql.Connection",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "prepareCall",
+          "calleeType": "java.sql.Connection",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "queryForObject",
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "batchUpdate",
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "args": ["0"],
+          "attribute": "JavaSqlInjection"
+        },
+        {
+          "fsig": "createQuery",
+          "calleeType": "jakarta.persistence.EntityManager",
+          "args": ["0"],
+          "attribute": "JavaQueryInjection"
+        },
+        {
+          "fsig": "createSelectionQuery",
+          "calleeType": "org.hibernate.Session",
+          "args": ["0"],
+          "attribute": "JavaQueryInjection"
+        },
+        {
+          "fsig": "createMutationQuery",
+          "calleeType": "org.hibernate.Session",
+          "args": ["0"],
+          "attribute": "JavaQueryInjection"
+        },
+        {
+          "fsig": "loadLibrary",
+          "calleeType": "java.lang.System",
+          "args": ["0"],
+          "attribute": "JavaNativeLibrarySelection"
+        },
+        {
+          "fsig": "createSymbolicLink",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0", "1"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "createLink",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0", "1"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "move",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0", "1"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "setPosixFilePermissions",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "newBufferedReader",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "newBufferedWriter",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaPathTraversal"
+        },
+        {
+          "fsig": "replaceFirst",
+          "calleeType": "java.lang.String",
+          "args": ["1"],
+          "attribute": "JavaRegexReplacementInjection",
+          "sanitizerIds": ["ext7.java.regex-replacement"]
+        },
+        {
+          "fsig": "unmarshal",
+          "calleeType": "jakarta.xml.bind.Unmarshaller",
+          "args": ["0"],
+          "attribute": "JavaXMLFileParsing"
+        },
+        {
+          "fsig": "getTemplate",
+          "calleeType": "freemarker.template.Configuration",
+          "args": ["0"],
+          "attribute": "JavaTemplatePath"
+        },
+        {
+          "fsig": "html",
+          "calleeType": "org.jsoup.nodes.Element",
+          "args": ["0"],
+          "attribute": "JavaHTMLTextFragment",
+          "sanitizerIds": [
+            "ext7.java.html4-xmlstyle",
+            "ext7.java.html5-xmlstyle",
+            "ext7.java.jsoup-html",
+            "ext7.java.commons-html3",
+            "ext7.java.wicket-markup"
+          ]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext7.java.html4-xmlstyle",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml4Xml",
+        "calleeType": "org.unbescape.html.HtmlEscape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.java.html5-xmlstyle",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml5Xml",
+        "calleeType": "org.unbescape.html.HtmlEscape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.java.jsoup-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escape",
+        "calleeType": "org.jsoup.nodes.Entities",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.java.commons-html3",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtml3",
+        "calleeType": "org.apache.commons.text.StringEscapeUtils",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.java.wicket-markup",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeMarkup",
+        "calleeType": "org.apache.wicket.util.string.Strings",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext7.java.regex-replacement",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "quoteReplacement",
+        "calleeType": "java.util.regex.Matcher",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
