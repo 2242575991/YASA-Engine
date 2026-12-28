@@ -101,6 +101,12 @@
     "description": "为第三方库方法urfave.cli做建模，添加entryPoints"
   },
   {
+    "checkerId": "taint_flow_go_crypto_deser_guard",
+    "checkerPath": "checker/taint/go/go-crypto-deser-guard-checker.ts",
+    "description": "Opt-in Go weak crypto, legacy TLS, security PRNG and guarded gob input policy",
+    "demoRuleConfigPath": "resource/example-rule-config/rule_config_go_crypto_deser_guard.json"
+  },
+  {
     "checkerId": "taint_flow_java_input",
     "checkerPath": "checker/taint/java/java-default-taint-checker.ts",
     "description": "Java污点分析checker，会使用CallGraph边界制作entrypoint",

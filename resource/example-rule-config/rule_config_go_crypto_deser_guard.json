@@ -1,0 +1,21 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_crypto_deser_guard"],
+    "goCryptoDeserGuard": {
+      "weakCiphers": ["crypto/des.NewCipher", "crypto/des.NewTripleDESCipher", "crypto/rc4.NewCipher"],
+      "weakHashes": ["crypto/md5.New", "crypto/md5.Sum", "crypto/sha1.New", "crypto/sha1.Sum"],
+      "randomFunctions": ["math/rand.Int", "math/rand.Intn", "math/rand.Int63", "math/rand.Read", "math/rand.New"],
+      "legacyTLSVersions": ["crypto/tls.VersionSSL30", "crypto/tls.VersionTLS10", "crypto/tls.VersionTLS11"],
+      "decoderConstructors": ["encoding/gob.NewDecoder"],
+      "securityNames": ["token", "secret", "key", "nonce", "password", "salt", "otp", "session", "csrf", "credential"],
+      "maxDecodeBytes": 1048576,
+      "authenticationGuards": [
+        {
+          "function": "crypto/ed25519.Verify",
+          "payloadArgument": 1
+        }
+      ],
+      "nonSecurityFunctions": []
+    }
+  }
+]
