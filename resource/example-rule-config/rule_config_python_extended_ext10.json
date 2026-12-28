@@ -1,0 +1,191 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.get_param",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_param_as_json",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_media",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.params.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "cherrypy.request.headers.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "context.invocation_metadata",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ssh.exec_command",
+          "args": ["0"],
+          "attribute": "PythonSSHCommand"
+        },
+        {
+          "fsig": "connection.run",
+          "args": ["0"],
+          "attribute": "PythonFabricCommand"
+        },
+        {
+          "fsig": "connection.local",
+          "args": ["0"],
+          "attribute": "PythonLocalCommand"
+        },
+        {
+          "fsig": "pg.fetch",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "pg.fetchrow",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "mysql_cursor.executemany",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "collection.find",
+          "args": ["0"],
+          "attribute": "PythonMongoQueryStructure"
+        },
+        {
+          "fsig": "collection.aggregate",
+          "args": ["0"],
+          "attribute": "PythonMongoPipeline"
+        },
+        {
+          "fsig": "motor_collection.find_one",
+          "args": ["0"],
+          "attribute": "PythonMongoQueryStructure"
+        },
+        {
+          "fsig": "tar.extract",
+          "args": ["1"],
+          "attribute": "PythonArchiveDestination"
+        },
+        {
+          "fsig": "shutil.unpack_archive",
+          "args": ["0", "1"],
+          "attribute": "PythonArchivePath"
+        },
+        {
+          "fsig": "shutil.copy",
+          "args": ["0", "1"],
+          "attribute": "PythonFilePath"
+        },
+        {
+          "fsig": "shutil.chown",
+          "args": ["0"],
+          "attribute": "PythonFileOwnershipPath"
+        },
+        {
+          "fsig": "importlib.machinery.SourceFileLoader",
+          "args": ["1"],
+          "attribute": "PythonModulePath"
+        },
+        {
+          "fsig": "importlib.util.spec_from_file_location",
+          "args": ["1"],
+          "attribute": "PythonModulePath"
+        },
+        {
+          "fsig": "lxml.etree.XSLT",
+          "args": ["0"],
+          "attribute": "PythonXSLTStructure"
+        },
+        {
+          "fsig": "bottle.HTTPResponse",
+          "args": ["0"],
+          "attribute": "PythonHTMLTextFragment",
+          "sanitizerIds": [
+            "ext10.python.nh3-text",
+            "ext10.python.mako-xml-text",
+            "ext10.python.mako-entities",
+            "ext10.python.bs4-html-text",
+            "ext10.python.bs4-xml-text"
+          ]
+        },
+        {
+          "fsig": "glob.glob",
+          "args": ["0"],
+          "attribute": "PythonGlobPattern",
+          "sanitizerIds": ["ext10.python.glob-literal"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "nh3.clean_text",
+        "id": "ext10.python.nh3-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "mako.filters.xml_escape",
+        "id": "ext10.python.mako-xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "mako.filters.html_entities_escape",
+        "id": "ext10.python.mako-entities",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "bs4.dammit.EntitySubstitution.substitute_html",
+        "id": "ext10.python.bs4-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "bs4.dammit.EntitySubstitution.substitute_xml",
+        "id": "ext10.python.bs4-xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "glob.escape",
+        "id": "ext10.python.glob-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

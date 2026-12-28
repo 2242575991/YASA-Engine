@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getFormAttribute",
+          "calleeType": "io.vertx.core.http.HttpServerRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getRelativePath",
+          "calleeType": "io.undertow.server.HttpServerExchange",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "host",
+          "calleeType": "play.mvc.Http.Request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "readEntity",
+          "calleeType": "org.glassfish.jersey.server.ContainerRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "formParam",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getEntityAsText",
+          "calleeType": "org.restlet.Request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fetchOne",
+          "calleeType": "org.jooq.DSLContext",
+          "args": ["0"],
+          "attribute": "JavaSQLQuery"
+        },
+        {
+          "fsig": "fetchValue",
+          "calleeType": "org.jooq.DSLContext",
+          "args": ["0"],
+          "attribute": "JavaSQLQuery"
+        },
+        {
+          "fsig": "resultQuery",
+          "calleeType": "org.jooq.DSLContext",
+          "args": ["0"],
+          "attribute": "JavaSQLQuery"
+        },
+        {
+          "fsig": "createUpdate",
+          "calleeType": "org.jdbi.v3.core.Handle",
+          "args": ["0"],
+          "attribute": "JavaSQLQuery"
+        },
+        {
+          "fsig": "createScript",
+          "calleeType": "org.jdbi.v3.core.Handle",
+          "args": ["0"],
+          "attribute": "JavaSQLScript"
+        },
+        {
+          "fsig": "stringTemplate",
+          "calleeType": "com.querydsl.core.types.dsl.Expressions",
+          "args": ["0"],
+          "attribute": "JavaSQLTemplate"
+        },
+        {
+          "fsig": "booleanTemplate",
+          "calleeType": "com.querydsl.core.types.dsl.Expressions",
+          "args": ["0"],
+          "attribute": "JavaSQLTemplate"
+        },
+        {
+          "fsig": "executeCommand",
+          "calleeType": "org.springframework.data.mongodb.core.MongoTemplate",
+          "args": ["0"],
+          "attribute": "JavaMongoCommand"
+        },
+        {
+          "fsig": "invokeFunction",
+          "calleeType": "javax.script.Invocable",
+          "args": ["0"],
+          "attribute": "JavaScriptFunctionSelection"
+        },
+        {
+          "fsig": "run",
+          "calleeType": "groovy.lang.GroovyShell",
+          "args": ["0"],
+          "attribute": "JavaGroovyScript"
+        },
+        {
+          "fsig": "me",
+          "calleeType": "groovy.util.Eval",
+          "args": ["0"],
+          "attribute": "JavaGroovyScript"
+        },
+        {
+          "fsig": "getValue",
+          "calleeType": "ognl.Ognl",
+          "args": ["0"],
+          "attribute": "JavaOGNLExpression"
+        },
+        {
+          "fsig": "readValue",
+          "calleeType": "com.fasterxml.jackson.databind.ObjectMapper",
+          "args": ["0"],
+          "attribute": "JavaJSONDeserializationReview"
+        },
+        {
+          "fsig": "fromXML",
+          "calleeType": "com.thoughtworks.xstream.XStream",
+          "args": ["0"],
+          "attribute": "JavaXMLDeserializationReview"
+        },
+        {
+          "fsig": "readAllLines",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFileRead"
+        },
+        {
+          "fsig": "writeString",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFileWritePath"
+        },
+        {
+          "fsig": "parseText",
+          "calleeType": "org.dom4j.DocumentHelper",
+          "args": ["0"],
+          "attribute": "JavaXMLTextStructure",
+          "sanitizerIds": [
+            "ext10.java.esapi-xml-text",
+            "ext10.java.esapi-xml-attribute",
+            "ext10.java.owasp-xml-text",
+            "ext10.java.owasp-xml-attribute",
+            "ext10.java.commons-xml10",
+            "ext10.java.commons-xml11"
+          ]
+        },
+        {
+          "fsig": "get",
+          "calleeType": "org.apache.hc.client5.http.fluent.Request",
+          "args": ["0"],
+          "attribute": "JavaSSRF"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "encodeForXML",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "id": "ext10.java.esapi-xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "encodeForXMLAttribute",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "id": "ext10.java.esapi-xml-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "forXmlContent",
+        "calleeType": "org.owasp.encoder.Encode",
+        "id": "ext10.java.owasp-xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "forXmlAttribute",
+        "calleeType": "org.owasp.encoder.Encode",
+        "id": "ext10.java.owasp-xml-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "escapeXml10",
+        "calleeType": "org.apache.commons.text.StringEscapeUtils",
+        "id": "ext10.java.commons-xml10",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "fsig": "escapeXml11",
+        "calleeType": "org.apache.commons.text.StringEscapeUtils",
+        "id": "ext10.java.commons-xml11",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
