@@ -1,0 +1,190 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "nextRequest.nextUrl.pathname",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "route.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "event.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "loaderArgs.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "Astro.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "apolloContext.connectionParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "NextResponse.rewrite",
+          "attribute": "NodejsRewriteTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "navigateTo",
+          "attribute": "NodejsRedirectTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "remix.redirect",
+          "attribute": "NodejsRedirectTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "Astro.redirect",
+          "attribute": "NodejsRedirectTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "mikroConnection.execute",
+          "attribute": "NodejsMySQLRawQuery",
+          "sanitizerIds": ["ext11.framework.mysql-identifier", "ext11.framework.sql-integer"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "drizzle.sql.raw",
+          "attribute": "NodejsMySQLRawQuery",
+          "sanitizerIds": ["ext11.framework.mysql-identifier", "ext11.framework.sql-integer"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "postgresClient.unsafe",
+          "attribute": "NodejsPostgresRawQuery",
+          "sanitizerIds": ["ext11.framework.pg-identifier", "ext11.framework.pg-literal"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "elastic.search",
+          "attribute": "NodejsSearchQueryString",
+          "args": ["0"]
+        },
+        {
+          "fsig": "clickhouse.query",
+          "attribute": "NodejsClickHouseRawQuery",
+          "args": ["0"]
+        },
+        {
+          "fsig": "ioredis.call",
+          "attribute": "NodejsRedisCommandSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "ioredis.defineCommand",
+          "attribute": "NodejsRedisScriptInjection",
+          "args": ["1"]
+        },
+        {
+          "fsig": "nunjucks.compile",
+          "attribute": "NodejsTemplateInjection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "eta.renderString",
+          "attribute": "NodejsTemplateInjection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "liquid.parseAndRender",
+          "attribute": "NodejsTemplateInjection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "element.setHTMLUnsafe",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.framework.xss-text", "ext11.framework.nunjucks-text"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "shadowRoot.setHTMLUnsafe",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.framework.xss-text", "ext11.framework.nunjucks-text"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "Document.parseHTMLUnsafe",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.framework.xss-text", "ext11.framework.nunjucks-text"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "domParser.parseFromString",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.framework.xss-text", "ext11.framework.nunjucks-text"],
+          "args": ["0"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext11.framework.xss-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "xss.escapeHtml",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.framework.nunjucks-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "nunjucks.lib.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.framework.mysql-identifier",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "sqlstring.escapeId",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.framework.pg-identifier",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "pgFormat.ident",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.framework.pg-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "pgFormat.literal",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.framework.sql-integer",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "lodash.toSafeInteger",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

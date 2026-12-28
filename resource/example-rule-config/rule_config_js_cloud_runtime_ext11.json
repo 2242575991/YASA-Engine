@@ -1,0 +1,187 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "event.pathParameters",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "cloudEvent.data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "context.bindingData",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "socket.handshake.auth",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "socket.handshake.query",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "Deno.args",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "s3.GetObjectCommand",
+          "attribute": "NodejsCloudObjectSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "s3.PutObjectCommand",
+          "attribute": "NodejsCloudObjectWrite",
+          "args": ["0"]
+        },
+        {
+          "fsig": "storage.bucket",
+          "attribute": "NodejsCloudBucketSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "blobServiceClient.getContainerClient",
+          "attribute": "NodejsCloudContainerSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "WebSocket",
+          "attribute": "NodejsOutboundWebSocketTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "grpc.Client",
+          "attribute": "NodejsGrpcTarget",
+          "args": ["0"]
+        },
+        {
+          "fsig": "io.to",
+          "attribute": "NodejsSocketRoomSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "electron.shell.openExternal",
+          "attribute": "NodejsExternalNavigation",
+          "args": ["0"]
+        },
+        {
+          "fsig": "webContents.loadURL",
+          "attribute": "NodejsEmbeddedNavigation",
+          "args": ["0"]
+        },
+        {
+          "fsig": "webContents.executeJavaScript",
+          "attribute": "NodejsCodeInjection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "page.goto",
+          "attribute": "NodejsBrowserNavigation",
+          "sanitizerIds": ["ext11.cloud.url-component", "ext11.cloud.url-query"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "page.setContent",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.cloud.entities-text", "ext11.cloud.html-attribute"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "page.evaluate",
+          "attribute": "NodejsCodeInjection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "http2.connect",
+          "attribute": "NodejsHttp2Target",
+          "args": ["0"]
+        },
+        {
+          "fsig": "http2stream.end",
+          "attribute": "NodejsHTMLContent",
+          "sanitizerIds": ["ext11.cloud.entities-text", "ext11.cloud.html-attribute"],
+          "args": ["0"]
+        },
+        {
+          "fsig": "inspector.open",
+          "attribute": "NodejsInspectorBinding",
+          "args": ["1"]
+        },
+        {
+          "fsig": "cluster.setupPrimary",
+          "attribute": "NodejsClusterModuleSelection",
+          "args": ["0"]
+        },
+        {
+          "fsig": "console.warn",
+          "attribute": "NodejsTerminalControlOutput",
+          "sanitizerIds": ["ext11.cloud.vt-controls", "ext11.cloud.low-controls"],
+          "args": ["0"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext11.cloud.url-component",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "querystring.escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.cloud.url-query",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "querystring.stringify",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.cloud.entities-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "entities.encodeNonAsciiHTML",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.cloud.html-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "xss.escapeAttrValue",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.cloud.vt-controls",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "util.stripVTControlCharacters",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext11.cloud.low-controls",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "validator.stripLow",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
