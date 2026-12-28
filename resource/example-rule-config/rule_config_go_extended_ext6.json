@@ -1,0 +1,213 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "os.LookupEnv",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "os.Environ",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "BasicAuth",
+          "calleeType": "*http.Request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "CookiesNamed",
+          "calleeType": "*http.Request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ctx.QueryInt",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "metadata.ValueFromIncomingContext",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ReadDir",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Stat",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "CreateTemp",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "MkdirTemp",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Chtimes",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Unlink",
+          "calleeType": "syscall",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Rmdir",
+          "calleeType": "syscall",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Mknod",
+          "calleeType": "syscall",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Mkfifo",
+          "calleeType": "syscall",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "DialTimeout",
+          "calleeType": "net",
+          "args": ["1"],
+          "attribute": "GoSSRF"
+        },
+        {
+          "fsig": "ListenPacket",
+          "calleeType": "net",
+          "args": ["1"],
+          "attribute": "GoNetworkBinding"
+        },
+        {
+          "fsig": "PostForm",
+          "calleeType": "net/http",
+          "args": ["0"],
+          "attribute": "GoURLComposition",
+          "sanitizerIds": ["ext6.go.query-component", "ext6.go.path-component"]
+        },
+        {
+          "fsig": "ServeFileFS",
+          "calleeType": "net/http",
+          "args": ["3"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "ParseFiles",
+          "calleeType": "text/template",
+          "args": ["*"],
+          "attribute": "GoTemplatePath"
+        },
+        {
+          "fsig": "ParseGlob",
+          "calleeType": "text/template",
+          "args": ["0"],
+          "attribute": "GoTemplatePath"
+        },
+        {
+          "fsig": "SelectContext",
+          "calleeType": "*sqlx.DB",
+          "args": ["2"],
+          "attribute": "GoSqlInjection",
+          "sanitizerIds": ["ext6.go.integer-decimal", "ext6.go.int64-decimal"]
+        },
+        {
+          "fsig": "GetContext",
+          "calleeType": "*sqlx.DB",
+          "args": ["2"],
+          "attribute": "GoSqlInjection",
+          "sanitizerIds": ["ext6.go.integer-decimal", "ext6.go.int64-decimal"]
+        },
+        {
+          "fsig": "RunString",
+          "calleeType": "*goja.Runtime",
+          "args": ["0"],
+          "attribute": "GoJavaScriptString",
+          "sanitizerIds": ["ext6.go.js-string", "ext6.go.js-variadic-string"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext6.go.query-component",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "QueryEscape",
+        "calleeType": "net/url",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.go.path-component",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "PathEscape",
+        "calleeType": "net/url",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.go.js-string",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "JSEscapeString",
+        "calleeType": "text/template",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.go.js-variadic-string",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "JSEscaper",
+        "calleeType": "text/template",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.go.integer-decimal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "Itoa",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.go.int64-decimal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "FormatInt",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 2
+      }
+    ]
+  }
+]

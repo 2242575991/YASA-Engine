@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "apache_request_headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getallheaders",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getClientIp",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.decodedPath",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getHeaderLine",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "wp_get_raw_referer",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "db2_exec",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext6.php.integer-literal"]
+        },
+        {
+          "fsig": "odbc_exec",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext6.php.integer-literal"]
+        },
+        {
+          "fsig": "mysqli_execute_query",
+          "args": ["1"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext6.php.integer-literal"]
+        },
+        {
+          "fsig": "querySingle",
+          "calleeType": "\\SQLite3",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext6.php.integer-literal"]
+        },
+        {
+          "fsig": "ldap_add",
+          "args": ["1"],
+          "attribute": "PhpLDAPDistinguishedName",
+          "sanitizerIds": ["ext6.php.ldap-default-escape"]
+        },
+        {
+          "fsig": "xml_parse",
+          "args": ["1"],
+          "attribute": "PhpXMLMarkup",
+          "sanitizerIds": ["ext6.php.xml-text"]
+        },
+        {
+          "fsig": "wp_add_inline_script",
+          "args": ["1"],
+          "attribute": "PhpJavaScriptString",
+          "sanitizerIds": ["ext6.php.js-string"]
+        },
+        {
+          "fsig": "wp_die",
+          "args": ["0"],
+          "attribute": "PhpHTMLBody",
+          "sanitizerIds": ["ext6.php.post-html", "ext6.php.data-html"]
+        },
+        {
+          "fsig": "mail",
+          "args": ["4"],
+          "attribute": "PhpMailCommandOptions"
+        },
+        {
+          "fsig": "fromShellCommandline",
+          "calleeType": "\\Symfony\\Component\\Process\\Process",
+          "args": ["0"],
+          "attribute": "PhpCommandInjection"
+        },
+        {
+          "fsig": "file",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "scandir",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "opendir",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "glob",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "symlink",
+          "args": ["0", "1"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "chroot",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "wp_redirect",
+          "args": ["0"],
+          "attribute": "PhpOpenRedirect"
+        },
+        {
+          "fsig": "wp_remote_post",
+          "args": ["0"],
+          "attribute": "PhpSSRF"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext6.php.integer-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "absint",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.php.ldap-default-escape",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "ldap_escape",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.php.xml-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc_xml",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.php.js-string",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc_js",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.php.post-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "wp_kses_post",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext6.php.data-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "wp_kses_data",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]
