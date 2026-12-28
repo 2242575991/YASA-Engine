@@ -1,0 +1,206 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getQueryParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getCookieParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getServerParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getRawBody",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getJsonVar",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getAttribute",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fetchAllAssociative",
+          "calleeType": "\\Doctrine\\DBAL\\Connection",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext9.php.hex-bytes", "ext9.php.hex-integer"]
+        },
+        {
+          "fsig": "fetchOne",
+          "calleeType": "\\Doctrine\\DBAL\\Connection",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext9.php.hex-bytes", "ext9.php.hex-integer"]
+        },
+        {
+          "fsig": "fetchFirstColumn",
+          "calleeType": "\\Doctrine\\DBAL\\Connection",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext9.php.hex-bytes", "ext9.php.hex-integer"]
+        },
+        {
+          "fsig": "setSql",
+          "calleeType": "\\yii\\db\\Command",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext9.php.hex-bytes", "ext9.php.hex-integer"]
+        },
+        {
+          "fsig": "simpleQuery",
+          "calleeType": "\\CodeIgniter\\Database\\BaseConnection",
+          "args": ["0"],
+          "attribute": "PhpSqlInjection",
+          "sanitizerIds": ["ext9.php.hex-bytes", "ext9.php.hex-integer"]
+        },
+        {
+          "fsig": "createQuery",
+          "calleeType": "\\Doctrine\\ORM\\EntityManager",
+          "args": ["0"],
+          "attribute": "PhpDQLInjection"
+        },
+        {
+          "fsig": "appendScript",
+          "calleeType": "\\Laminas\\View\\Helper\\InlineScript",
+          "args": ["0"],
+          "attribute": "PhpJavaScriptString",
+          "sanitizerIds": ["ext9.php.js-string"]
+        },
+        {
+          "fsig": "create",
+          "calleeType": "\\Drupal\\Core\\Render\\Markup",
+          "args": ["0"],
+          "attribute": "PhpHTMLBody",
+          "sanitizerIds": ["ext9.php.cake-html", "ext9.php.ci-html"]
+        },
+        {
+          "fsig": "appendBody",
+          "calleeType": "\\Magento\\Framework\\App\\Response\\Http",
+          "args": ["0"],
+          "attribute": "PhpHTMLAttribute",
+          "sanitizerIds": ["ext9.php.html-attribute"]
+        },
+        {
+          "fsig": "touch",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "lstat",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "socket_connect",
+          "args": ["1"],
+          "attribute": "PhpSSRF"
+        },
+        {
+          "fsig": "socket_bind",
+          "args": ["1"],
+          "attribute": "PhpNetworkBinding"
+        },
+        {
+          "fsig": "stream_socket_client",
+          "args": ["0"],
+          "attribute": "PhpSSRF"
+        },
+        {
+          "fsig": "addFile",
+          "calleeType": "\\ZipArchive",
+          "args": ["0"],
+          "attribute": "PhpArchivePath"
+        },
+        {
+          "fsig": "extractTo",
+          "calleeType": "\\ZipArchive",
+          "args": ["0"],
+          "attribute": "PhpArchiveDestination"
+        },
+        {
+          "fsig": "loadHTML",
+          "calleeType": "\\DOMDocument",
+          "args": ["0"],
+          "attribute": "PhpHTMLMarkup"
+        },
+        {
+          "fsig": "loadHTMLFile",
+          "calleeType": "\\DOMDocument",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext9.php.cake-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "h",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.php.ci-html",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "esc",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.php.html-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeHtmlAttr",
+        "calleeType": "\\Laminas\\Escaper\\Escaper",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.php.js-string",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeJs",
+        "calleeType": "\\Laminas\\Escaper\\Escaper",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.php.hex-bytes",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "bin2hex",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.php.hex-integer",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "dechex",
+        "args": ["0"],
+        "argNum": 1
+      }
+    ]
+  }
+]

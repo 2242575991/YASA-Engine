@@ -1,0 +1,229 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "chi.URLParamFromCtx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ctx.QueryBool",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ctx.ParamsInt",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ctx.Hostname",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "EscapedPath",
+          "calleeType": "*url.URL",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "peer.FromContext",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "OpenRoot",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoFilesystemRoot"
+        },
+        {
+          "fsig": "OpenInRoot",
+          "calleeType": "os",
+          "args": ["0"],
+          "attribute": "GoFilesystemRoot"
+        },
+        {
+          "fsig": "Walk",
+          "calleeType": "path/filepath",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "WalkDir",
+          "calleeType": "path/filepath",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Glob",
+          "calleeType": "path/filepath",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "NamedExecContext",
+          "calleeType": "*sqlx.DB",
+          "args": ["1"],
+          "attribute": "GoSqlInjection",
+          "sanitizerIds": [
+            "ext9.go.unsigned-decimal",
+            "ext9.go.boolean-literal",
+            "ext9.go.hex-text",
+            "ext9.go.float-text"
+          ]
+        },
+        {
+          "fsig": "QueryxContext",
+          "calleeType": "*sqlx.DB",
+          "args": ["1"],
+          "attribute": "GoSqlInjection",
+          "sanitizerIds": [
+            "ext9.go.unsigned-decimal",
+            "ext9.go.boolean-literal",
+            "ext9.go.hex-text",
+            "ext9.go.float-text"
+          ]
+        },
+        {
+          "fsig": "QueryRowxContext",
+          "calleeType": "*sqlx.DB",
+          "args": ["1"],
+          "attribute": "GoSqlInjection",
+          "sanitizerIds": [
+            "ext9.go.unsigned-decimal",
+            "ext9.go.boolean-literal",
+            "ext9.go.hex-text",
+            "ext9.go.float-text"
+          ]
+        },
+        {
+          "fsig": "SearchWithPaging",
+          "calleeType": "*ldap.Conn",
+          "args": ["0"],
+          "attribute": "GoLDAPFilter",
+          "sanitizerIds": ["ext9.go.ldap-filter"]
+        },
+        {
+          "fsig": "NewAddRequest",
+          "calleeType": "github.com/go-ldap/ldap/v3",
+          "args": ["0"],
+          "attribute": "GoLDAPDistinguishedName",
+          "sanitizerIds": ["ext9.go.ldap-dn"]
+        },
+        {
+          "fsig": "NewModifyRequest",
+          "calleeType": "github.com/go-ldap/ldap/v3",
+          "args": ["0"],
+          "attribute": "GoLDAPDistinguishedName",
+          "sanitizerIds": ["ext9.go.ldap-dn"]
+        },
+        {
+          "fsig": "RunScript",
+          "calleeType": "*goja.Runtime",
+          "args": ["1"],
+          "attribute": "GoJavaScriptValue"
+        },
+        {
+          "fsig": "SendFile",
+          "calleeType": "*fiber.Ctx",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "FileFS",
+          "calleeType": "echo.Context",
+          "args": ["0"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "OpenReader",
+          "calleeType": "archive/zip",
+          "args": ["0"],
+          "attribute": "GoArchivePath"
+        },
+        {
+          "fsig": "ResolveTCPAddr",
+          "calleeType": "net",
+          "args": ["1"],
+          "attribute": "GoNetworkAddress"
+        },
+        {
+          "fsig": "ResolveUDPAddr",
+          "calleeType": "net",
+          "args": ["1"],
+          "attribute": "GoNetworkAddress"
+        },
+        {
+          "fsig": "NewFileTransport",
+          "calleeType": "net/http",
+          "args": ["0"],
+          "attribute": "GoFilesystemRoot"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext9.go.unsigned-decimal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "FormatUint",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 2
+      },
+      {
+        "id": "ext9.go.boolean-literal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "FormatBool",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.go.hex-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "EncodeToString",
+        "calleeType": "encoding/hex",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.go.ldap-filter",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "EscapeFilter",
+        "calleeType": "github.com/go-ldap/ldap/v3",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.go.ldap-dn",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "EscapeDN",
+        "calleeType": "github.com/go-ldap/ldap/v3",
+        "args": ["0"],
+        "argNum": 1
+      },
+      {
+        "id": "ext9.go.float-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "FormatFloat",
+        "calleeType": "strconv",
+        "args": ["0"],
+        "argNum": 4
+      }
+    ]
+  }
+]
