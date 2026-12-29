@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "kafkaMessage.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "amqpMessage.properties.headers",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "redisStreamEntry.message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "graphqlExecutionArgs.variableValues",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ssrRequestContext.urlOriginal",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "searchHit._formatted",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "betterSqlite.prepare",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSqlStatement",
+          "sanitizerIds": ["ext17b.js.sql-statement"]
+        },
+        {
+          "fsig": "libsqlClient.execute",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSqlStatement",
+          "sanitizerIds": ["ext17b.js.sql-statement"]
+        },
+        {
+          "fsig": "sqlJsDatabase.exec",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSqlStatement",
+          "sanitizerIds": ["ext17b.js.sql-statement"]
+        },
+        {
+          "fsig": "sqliteDatabase.all",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSqlStatement",
+          "sanitizerIds": ["ext17b.js.sql-statement"]
+        },
+        {
+          "fsig": "opensearchClient.search",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSearchRequest",
+          "sanitizerIds": ["ext17b.js.search-request"]
+        },
+        {
+          "fsig": "solrClient.search",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSearchRequest",
+          "sanitizerIds": ["ext17b.js.search-request"]
+        },
+        {
+          "fsig": "algoliaClient.search",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSearchRequest",
+          "sanitizerIds": ["ext17b.js.search-request"]
+        },
+        {
+          "fsig": "rabbitChannel.publish",
+          "argNum": -1,
+          "args": ["0", "1"],
+          "attribute": "NodejsDataQueueDestination",
+          "sanitizerIds": ["ext17b.js.queue-destination"]
+        },
+        {
+          "fsig": "rabbitChannel.sendToQueue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataQueueDestination",
+          "sanitizerIds": ["ext17b.js.queue-destination"]
+        },
+        {
+          "fsig": "natsConnection.publish",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataQueueDestination",
+          "sanitizerIds": ["ext17b.js.queue-destination"]
+        },
+        {
+          "fsig": "kafkaProducer.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataQueueDestination",
+          "sanitizerIds": ["ext17b.js.queue-destination"]
+        },
+        {
+          "fsig": "liquidEngine.parse",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataTemplateSource",
+          "sanitizerIds": ["ext17b.js.template-source"]
+        },
+        {
+          "fsig": "doT.compile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataTemplateSource",
+          "sanitizerIds": ["ext17b.js.template-source"]
+        },
+        {
+          "fsig": "twig.twig",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataTemplateSource",
+          "sanitizerIds": ["ext17b.js.template-source"]
+        },
+        {
+          "fsig": "marko.load",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSsrModule",
+          "sanitizerIds": ["ext17b.js.ssr-module"]
+        },
+        {
+          "fsig": "viteServer.ssrLoadModule",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataSsrModule",
+          "sanitizerIds": ["ext17b.js.ssr-module"]
+        },
+        {
+          "fsig": "undici.stream",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataOutboundTarget",
+          "sanitizerIds": ["ext17b.js.network-url"]
+        },
+        {
+          "fsig": "wretch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDataOutboundTarget",
+          "sanitizerIds": ["ext17b.js.network-url"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext17b.js.sql-statement",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.approvedSqlStatement",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17b.js.search-request",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.approvedSearchRequest",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17b.js.queue-destination",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.allowedQueueDestination",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17b.js.template-source",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.approvedTemplateSource",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17b.js.ssr-module",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.allowedSsrModule",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17b.js.network-url",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "dataPolicy.allowedNetworkUrl",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

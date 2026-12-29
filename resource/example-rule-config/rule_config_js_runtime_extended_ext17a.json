@@ -1,0 +1,214 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "ipcMainEvent.senderFrame.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "workerData",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "fetchEvent.request.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "messagePortEvent.data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "electronProtocolRequest.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "buildCliOptions.define",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "electron.shell.openPath",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeDesktopPath",
+          "sanitizerIds": ["ext17a.js.desktop-path"]
+        },
+        {
+          "fsig": "electron.shell.showItemInFolder",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeDesktopPath",
+          "sanitizerIds": ["ext17a.js.desktop-path"]
+        },
+        {
+          "fsig": "webContents.downloadURL",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeDownloadTarget",
+          "sanitizerIds": ["ext17a.js.download-url"]
+        },
+        {
+          "fsig": "webContents.executeJavaScriptInIsolatedWorld",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsRuntimeCodeSource",
+          "sanitizerIds": ["ext17a.js.script-source"]
+        },
+        {
+          "fsig": "webContents.insertCSS",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeStyleSource",
+          "sanitizerIds": ["ext17a.js.style-source"]
+        },
+        {
+          "fsig": "webContents.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeIpcChannel",
+          "sanitizerIds": ["ext17a.js.ipc-channel"]
+        },
+        {
+          "fsig": "ipcRenderer.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeIpcChannel",
+          "sanitizerIds": ["ext17a.js.ipc-channel"]
+        },
+        {
+          "fsig": "ipcRenderer.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeIpcChannel",
+          "sanitizerIds": ["ext17a.js.ipc-channel"]
+        },
+        {
+          "fsig": "Bun.spawn",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeExecutableSelection"
+        },
+        {
+          "fsig": "Bun.spawnSync",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeExecutableSelection"
+        },
+        {
+          "fsig": "Deno.Command",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeExecutableSelection"
+        },
+        {
+          "fsig": "Deno.writeTextFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeFilesystemPath"
+        },
+        {
+          "fsig": "Deno.open",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeFilesystemPath"
+        },
+        {
+          "fsig": "esbuild.build",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeBuildOptions",
+          "sanitizerIds": ["ext17a.js.build-options"]
+        },
+        {
+          "fsig": "esbuild.transform",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeCodeSource",
+          "sanitizerIds": ["ext17a.js.script-source"]
+        },
+        {
+          "fsig": "rollup.rollup",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeBuildOptions",
+          "sanitizerIds": ["ext17a.js.build-options"]
+        },
+        {
+          "fsig": "Worker",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeWorkerModule"
+        },
+        {
+          "fsig": "SharedWorker",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRuntimeWorkerModule"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext17a.js.desktop-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.confinedDesktopPath",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17a.js.download-url",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.allowedDownloadUrl",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17a.js.script-source",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.approvedScriptSource",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17a.js.style-source",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.approvedStyleSheet",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17a.js.ipc-channel",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.allowedIpcChannel",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext17a.js.build-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "runtimePolicy.approvedBuildOptions",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
