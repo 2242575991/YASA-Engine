@@ -1,0 +1,223 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Path",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        },
+        {
+          "fsig": "PathOriginal",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        },
+        {
+          "fsig": "QueryString",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        },
+        {
+          "fsig": "FullURI",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        },
+        {
+          "fsig": "QueryArgs",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        },
+        {
+          "fsig": "Username",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.URI"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ExecParams",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*pgconn.PgConn",
+          "sanitizerIds": [
+            "ext15.go.integer",
+            "ext15.go.signed-integer",
+            "ext15.go.unsigned-integer",
+            "ext15.go.float",
+            "ext15.go.boolean",
+            "ext15.go.truncated-number"
+          ]
+        },
+        {
+          "fsig": "CopyFS",
+          "args": ["0"],
+          "attribute": "GoFilesystemDestination",
+          "calleeType": "os"
+        },
+        {
+          "fsig": "Sub",
+          "args": ["1"],
+          "attribute": "GoFilesystemRoot",
+          "calleeType": "io/fs"
+        },
+        {
+          "fsig": "CreateRaw",
+          "args": ["0"],
+          "attribute": "GoArchiveEntry",
+          "calleeType": "*zip.Writer"
+        },
+        {
+          "fsig": "Start",
+          "args": ["0"],
+          "attribute": "GoShellCommand",
+          "calleeType": "*ssh.Session"
+        },
+        {
+          "fsig": "RedirectBytes",
+          "args": ["0"],
+          "attribute": "GoOpenRedirect",
+          "calleeType": "*fasthttp.RequestCtx"
+        },
+        {
+          "fsig": "ServeFileUncompressed",
+          "args": ["1"],
+          "attribute": "GoPathTraversal",
+          "calleeType": "github.com/valyala/fasthttp"
+        },
+        {
+          "fsig": "LookupAddr",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupCNAME",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupIP",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupMX",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupNS",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupTXT",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "LookupSRV",
+          "args": ["0", "1", "2"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ResolveUnixAddr",
+          "args": ["1"],
+          "attribute": "GoUnixSocketPath",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "DialTCP",
+          "args": ["2"],
+          "attribute": "GoNetworkDestination",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ListenTCP",
+          "args": ["1"],
+          "attribute": "GoNetworkBinding",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "DialUnix",
+          "args": ["2"],
+          "attribute": "GoUnixSocketPath",
+          "calleeType": "net"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext15.go.integer",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "Atoi",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "strconv"
+        },
+        {
+          "id": "ext15.go.signed-integer",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ParseInt",
+          "args": ["0"],
+          "argNum": 3,
+          "calleeType": "strconv"
+        },
+        {
+          "id": "ext15.go.unsigned-integer",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ParseUint",
+          "args": ["0"],
+          "argNum": 3,
+          "calleeType": "strconv"
+        },
+        {
+          "id": "ext15.go.float",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ParseFloat",
+          "args": ["0"],
+          "argNum": 2,
+          "calleeType": "strconv"
+        },
+        {
+          "id": "ext15.go.boolean",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ParseBool",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "strconv"
+        },
+        {
+          "id": "ext15.go.truncated-number",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "Trunc",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        }
+      ]
+    }
+  }
+]

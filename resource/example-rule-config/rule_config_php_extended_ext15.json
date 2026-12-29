@@ -1,0 +1,209 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getPathInfo",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getAcceptableContentTypes",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getLanguages",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getCharsets",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getEncodings",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getETags",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "pg_send_prepare",
+          "args": ["2"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext15.php.boolean",
+            "ext15.php.byte-number",
+            "ext15.php.hex-number",
+            "ext15.php.octal-number",
+            "ext15.php.binary-number",
+            "ext15.php.integer-quotient"
+          ]
+        },
+        {
+          "fsig": "mysqli_stmt_prepare",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext15.php.boolean",
+            "ext15.php.byte-number",
+            "ext15.php.hex-number",
+            "ext15.php.octal-number",
+            "ext15.php.binary-number",
+            "ext15.php.integer-quotient"
+          ]
+        },
+        {
+          "fsig": "odbc_prepare",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext15.php.boolean",
+            "ext15.php.byte-number",
+            "ext15.php.hex-number",
+            "ext15.php.octal-number",
+            "ext15.php.binary-number",
+            "ext15.php.integer-quotient"
+          ]
+        },
+        {
+          "fsig": "link",
+          "args": ["0", "1"],
+          "attribute": "PhpFilesystemLink"
+        },
+        {
+          "fsig": "lchown",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "lchgrp",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "chgrp",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "fileatime",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "filectime",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "is_writable",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "imagecreatefromjpeg",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefrompng",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromgif",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromwebp",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "finfo_file",
+          "args": ["1"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "mime_content_type",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "hash_file",
+          "args": ["1"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "php_strip_whitespace",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext15.php.boolean",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "boolval",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "id": "ext15.php.byte-number",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ord",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "id": "ext15.php.hex-number",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "hexdec",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "id": "ext15.php.octal-number",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "octdec",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "id": "ext15.php.binary-number",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "bindec",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "id": "ext15.php.integer-quotient",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "intdiv",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]
