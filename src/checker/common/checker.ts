@@ -2,6 +2,7 @@ const BasicRuleHandler = require('./rules-basic-handler')
 const { mergeAToB } = require('../../util/common-util')
 const { handleException } = require('../../engine/analyzer/common/exception-handler')
 const { initRules } = require('./rules-basic-handler')
+import { resolveCheckerIdAlias } from './checker-id'
 
 /**
  * The base class of all checkers
@@ -39,16 +40,15 @@ class CheckerBase {
    * @param checker
    */
   loadRuleConfig(checker: any): void {
-    const checkerId = checker.getCheckerId()
+    const checkerId = resolveCheckerIdAlias(checker.getCheckerId())
     const ruleConfigContent = BasicRuleHandler.getRules()
     if (Array.isArray(ruleConfigContent) && ruleConfigContent.length > 0) {
       for (const ruleConfig of ruleConfigContent) {
         if (
           ruleConfig.checkerIds &&
-          ((Array.isArray(ruleConfig.checkerIds) &&
-            ruleConfig.checkerIds.length > 0 &&
-            ruleConfig.checkerIds.includes(checkerId)) ||
-            ruleConfig.checkerIds === checkerId)
+          (Array.isArray(ruleConfig.checkerIds)
+            ? ruleConfig.checkerIds.some((id: unknown) => resolveCheckerIdAlias(id) === checkerId)
+            : resolveCheckerIdAlias(ruleConfig.checkerIds) === checkerId)
         ) {
           mergeAToB(ruleConfig, checker.checkerRuleConfigContent)
         }

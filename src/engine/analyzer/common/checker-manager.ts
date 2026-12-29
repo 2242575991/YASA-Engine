@@ -13,6 +13,7 @@ const {
 } = require('./entrypoint/entrypoint-executor') as typeof import('./entrypoint/entrypoint-executor')
 import type { LocalResultBuffer } from './local-result-buffer'
 import { ResultManagerProxy } from './result-manager-proxy'
+import { resolveCheckerIdAlias } from '../../../checker/common/checker-id'
 
 interface DataflowCallHooksModule {
   onFunctionCallBefore: (analyzer: unknown, scope: unknown, node: unknown, state: unknown, info: unknown) => void
@@ -182,7 +183,8 @@ class CheckerManager {
       const loadCheckerNames: any[] = []
       const checkerConfigMap = this.loadCheckerConfigAsMap()
       if (this.checkerIds) {
-        for (const checkerId of this.checkerIds) {
+        for (const requestedCheckerId of this.checkerIds) {
+          const checkerId = resolveCheckerIdAlias(requestedCheckerId)
           if (checkerConfigMap.has(checkerId) && !targetCheckerIds.includes(checkerId)) {
             targetCheckerIds.push(checkerId)
             targetCheckerDescs.push(checkerConfigMap.get(checkerId).description)
@@ -194,7 +196,8 @@ class CheckerManager {
         const checkerPackConfigMap = this.loadCheckerPackConfigAsMap()
         for (const checkerPackId of this.checkerPackIds) {
           if (Array.isArray(checkerPackConfigMap.get(checkerPackId)?.checkerIds)) {
-            for (const checkerId of checkerPackConfigMap.get(checkerPackId).checkerIds) {
+            for (const requestedCheckerId of checkerPackConfigMap.get(checkerPackId).checkerIds) {
+              const checkerId = resolveCheckerIdAlias(requestedCheckerId)
               if (checkerConfigMap.has(checkerId) && !targetCheckerIds.includes(checkerId)) {
                 targetCheckerIds.push(checkerId)
                 targetCheckerDescs.push(checkerConfigMap.get(checkerId).description)
