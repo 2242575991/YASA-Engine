@@ -55,6 +55,28 @@ function inferSanitizerScenario(item: { from?: string; to?: string | string[] })
   return SANITIZER.SANITIZER_SCENARIO.DEFAULT
 }
 
+/** Normalize the official PHP group alias before caching, matching or creating tags. */
+function normalizeSanitizerRule(item: any, type = item.sanitizerType): any {
+  const sanitizerType = type === 'FuncCallSanitizer' ? SANITIZER.SANITIZER_TYPE.FUNCTION_CALL_SANITIZER : type
+  if (sanitizerType !== SANITIZER.SANITIZER_TYPE.FUNCTION_CALL_SANITIZER) {
+    return type === item.sanitizerType ? item : { ...item, sanitizerType: type }
+  }
+
+  // The PHP example uses per-item categories (PhpXSS, ALL, etc.) without routing fields.
+  // Scope this compact form to the return value; DEFAULT would tag the entire callstack.
+  const compactReturnFilter = item.sanitizerType &&
+    item.sanitizerType !== 'FuncCallSanitizer' &&
+    item.sanitizerType !== SANITIZER.SANITIZER_TYPE.FUNCTION_CALL_SANITIZER &&
+    item.from === undefined && item.to === undefined && item.target === undefined && item.args === undefined
+  const sanitizerScenario = item.sanitizerScenario || (compactReturnFilter
+    ? SANITIZER.SANITIZER_SCENARIO.FILTER_BY_FUNCTIONCALL
+    : inferSanitizerScenario(item))
+  if (sanitizerType === item.sanitizerType && sanitizerScenario === item.sanitizerScenario) {
+    return item
+  }
+  return { ...item, sanitizerType, sanitizerScenario }
+}
+
 const callstackSanitizers = new Set()
 
 /** 缓存：precondition 转为 sanitizer 兼容格式的列表 */
@@ -355,7 +377,7 @@ class SanitizerChecker extends Checker {
         if (Array.isArray(rule.sanitizers)) {
           // 旧格式：sanitizers 是扁平数组，每项已含 id/sanitizerType
           for (const sanitizer of rule.sanitizers) {
-            SanitizerChecker.sanitizerMap.set(sanitizer.id, sanitizer)
+            SanitizerChecker.sanitizerMap.set(sanitizer.id, normalizeSanitizerRule(sanitizer))
           }
         } else {
           // 新格式：sanitizers 是 { sanitizerType: [...items] } 的 Object
@@ -364,11 +386,11 @@ class SanitizerChecker extends Checker {
               continue
             }
             for (const item of items as any[]) {
+              const normalizedItem = normalizeSanitizerRule(item, type)
               const sanitizer = {
-                ...item,
-                sanitizerType: type,
+                ...normalizedItem,
                 id: item.id || item.fsig,
-                sanitizerScenario: item.sanitizerScenario || inferSanitizerScenario(item),
+                sanitizerScenario: normalizedItem.sanitizerScenario || inferSanitizerScenario(item),
               }
               SanitizerChecker.sanitizerMap.set(sanitizer.id, sanitizer)
             }
@@ -506,8 +528,9 @@ class SanitizerChecker extends Checker {
     }
 
     const matchedSanitizers: any[] = []
+    const normalizedSanitizers = sanitizers.map((sanitizer: any) => normalizeSanitizerRule(sanitizer))
 
-    const sanitizersWithoutCalleeType = sanitizers.filter(
+    const sanitizersWithoutCalleeType = normalizedSanitizers.filter(
       (sanitizer: any) =>
         sanitizer.sanitizerType === SANITIZER.SANITIZER_TYPE.FUNCTION_CALL_SANITIZER &&
         (!sanitizer.calleeType || sanitizer.calleeType.length === 0)
@@ -517,7 +540,7 @@ class SanitizerChecker extends Checker {
       matchedSanitizers.push(...matchedSanitizersWithoutCalleeType)
     }
 
-    const sanitizersWithCalleeType = sanitizers.filter(
+    const sanitizersWithCalleeType = normalizedSanitizers.filter(
       (sanitizer: any) =>
         sanitizer.sanitizerType === SANITIZER.SANITIZER_TYPE.FUNCTION_CALL_SANITIZER &&
         sanitizer.calleeType &&
@@ -554,6 +577,7 @@ class SanitizerChecker extends Checker {
       return null
     }
 
+    sanitizer = normalizeSanitizerRule(sanitizer)
     const sanitizerTag = new SanitizerTag()
     sanitizerTag.id = sanitizer.id
     sanitizerTag.sanitizerType = sanitizer.sanitizerType
