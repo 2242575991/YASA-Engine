@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.query_params.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_body_arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "context.peer",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "bedrock.invoke_model",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "pandas.read_json",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "event.get_body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "pandas.read_sql_query",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "polars.read_database",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "duckdb.sql",
+          "args": ["0"],
+          "attribute": "PythonSQLQuery"
+        },
+        {
+          "fsig": "frame.query",
+          "args": ["0"],
+          "attribute": "PythonDataFrameExpression"
+        },
+        {
+          "fsig": "langchain_core.prompts.PromptTemplate.from_template",
+          "args": ["0"],
+          "attribute": "PythonPromptTemplateStructure"
+        },
+        {
+          "fsig": "fsspec.open",
+          "args": ["0"],
+          "attribute": "PythonFilesystemURI"
+        },
+        {
+          "fsig": "smart_open.open",
+          "args": ["0"],
+          "attribute": "PythonCloudObjectURI"
+        },
+        {
+          "fsig": "s3.download_file",
+          "args": ["2"],
+          "attribute": "PythonCloudDownloadPath"
+        },
+        {
+          "fsig": "s3.upload_file",
+          "args": ["0"],
+          "attribute": "PythonCloudUploadPath"
+        },
+        {
+          "fsig": "zip_archive.extract",
+          "args": ["1"],
+          "attribute": "PythonArchiveDestination"
+        },
+        {
+          "fsig": "tarfile.open",
+          "args": ["0"],
+          "attribute": "PythonArchivePath"
+        },
+        {
+          "fsig": "os.posix_spawnp",
+          "args": ["0"],
+          "attribute": "PythonExecutableSelection"
+        },
+        {
+          "fsig": "os.spawnvp",
+          "args": ["1"],
+          "attribute": "PythonExecutableSelection"
+        },
+        {
+          "fsig": "tornado.template.Template",
+          "args": ["0"],
+          "attribute": "PythonTemplateStructure"
+        },
+        {
+          "fsig": "webob.Response",
+          "args": ["0"],
+          "attribute": "PythonHTMLTextFragment",
+          "sanitizerIds": [
+            "ext13.python.mistune-html",
+            "ext13.python.mistune-entity",
+            "ext13.python.django-filter-html"
+          ]
+        },
+        {
+          "fsig": "ldap_connection.search",
+          "args": ["1"],
+          "attribute": "PythonLDAPFilterValue",
+          "sanitizerIds": ["ext13.python.ldap-filter"]
+        },
+        {
+          "fsig": "ldap_connection.modify_dn",
+          "args": ["1"],
+          "attribute": "PythonLDAPRDNValue",
+          "sanitizerIds": ["ext13.python.ldap-rdn"]
+        },
+        {
+          "fsig": "js2py.eval_js",
+          "args": ["0"],
+          "attribute": "PythonJavaScriptString",
+          "sanitizerIds": ["ext13.python.django-js-string"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "mistune.escape",
+          "id": "ext13.python.mistune-html",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "mistune.safe_entity",
+          "id": "ext13.python.mistune-entity",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "django.template.defaultfilters.escape_filter",
+          "id": "ext13.python.django-filter-html",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "ldap3.utils.conv.escape_filter_chars",
+          "id": "ext13.python.ldap-filter",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "ldap3.utils.dn.escape_rdn",
+          "id": "ext13.python.ldap-rdn",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "django.utils.html.escapejs",
+          "id": "ext13.python.django-js-string",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "bodyAsBytes",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getRequestPath",
+          "calleeType": "io.undertow.server.HttpServerExchange",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getRawQuery",
+          "calleeType": "java.net.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getStringValue",
+          "calleeType": "com.google.protobuf.Value",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "getText",
+          "calleeType": "jakarta.jms.TextMessage",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "value",
+          "calleeType": "org.apache.kafka.clients.consumer.ConsumerRecord",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "nativeSQL",
+          "calleeType": "java.sql.Connection",
+          "args": ["0"],
+          "attribute": "JavaSQLText"
+        },
+        {
+          "fsig": "sqlQuery",
+          "calleeType": "io.ebean.Database",
+          "args": ["0"],
+          "attribute": "JavaORMQuery"
+        },
+        {
+          "fsig": "sqlUpdate",
+          "calleeType": "io.ebean.Database",
+          "args": ["0"],
+          "attribute": "JavaORMUpdate"
+        },
+        {
+          "fsig": "queryForRowSet",
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate",
+          "args": ["0"],
+          "attribute": "JavaSQLQuery"
+        },
+        {
+          "fsig": "evaluateString",
+          "calleeType": "org.mozilla.javascript.Context",
+          "args": ["1"],
+          "attribute": "JavaJavaScriptString",
+          "sanitizerIds": [
+            "ext13.java.owasp-js",
+            "ext13.java.owasp-js-block",
+            "ext13.java.owasp-js-attribute",
+            "ext13.java.esapi-js"
+          ]
+        },
+        {
+          "fsig": "compileFunction",
+          "calleeType": "org.mozilla.javascript.Context",
+          "args": ["1"],
+          "attribute": "JavaJavaScriptFunction"
+        },
+        {
+          "fsig": "readSymbolicLink",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "setAttribute",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "newByteChannel",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "putArchiveEntry",
+          "calleeType": "org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream",
+          "args": ["0"],
+          "attribute": "JavaArchiveEntryName"
+        },
+        {
+          "fsig": "expand",
+          "calleeType": "org.apache.commons.compress.archivers.examples.Expander",
+          "args": ["1"],
+          "attribute": "JavaArchiveDestination"
+        },
+        {
+          "fsig": "execForLines",
+          "calleeType": "cn.hutool.core.util.RuntimeUtil",
+          "args": ["0"],
+          "attribute": "JavaExecutableSelection"
+        },
+        {
+          "fsig": "execForStr",
+          "calleeType": "cn.hutool.core.util.RuntimeUtil",
+          "args": ["0"],
+          "attribute": "JavaExecutableSelection"
+        },
+        {
+          "fsig": "inlineTemplate",
+          "calleeType": "org.jtwig.JtwigTemplate",
+          "args": ["0"],
+          "attribute": "JavaTemplateStructure"
+        },
+        {
+          "fsig": "searchForObject",
+          "calleeType": "org.springframework.ldap.core.LdapTemplate",
+          "args": ["1"],
+          "attribute": "JavaLDAPFilterValue",
+          "sanitizerIds": ["ext13.java.esapi-ldap"]
+        },
+        {
+          "fsig": "lookupContext",
+          "calleeType": "org.springframework.ldap.core.LdapTemplate",
+          "args": ["0"],
+          "attribute": "JavaLDAPNameValue",
+          "sanitizerIds": ["ext13.java.spring-ldap-name"]
+        },
+        {
+          "fsig": "getAttributes",
+          "calleeType": "javax.naming.directory.DirContext",
+          "args": ["0"],
+          "attribute": "JavaLDAPNameValue"
+        },
+        {
+          "fsig": "newTemplates",
+          "calleeType": "javax.xml.transform.TransformerFactory",
+          "args": ["0"],
+          "attribute": "JavaXSLTStructure"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "forJavaScript",
+        "calleeType": "org.owasp.encoder.Encode",
+        "id": "ext13.java.owasp-js",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "forJavaScriptBlock",
+        "calleeType": "org.owasp.encoder.Encode",
+        "id": "ext13.java.owasp-js-block",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "forJavaScriptAttribute",
+        "calleeType": "org.owasp.encoder.Encode",
+        "id": "ext13.java.owasp-js-attribute",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "encodeForJavaScript",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "id": "ext13.java.esapi-js",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "encodeForLDAP",
+        "calleeType": "org.owasp.esapi.Encoder",
+        "id": "ext13.java.esapi-ldap",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "nameEncode",
+        "calleeType": "org.springframework.ldap.support.LdapEncoder",
+        "id": "ext13.java.spring-ldap-name",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      }
+    ]
+  }
+]

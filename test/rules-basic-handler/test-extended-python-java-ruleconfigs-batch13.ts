@@ -1,0 +1,1743 @@
+import * as assert from 'assert'
+import * as fs from 'fs'
+import * as path from 'path'
+import { createHash } from 'crypto'
+import { spawnSync } from 'child_process'
+import { gunzipSync } from 'zlib'
+import { after, before, describe, it } from 'mocha'
+
+type Language = 'python' | 'java'
+type Kind = 'source' | 'sink' | 'sanitizer'
+type Rule = {
+  fsig?: string
+  path?: string
+  calleeType?: string
+  scopeFile?: string
+  scopeFunc?: string
+  args?: string[]
+  argNum?: number
+  attribute?: string
+  sanitizerIds?: string[]
+  id?: string
+  sanitizerType?: string
+  sanitizerScenario?: string
+}
+type Pack = {
+  checkerIds: string[]
+  sources: Record<string, Rule[]>
+  sinks: Record<string, Rule[]>
+  sanitizers: Rule[] | Record<string, Rule[]>
+  entrypoints?: { filePath: string; functionName: string; packageName?: string }[]
+}
+type PhysicalLocation = {
+  artifactLocation: { uri: string }
+  region: { startLine: number; snippet?: { text: string } }
+}
+type Finding = {
+  message: { text: string }
+  level: string
+  entrypoint: { functionName: string; packageName?: string }
+  sinkInfo: { sinkRule: string; sinkAttribute: string[] }
+  matchedSanitizerTags?: string
+  locations: { physicalLocation: PhysicalLocation }[]
+  codeFlows: { threadFlows: { locations: { location: { physicalLocation: PhysicalLocation } }[] }[] }[]
+}
+type Case = { name: string; body: string; source: string; sink?: string; sanitizer?: string; clean?: boolean }
+type Metadata = {
+  sources: { name: string; expression: string; context: string; receiver?: string }[]
+  sinks: { name: string; call: string; attribute: string; context: string; args: string[]; receiver?: string }[]
+  sanitizers: { name: string; expression: string; id: string; sink: string; context: string; receiver?: string }[]
+}
+type AuditRow = {
+  label: string
+  commit: string
+  jsonFiles: number
+  parsedJson: number
+  ruleConfigFiles: number
+  rules: number
+  projections: number
+  inventorySHA256: string
+  documents: { file: string; sha256: string; rules: number }[]
+}
+type Snapshot = {
+  baseCommit: string
+  manifestSHA256: string
+  inventorySHA256: string
+  keys: string[]
+  rows: AuditRow[]
+}
+
+const root = path.resolve(__dirname, '../..')
+const artifacts = path.join(root, 'logs/pr71-validation-artifacts')
+const languages: Language[] = ['python', 'java']
+const settings = {
+  python: { checker: 'taint_flow_python_input', analyzer: 'PythonAnalyzer', extension: 'py' },
+  java: { checker: 'taint_flow_java_input', analyzer: 'JavaAnalyzer', extension: 'java' },
+} as const
+
+// Portable, lossless inventory of ALL 70 manifest commits plus ALL tracked base
+// JSONs, including config test fixtures. Gzip only compresses test data; its SHA256
+// and the live semantic receipts below prevent a partial audit from passing.
+const compressedSnapshot = [
+  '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',
+  'PUuL//Rf/w2BHpPy8eUCAA==',
+].join('')
+const snapshotBytes = gunzipSync(Buffer.from(compressedSnapshot, 'base64'))
+assert.strictEqual(
+  createHash('sha256').update(snapshotBytes).digest('hex'),
+  'bc83bdc09ceec219af528e6e9229a022a54a1ec91a5e9caf2fccada365431070'
+)
+const historicalSnapshot = JSON.parse(snapshotBytes.toString('utf8')) as Snapshot
+
+const metadata: Record<Language, Metadata> = {
+  python: {
+    sources: [
+      {
+        name: 'request.query_params.getlist',
+        expression: 'request.query_params.getlist("input")',
+        context: 'Starlette multi-value query input',
+      },
+      {
+        name: 'request.get_body_arguments',
+        expression: 'request.get_body_arguments("input")',
+        context: 'Tornado form body values',
+      },
+      {
+        name: 'context.peer',
+        expression: 'context.peer()',
+        context: 'gRPC peer identity string; trust boundary review',
+      },
+      {
+        name: 'bedrock.invoke_model',
+        expression: 'bedrock.invoke_model(modelId="fixed-model", body="fixed-input")',
+        context: 'Amazon Bedrock model response',
+      },
+      {
+        name: 'pandas.read_json',
+        expression: 'pandas.read_json("fixed-input.json")',
+        context: 'Externally supplied JSON data frame',
+      },
+      {
+        name: 'event.get_body',
+        expression: 'event.get_body()',
+        context: 'Azure Event Hub event bytes',
+      },
+    ],
+    sinks: [
+      {
+        name: 'pandas.read_sql_query',
+        call: 'pandas.read_sql_query($, connection)',
+        attribute: 'PythonSQLQuery',
+        context: 'SQL text',
+        args: ['0'],
+      },
+      {
+        name: 'polars.read_database',
+        call: 'polars.read_database($, connection)',
+        attribute: 'PythonSQLQuery',
+        context: 'SQL text',
+        args: ['0'],
+      },
+      {
+        name: 'duckdb.sql',
+        call: 'duckdb.sql($)',
+        attribute: 'PythonSQLQuery',
+        context: 'SQL text',
+        args: ['0'],
+      },
+      {
+        name: 'frame.query',
+        call: 'frame.query($)',
+        attribute: 'PythonDataFrameExpression',
+        context: 'Data frame expression',
+        args: ['0'],
+      },
+      {
+        name: 'langchain_core.prompts.PromptTemplate.from_template',
+        call: 'langchain_core.prompts.PromptTemplate.from_template($)',
+        attribute: 'PythonPromptTemplateStructure',
+        context: 'AI prompt template structure; review boundary',
+        args: ['0'],
+      },
+      {
+        name: 'fsspec.open',
+        call: 'fsspec.open($)',
+        attribute: 'PythonFilesystemURI',
+        context: 'Local or remote filesystem URI',
+        args: ['0'],
+      },
+      {
+        name: 'smart_open.open',
+        call: 'smart_open.open($)',
+        attribute: 'PythonCloudObjectURI',
+        context: 'Local or cloud object URI',
+        args: ['0'],
+      },
+      {
+        name: 's3.download_file',
+        call: 's3.download_file("fixed-bucket", "fixed-key", $)',
+        attribute: 'PythonCloudDownloadPath',
+        context: 'Download destination path',
+        args: ['2'],
+      },
+      {
+        name: 's3.upload_file',
+        call: 's3.upload_file($, "fixed-bucket", "fixed-key")',
+        attribute: 'PythonCloudUploadPath',
+        context: 'Upload source path',
+        args: ['0'],
+      },
+      {
+        name: 'zip_archive.extract',
+        call: 'zip_archive.extract("fixed-member", $)',
+        attribute: 'PythonArchiveDestination',
+        context: 'Extraction destination',
+        args: ['1'],
+      },
+      {
+        name: 'tarfile.open',
+        call: 'tarfile.open($)',
+        attribute: 'PythonArchivePath',
+        context: 'Archive filename',
+        args: ['0'],
+      },
+      {
+        name: 'os.posix_spawnp',
+        call: 'os.posix_spawnp($, ["fixed-arg"], {})',
+        attribute: 'PythonExecutableSelection',
+        context: 'PATH executable selection',
+        args: ['0'],
+      },
+      {
+        name: 'os.spawnvp',
+        call: 'os.spawnvp(os.P_WAIT, $, ["fixed-arg"])',
+        attribute: 'PythonExecutableSelection',
+        context: 'PATH executable selection',
+        args: ['1'],
+      },
+      {
+        name: 'tornado.template.Template',
+        call: 'tornado.template.Template($)',
+        attribute: 'PythonTemplateStructure',
+        context: 'Tornado template source',
+        args: ['0'],
+      },
+      {
+        name: 'webob.Response',
+        call: 'webob.Response($, content_type="text/html")',
+        attribute: 'PythonHTMLTextFragment',
+        context: 'HTML text fragment',
+        args: ['0'],
+      },
+      {
+        name: 'ldap_connection.search',
+        call: 'ldap_connection.search("dc=example,dc=test", "(cn=" + $ + ")")',
+        attribute: 'PythonLDAPFilterValue',
+        context: 'LDAP assertion value',
+        args: ['1'],
+      },
+      {
+        name: 'ldap_connection.modify_dn',
+        call: 'ldap_connection.modify_dn("cn=fixed,dc=example,dc=test", "cn=" + $)',
+        attribute: 'PythonLDAPRDNValue',
+        context: 'LDAP relative name value',
+        args: ['1'],
+      },
+      {
+        name: 'js2py.eval_js',
+        call: 'js2py.eval_js("var message = \'" + $ + "\';")',
+        attribute: 'PythonJavaScriptString',
+        context: 'JavaScript quoted string content',
+        args: ['0'],
+      },
+    ],
+    sanitizers: [
+      {
+        name: 'mistune.escape',
+        expression: 'mistune.escape($)',
+        id: 'ext13.python.mistune-html',
+        sink: 'webob.Response',
+        context: 'HTML text only',
+      },
+      {
+        name: 'mistune.safe_entity',
+        expression: 'mistune.safe_entity($)',
+        id: 'ext13.python.mistune-entity',
+        sink: 'webob.Response',
+        context: 'HTML text only',
+      },
+      {
+        name: 'django.template.defaultfilters.escape_filter',
+        expression: 'django.template.defaultfilters.escape_filter($)',
+        id: 'ext13.python.django-filter-html',
+        sink: 'webob.Response',
+        context: 'HTML text only',
+      },
+      {
+        name: 'ldap3.utils.conv.escape_filter_chars',
+        expression: 'ldap3.utils.conv.escape_filter_chars($)',
+        id: 'ext13.python.ldap-filter',
+        sink: 'ldap_connection.search',
+        context: 'LDAP assertion value only',
+      },
+      {
+        name: 'ldap3.utils.dn.escape_rdn',
+        expression: 'ldap3.utils.dn.escape_rdn($)',
+        id: 'ext13.python.ldap-rdn',
+        sink: 'ldap_connection.modify_dn',
+        context: 'One LDAP RDN value only',
+      },
+      {
+        name: 'django.utils.html.escapejs',
+        expression: 'django.utils.html.escapejs($)',
+        id: 'ext13.python.django-js-string',
+        sink: 'js2py.eval_js',
+        context: 'Single or double quoted JavaScript string only',
+      },
+    ],
+  },
+  java: {
+    sources: [
+      {
+        name: 'bodyAsBytes',
+        expression: 'new String(web.bodyAsBytes())',
+        context: 'Javalin HTTP body bytes',
+        receiver: 'io.javalin.http.Context',
+      },
+      {
+        name: 'getRequestPath',
+        expression: 'exchange.getRequestPath()',
+        context: 'Undertow HTTP request path',
+        receiver: 'io.undertow.server.HttpServerExchange',
+      },
+      {
+        name: 'getRawQuery',
+        expression: 'requestUri.getRawQuery()',
+        context: 'Raw HTTP URI query',
+        receiver: 'java.net.URI',
+      },
+      {
+        name: 'getStringValue',
+        expression: 'rpcValue.getStringValue()',
+        context: 'Protobuf RPC string value',
+        receiver: 'com.google.protobuf.Value',
+      },
+      {
+        name: 'getText',
+        expression: 'message.getText()',
+        context: 'Jakarta JMS text message',
+        receiver: 'jakarta.jms.TextMessage',
+      },
+      {
+        name: 'value',
+        expression: 'record.value()',
+        context: 'Kafka consumer record payload',
+        receiver: 'org.apache.kafka.clients.consumer.ConsumerRecord',
+      },
+    ],
+    sinks: [
+      {
+        name: 'nativeSQL',
+        call: 'connection.nativeSQL($);',
+        attribute: 'JavaSQLText',
+        context: 'SQL text conversion boundary',
+        args: ['0'],
+        receiver: 'java.sql.Connection',
+      },
+      {
+        name: 'sqlQuery',
+        call: 'database.sqlQuery($);',
+        attribute: 'JavaORMQuery',
+        context: 'Ebean native SQL',
+        args: ['0'],
+        receiver: 'io.ebean.Database',
+      },
+      {
+        name: 'sqlUpdate',
+        call: 'database.sqlUpdate($);',
+        attribute: 'JavaORMUpdate',
+        context: 'Ebean native update',
+        args: ['0'],
+        receiver: 'io.ebean.Database',
+      },
+      {
+        name: 'queryForRowSet',
+        call: 'jdbc.queryForRowSet($);',
+        attribute: 'JavaSQLQuery',
+        context: 'JDBC SQL text',
+        args: ['0'],
+        receiver: 'org.springframework.jdbc.core.JdbcTemplate',
+      },
+      {
+        name: 'evaluateString',
+        call: 'rhino.evaluateString(jsScope, "var message = \'" + $ + "\';", "fixed-script", 1, null);',
+        attribute: 'JavaJavaScriptString',
+        context: 'Quoted JavaScript string content',
+        args: ['1'],
+        receiver: 'org.mozilla.javascript.Context',
+      },
+      {
+        name: 'compileFunction',
+        call: 'rhino.compileFunction(jsScope, $, "fixed-script", 1, null);',
+        attribute: 'JavaJavaScriptFunction',
+        context: 'JavaScript function source',
+        args: ['1'],
+        receiver: 'org.mozilla.javascript.Context',
+      },
+      {
+        name: 'readSymbolicLink',
+        call: 'Files.readSymbolicLink(Path.of($));',
+        attribute: 'JavaFilesystemPath',
+        context: 'Symbolic link path',
+        args: ['0'],
+        receiver: 'java.nio.file.Files',
+      },
+      {
+        name: 'setAttribute',
+        call: 'Files.setAttribute(Path.of($), "dos:hidden", true);',
+        attribute: 'JavaFilesystemPath',
+        context: 'Filesystem attribute target',
+        args: ['0'],
+        receiver: 'java.nio.file.Files',
+      },
+      {
+        name: 'newByteChannel',
+        call: 'Files.newByteChannel(Path.of($));',
+        attribute: 'JavaFilesystemPath',
+        context: 'Filesystem channel path',
+        args: ['0'],
+        receiver: 'java.nio.file.Files',
+      },
+      {
+        name: 'putArchiveEntry',
+        call: 'archive.putArchiveEntry(new ZipArchiveEntry($));',
+        attribute: 'JavaArchiveEntryName',
+        context: 'Archive output entry name; review boundary',
+        args: ['0'],
+        receiver: 'org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream',
+      },
+      {
+        name: 'expand',
+        call: 'expander.expand(new File("fixed.zip"), new File($));',
+        attribute: 'JavaArchiveDestination',
+        context: 'Archive extraction destination',
+        args: ['1'],
+        receiver: 'org.apache.commons.compress.archivers.examples.Expander',
+      },
+      {
+        name: 'execForLines',
+        call: 'RuntimeUtil.execForLines($);',
+        attribute: 'JavaExecutableSelection',
+        context: 'Executable or command selection',
+        args: ['0'],
+        receiver: 'cn.hutool.core.util.RuntimeUtil',
+      },
+      {
+        name: 'execForStr',
+        call: 'RuntimeUtil.execForStr($);',
+        attribute: 'JavaExecutableSelection',
+        context: 'Executable or command selection',
+        args: ['0'],
+        receiver: 'cn.hutool.core.util.RuntimeUtil',
+      },
+      {
+        name: 'inlineTemplate',
+        call: 'JtwigTemplate.inlineTemplate($);',
+        attribute: 'JavaTemplateStructure',
+        context: 'Jtwig template source',
+        args: ['0'],
+        receiver: 'org.jtwig.JtwigTemplate',
+      },
+      {
+        name: 'searchForObject',
+        call: 'ldap.searchForObject("dc=example,dc=test", "(cn=" + $ + ")", mapper);',
+        attribute: 'JavaLDAPFilterValue',
+        context: 'LDAP assertion value',
+        args: ['1'],
+        receiver: 'org.springframework.ldap.core.LdapTemplate',
+      },
+      {
+        name: 'lookupContext',
+        call: 'ldap.lookupContext("cn=" + $ + ",dc=example,dc=test");',
+        attribute: 'JavaLDAPNameValue',
+        context: 'LDAP DN value',
+        args: ['0'],
+        receiver: 'org.springframework.ldap.core.LdapTemplate',
+      },
+      {
+        name: 'getAttributes',
+        call: 'directory.getAttributes("cn=" + $ + ",dc=example,dc=test");',
+        attribute: 'JavaLDAPNameValue',
+        context: 'LDAP DN value',
+        args: ['0'],
+        receiver: 'javax.naming.directory.DirContext',
+      },
+      {
+        name: 'newTemplates',
+        call: 'transformers.newTemplates(new StreamSource(new StringReader($)));',
+        attribute: 'JavaXSLTStructure',
+        context: 'XSLT stylesheet source',
+        args: ['0'],
+        receiver: 'javax.xml.transform.TransformerFactory',
+      },
+    ],
+    sanitizers: [
+      {
+        name: 'forJavaScript',
+        expression: 'Encode.forJavaScript($)',
+        id: 'ext13.java.owasp-js',
+        sink: 'evaluateString',
+        context: 'Quoted JavaScript string only',
+        receiver: 'org.owasp.encoder.Encode',
+      },
+      {
+        name: 'forJavaScriptBlock',
+        expression: 'Encode.forJavaScriptBlock($)',
+        id: 'ext13.java.owasp-js-block',
+        sink: 'evaluateString',
+        context: 'Quoted JavaScript string in script block',
+        receiver: 'org.owasp.encoder.Encode',
+      },
+      {
+        name: 'forJavaScriptAttribute',
+        expression: 'Encode.forJavaScriptAttribute($)',
+        id: 'ext13.java.owasp-js-attribute',
+        sink: 'evaluateString',
+        context: 'Quoted JavaScript string in event handler',
+        receiver: 'org.owasp.encoder.Encode',
+      },
+      {
+        name: 'encodeForJavaScript',
+        expression: 'encoder.encodeForJavaScript($)',
+        id: 'ext13.java.esapi-js',
+        sink: 'evaluateString',
+        context: 'Quoted JavaScript string only',
+        receiver: 'org.owasp.esapi.Encoder',
+      },
+      {
+        name: 'encodeForLDAP',
+        expression: 'encoder.encodeForLDAP($)',
+        id: 'ext13.java.esapi-ldap',
+        sink: 'searchForObject',
+        context: 'LDAP assertion value only',
+        receiver: 'org.owasp.esapi.Encoder',
+      },
+      {
+        name: 'nameEncode',
+        expression: 'LdapEncoder.nameEncode($)',
+        id: 'ext13.java.spring-ldap-name',
+        sink: 'lookupContext',
+        context: 'One LDAP DN value only; not JNDI',
+        receiver: 'org.springframework.ldap.support.LdapEncoder',
+      },
+    ],
+  },
+}
+
+function packPath(language: Language): string {
+  return path.join(root, `resource/example-rule-config/rule_config_${language}_extended_ext13.json`)
+}
+
+function readPacks(file: string): Pack[] {
+  const packs = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.ok(Array.isArray(packs), `not a RuleConfig array: ${file}`)
+  return packs
+}
+
+function entries(pack: Pack): { kind: Kind; rule: Rule }[] {
+  const flatten = (value: Rule[] | Record<string, Rule[]> | undefined) =>
+    Array.isArray(value) ? value : Object.values(value || {}).flat()
+  return (['source', 'sink', 'sanitizer'] as Kind[]).flatMap((kind) =>
+    flatten(kind === 'source' ? pack.sources : kind === 'sink' ? pack.sinks : pack.sanitizers)
+      .filter((rule) => rule && typeof rule === 'object' && !Array.isArray(rule))
+      .map((rule) => ({ kind, rule }))
+  )
+}
+
+function discoverEntries(value: unknown): { kind: Kind; rule: Rule }[] {
+  if (!value || typeof value !== 'object') return []
+  if (Array.isArray(value)) return value.flatMap(discoverEntries)
+  const record = value as Record<string, unknown>
+  return [
+    ...(record.sources || record.sinks || record.sanitizers ? entries(value as Pack) : []),
+    ...Object.entries(record)
+      .filter(([key]) => !['sources', 'sinks', 'sanitizers'].includes(key))
+      .flatMap(([, child]) => discoverEntries(child)),
+  ]
+}
+
+// Deliberately independent projections: changing language, receiver, argument,
+// checker, attribute, or scope cannot hide a duplicate kind/fsig. An omitted
+// receiver and an empty receiver also share a callee/fsig projection.
+function identities(kind: Kind, rule: Rule): string[] {
+  return [
+    ...(rule.fsig
+      ? [JSON.stringify(['kind', kind, rule.fsig]), JSON.stringify(['callee', rule.calleeType || '', rule.fsig])]
+      : []),
+    ...(kind === 'source' && typeof rule.path === 'string' ? [JSON.stringify(['source', rule.path])] : []),
+    ...(kind === 'sanitizer' && typeof rule.id === 'string' ? [JSON.stringify(['id', rule.id])] : []),
+  ]
+}
+
+function assertUnique(all: { kind: Kind; rule: Rule }[], historical = new Set<string>()): Set<string> {
+  const seen = new Set<string>()
+  for (const { kind, rule } of all) {
+    const keys = identities(kind, rule)
+    assert.ok(keys.length, 'rule has no auditable identity')
+    for (const key of keys) {
+      assert.ok(!historical.has(key), `historical collision: ${key}`)
+      assert.ok(!seen.has(key), `internal collision: ${key}`)
+      seen.add(key)
+    }
+  }
+  return seen
+}
+
+function digest(keys: Iterable<string>): string {
+  return createHash('sha256')
+    .update([...new Set(keys)].sort().join('\n'))
+    .digest('hex')
+}
+
+function git(repository: string, args: string[]): string {
+  const result = spawnSync('git', ['-c', 'core.longpaths=true', '-C', repository, ...args], {
+    encoding: 'utf8',
+    timeout: 30000,
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  assert.ifError(result.error)
+  assert.strictEqual(result.status, 0, result.stderr)
+  return result.stdout
+}
+
+function referenceInventory(readLive = true) {
+  const portable = new Set(historicalSnapshot.keys)
+  assert.strictEqual(portable.size, 3560)
+  assert.strictEqual(portable.size, historicalSnapshot.keys.length)
+  assert.strictEqual(digest(portable), historicalSnapshot.inventorySHA256)
+  assert.strictEqual(historicalSnapshot.rows.length, 71)
+  const track = path.resolve(root, '../..')
+  const manifestPath = process.env.YASA_PR71_MANIFEST || path.join(track, 'pr-deliverables/GIT_MANIFEST.json')
+  if (!readLive || !fs.existsSync(manifestPath)) {
+    if (readLive) assert.notStrictEqual(process.env.YASA_REQUIRE_ALL_REFERENCES, '1', 'live manifest required')
+    return { prior: portable, mode: 'snapshot', audit: historicalSnapshot.rows, manifestCommits: 70 }
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+    base_commit: string
+    patches: { worktree: string; commit: string }[]
+  }
+  assert.strictEqual(manifest.base_commit, historicalSnapshot.baseCommit)
+  assert.ok(manifest.patches.length >= 70, 'incomplete historical manifest')
+  assert.strictEqual(new Set(manifest.patches.map((row) => row.commit)).size, manifest.patches.length)
+  const repository = process.env.YASA_PR71_REPOSITORY || path.join(track, 'YASA-Engine')
+  const baseline = process.env.YASA_BASELINE_ROOT || path.join(track, 'worktrees/baseline')
+  assert.ok(fs.existsSync(repository) && fs.existsSync(baseline), 'present manifest requires accessible history')
+  const prior = new Set<string>()
+  const audit: AuditRow[] = []
+  const inspect = (label: string, commit: string, names: string[], baselineFiles = false) => {
+    const local = new Set<string>()
+    const documents: AuditRow['documents'] = []
+    let parsedJson = 0,
+      rules = 0
+    for (const file of names.sort()) {
+      // Read every tracked baseline JSON, including test fixtures. For all PRs,
+      // obtain changed JSON paths from git itself rather than trusting files[].
+      const text = baselineFiles
+        ? fs.readFileSync(path.join(baseline, file), 'utf8')
+        : git(repository, ['show', `${commit}:${file}`])
+      let value: unknown
+      try {
+        value = JSON.parse(text)
+      } catch {
+        continue
+      } // Intentional malformed parser fixture.
+      parsedJson++
+      const found = discoverEntries(value)
+      if (!found.length) continue
+      rules += found.length
+      documents.push({ file, sha256: createHash('sha256').update(text.trimEnd()).digest('hex'), rules: found.length })
+      for (const { kind, rule } of found)
+        for (const key of identities(kind, rule)) {
+          local.add(key)
+          prior.add(key)
+        }
+    }
+    const row = {
+      label,
+      commit,
+      jsonFiles: names.length,
+      parsedJson,
+      ruleConfigFiles: documents.length,
+      rules,
+      projections: local.size,
+      inventorySHA256: digest(local),
+      documents,
+    }
+    const snapshot = historicalSnapshot.rows.find(
+      (candidate) => candidate.label === label && candidate.commit === commit
+    )
+    if (snapshot) {
+      for (const key of [
+        'jsonFiles',
+        'parsedJson',
+        'ruleConfigFiles',
+        'rules',
+        'projections',
+        'inventorySHA256',
+      ] as const)
+        assert.strictEqual(row[key], snapshot[key], `${label}: incomplete live ${key}`)
+      assert.deepStrictEqual(
+        documents.map((doc) => doc.file),
+        snapshot.documents.map((doc) => doc.file).sort()
+      )
+    }
+    audit.push(row)
+  }
+  const tracked = git(repository, ['ls-tree', '-r', '--name-only', '-z', manifest.base_commit])
+    .split('\0')
+    .filter((name) => name.endsWith('.json'))
+  inspect('baseline', manifest.base_commit, tracked, true)
+  for (const row of manifest.patches) {
+    const names = git(repository, [
+      'diff-tree',
+      '--no-commit-id',
+      '--name-only',
+      '--diff-filter=AM',
+      '-r',
+      '-z',
+      row.commit,
+    ])
+      .split('\0')
+      .filter((name) => name.endsWith('.json'))
+    const number = /pr(\d+)$/i.exec(row.worktree)?.[1]
+    assert.ok(number, `unrecognized manifest PR label: ${row.worktree}`)
+    inspect(`PR${number}`, row.commit, names)
+  }
+  // A present but incomplete manifest fails; fallback never conceals missing PRs.
+  for (const snapshot of historicalSnapshot.rows)
+    assert.ok(
+      audit.some((row) => row.label === snapshot.label && row.commit === snapshot.commit),
+      `missing ${snapshot.label}`
+    )
+  for (const key of portable) assert.ok(prior.has(key), `live history lost ${key}`)
+  return { prior, mode: 'manifest', audit, manifestCommits: manifest.patches.length }
+}
+
+function registeredCheckers(): Map<string, string> {
+  const baseline = process.env.YASA_BASELINE_ROOT || path.resolve(root, '../../worktrees/baseline')
+  const file = path.join(fs.existsSync(baseline) ? baseline : root, 'resource/checker/checker-config.json')
+  const collect = (value: unknown): [string, string][] => {
+    if (!value || typeof value !== 'object') return []
+    const record = value as Record<string, unknown>
+    return [
+      ...(typeof record.checkerId === 'string'
+        ? [[record.checkerId, String(record.description)] as [string, string]]
+        : []),
+      ...Object.values(record).flatMap(collect),
+    ]
+  }
+  return new Map(collect(JSON.parse(fs.readFileSync(file, 'utf8'))))
+}
+
+function render(template: string, value: string): string {
+  return template.replace(/\$/g, value)
+}
+function sinkCall(language: Language, name: string, value: string): string {
+  const sink = metadata[language].sinks.find((candidate) => candidate.name === name)
+  assert.ok(sink, `missing fixture for ${name}`)
+  return render(sink.call, value)
+}
+
+function cases(language: Language): Case[] {
+  const data = metadata[language]
+  const source = data.sources[0].name
+  const declare = (expression: string) =>
+    language === 'java' ? `String input = ${expression};` : `input = ${expression}`
+  const declared = declare(data.sources[0].expression)
+  const end = language === 'java' ? ';' : ''
+  const matrix: Case[] = [
+    ...data.sources.map((item, index) => ({
+      name: `Source${index}`,
+      source: item.name,
+      body: `${declare(item.expression)}\n${sinkCall(language, data.sinks[0].name, 'input')}`,
+      sink: data.sinks[0].name,
+    })),
+    ...data.sinks.flatMap((item, index) => [
+      { name: `Sink${index}`, source, sink: item.name, body: `${declared}\n${sinkCall(language, item.name, 'input')}` },
+      {
+        name: `Constant${index}`,
+        source,
+        clean: true,
+        body: `${declared}\n${sinkCall(language, item.name, '"fixed-example"')}`,
+      },
+    ]),
+    ...data.sanitizers.flatMap((item, index) => {
+      const expression = render(item.expression, 'input')
+      return [
+        {
+          name: `Sanitized${index}`,
+          source,
+          sink: item.sink,
+          sanitizer: item.id,
+          body: `${declared}\n${sinkCall(language, item.sink, expression)}`,
+        },
+        {
+          name: `WrongContext${index}`,
+          source,
+          sink: data.sinks[0].name,
+          body: `${declared}\n${sinkCall(language, data.sinks[0].name, expression)}`,
+        },
+        {
+          name: `IgnoredReturn${index}`,
+          source,
+          sink: item.sink,
+          body: `${declared}\n${expression}${end}\n${sinkCall(language, item.sink, 'input')}`,
+        },
+        {
+          name: `CleanSanitizer${index}`,
+          source,
+          clean: true,
+          body: `${declared}\n${sinkCall(language, item.sink, render(item.expression, '"fixed-example"'))}`,
+        },
+      ]
+    }),
+    {
+      name: 'Reassigned',
+      source,
+      clean: true,
+      body: `${declared}\ninput = "fixed-example"${end}\n${sinkCall(language, data.sinks[0].name, 'input')}`,
+    },
+    {
+      name: 'Unselected',
+      source,
+      clean: true,
+      body: `${declared}\n${
+        language === 'python'
+          ? 'pandas.read_sql_query("SELECT :value", connection, params={"value": input})'
+          : 'rhino.evaluateString(jsScope, "var message = 1;", input, 1, null);'
+      }`,
+    },
+  ]
+  if (language === 'python') {
+    matrix.push(
+      {
+        name: 'OptionalArity',
+        source,
+        sink: 'webob.Response',
+        body: `${declared}\n${sinkCall(language, 'webob.Response', 'mistune.escape(input, False)')}`,
+      },
+      {
+        name: 'WrongQualifier',
+        source,
+        sink: 'ldap_connection.search',
+        body: `${declared}\n${sinkCall(language, 'ldap_connection.search', 'untrusted.escape_filter_chars(input)')}`,
+      },
+      {
+        name: 'UnselectedCloud',
+        source,
+        clean: true,
+        body: `${declared}\ns3.download_file(input, "fixed-key", "fixed-output")`,
+      }
+    )
+  } else {
+    matrix.push(
+      {
+        name: 'WrongReceiver',
+        source,
+        sink: 'evaluateString',
+        body: `${declared}\n${sinkCall(language, 'evaluateString', 'otherEncoder.encodeForJavaScript(input)')}`,
+      },
+      {
+        name: 'UnselectedArchive',
+        source,
+        clean: true,
+        body: `${declared}\nexpander.expand(new File(input), new File("fixed-output"));`,
+      }
+    )
+  }
+  return matrix
+}
+
+function fixture(language: Language, name: string, body: string): string {
+  if (language === 'python')
+    return `import pandas, polars, duckdb, langchain_core.prompts, fsspec, smart_open, tarfile, os, tornado.template, webob, js2py, mistune, django.template.defaultfilters, django.utils.html, ldap3.utils.conv, ldap3.utils.dn
+
+def run(request, context, bedrock, event, connection, frame, s3, zip_archive, ldap_connection, untrusted):
+${body
+  .split('\n')
+  .map((line) => `    ${line}`)
+  .join('\n')}
+`
+  return `package ext13;
+import java.lang.String;
+import java.io.File;
+import java.io.StringReader;
+import java.net.URI;
+import java.sql.Connection;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.naming.directory.DirContext;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.stream.StreamSource;
+import io.javalin.http.Context;
+import io.undertow.server.HttpServerExchange;
+import com.google.protobuf.Value;
+import jakarta.jms.TextMessage;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import io.ebean.Database;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.mozilla.javascript.Scriptable;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.examples.Expander;
+import cn.hutool.core.util.RuntimeUtil;
+import org.jtwig.JtwigTemplate;
+import org.springframework.ldap.core.LdapTemplate;
+import org.springframework.ldap.core.ContextMapper;
+import org.springframework.ldap.support.LdapEncoder;
+import org.owasp.encoder.Encode;
+import org.owasp.esapi.Encoder;
+public class ${name} {
+  public static void run(Context web, HttpServerExchange exchange, URI requestUri, Value rpcValue,
+    TextMessage message, ConsumerRecord<String, String> record, Connection connection, Database database,
+    JdbcTemplate jdbc, org.mozilla.javascript.Context rhino, Scriptable jsScope,
+    ZipArchiveOutputStream archive, Expander expander, LdapTemplate ldap, ContextMapper mapper,
+    DirContext directory, TransformerFactory transformers, Encoder encoder, example.OtherEncoder otherEncoder) throws Exception {
+${body
+  .split('\n')
+  .map((line) => `    ${line}`)
+  .join('\n')}
+  }
+}
+`
+}
+
+function tags(finding: Finding): string[] {
+  return (finding.matchedSanitizerTags ? JSON.parse(finding.matchedSanitizerTags) : [])
+    .map((tag: { id: string }) => tag.id)
+    .sort()
+}
+
+// Start a fresh production CLI process for each scan. Never execute the fixture
+// programs or replace analyzers, parsers, checker registries, or report printers.
+function runCLI(
+  language: Language,
+  project: string,
+  output: string,
+  packs: Pack[],
+  expectedEntries: number
+): Finding[] {
+  fs.mkdirSync(output, { recursive: true })
+  const rules = path.join(output, 'rules.json'),
+    cli = path.join(output, 'cli.json')
+  fs.writeFileSync(rules, JSON.stringify(packs))
+  fs.writeFileSync(
+    cli,
+    JSON.stringify({
+      language,
+      analyzer: settings[language].analyzer,
+      checkerIds: [settings[language].checker, 'sanitizer'],
+      checkerPackIds: [],
+      loadDefaultRule: false,
+      loadExternalRule: true,
+      logLevel: 'error',
+      logDir: path.join(output, 'logs/yasa'),
+      loadContextEnvironment: false,
+      saveContextEnvironment: false,
+      miniSaveContextEnvironment: false,
+      workerCount: 1,
+    })
+  )
+  const args = [
+    '--require',
+    'tsx/cjs',
+    path.join(root, 'src/main.ts'),
+    '--configFilePath',
+    cli,
+    '--ruleConfigFile',
+    rules,
+    '--entrypointMode',
+    'ONLY_CUSTOM',
+    '--report',
+    output,
+    '--workerCount',
+    '1',
+    '--intermediate-dir',
+    path.join(output, 'intermediate'),
+    project,
+  ]
+  if (language === 'python') {
+    assert.notStrictEqual(
+      process.platform,
+      'win32',
+      'Run Python with Linux Node and real uast4py in WSL; see batch13 guide'
+    )
+    const sdk = process.env.YASA_UAST4PY || process.env.YASA_UAST_SDK_PATH || path.join(root, 'deps')
+    assert.ok(fs.existsSync(sdk), 'missing uast4py; set YASA_UAST4PY')
+    args.push('--uastSDKPath', sdk)
+  }
+  const result = spawnSync(process.execPath, args, {
+    cwd: output,
+    encoding: 'utf8',
+    timeout: 240000,
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' },
+  })
+  const transcript = `${result.stdout || ''}\n${result.stderr || ''}`
+  fs.writeFileSync(path.join(output, 'cli.log'), transcript)
+  fs.writeFileSync(path.join(output, 'command.json'), JSON.stringify([process.execPath, ...args], null, 2))
+  assert.ifError(result.error)
+  assert.strictEqual(result.status, 0, transcript.slice(-16000))
+  assert.ok(
+    !/Error occurred|failed to parse|unmatched.*entrypoint|entrypoints?.*unmatched|EntryPoints are not found/i.test(
+      transcript
+    ),
+    transcript.slice(-16000)
+  )
+  const summaries = fs
+    .readFileSync(path.join(output, 'yasa-diagnostics-log.txt'), 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line))
+    .filter((row) => row.log_key === 'scan_summary')
+  assert.strictEqual(summaries.length, 1, 'missing completed scan summary')
+  const summary = JSON.parse(summaries[0].string3)
+  assert.strictEqual(summary.entryPointCount, expectedEntries, 'CLI dropped fixture entrypoints')
+  const sarifFile = path.join(output, 'report.sarif')
+  // The baseline emits no SARIF file for an empty finding set. Require a
+  // completed scan and an explicit zero count instead of fabricating a report.
+  if (!fs.existsSync(sarifFile)) {
+    assert.strictEqual(summary.findingCount, 0)
+    return []
+  }
+  const sarif = JSON.parse(fs.readFileSync(sarifFile, 'utf8'))
+  assert.strictEqual(sarif.version, '2.1.0')
+  assert.strictEqual(sarif.runs.length, 1)
+  assert.ok(Array.isArray(sarif.runs[0].results))
+  assert.strictEqual(summary.findingCount, sarif.runs[0].results.length)
+  return sarif.runs[0].results
+}
+
+describe('Extended Python and Java RuleConfigs batch 13', function () {
+  this.timeout(900000)
+  let Config: any, Rules: any, Checker: any, SanitizerChecker: any
+  let savedConfig: Record<string, unknown>, savedRules: unknown[], savedReady: boolean
+  let savedSanitizers: unknown, savedMatches: Map<unknown, unknown>
+  let inventory: ReturnType<typeof referenceInventory>
+  before(() => {
+    fs.mkdirSync(artifacts, { recursive: true })
+    Config = require('../../src/config')
+    savedConfig = { ...Config }
+    Config.logDir = path.join(artifacts, 'loader-logs/yasa')
+    Config.logLevel = 'error'
+    Rules = require('../../src/checker/common/rules-basic-handler')
+    Checker = require('../../src/checker/common/checker')
+    SanitizerChecker = require('../../src/checker/sanitizer/sanitizer-checker')
+    savedRules = [...Rules.getRules()]
+    savedReady = Rules.getPreprocessReady()
+    savedSanitizers = SanitizerChecker.sanitizerMap
+    savedMatches = new Map(SanitizerChecker.matchSanitizerResultMap)
+    inventory = referenceInventory()
+    fs.writeFileSync(
+      path.join(artifacts, `dedup-${process.platform}.json`),
+      JSON.stringify(
+        {
+          mode: inventory.mode,
+          manifestCommits: inventory.manifestCommits,
+          projections: inventory.prior.size,
+          rows: inventory.audit,
+        },
+        null,
+        2
+      )
+    )
+  })
+  after(() => {
+    if (Rules) {
+      Rules.getRules().splice(0, Rules.getRules().length, ...savedRules)
+      Rules.setPreprocessReady(savedReady)
+    }
+    if (SanitizerChecker) {
+      SanitizerChecker.sanitizerMap = savedSanitizers
+      SanitizerChecker.matchSanitizerResultMap.clear()
+      for (const [key, value] of savedMatches) SanitizerChecker.matchSanitizerResultMap.set(key, value)
+    }
+    if (Config) Object.assign(Config, savedConfig)
+  })
+  it('audits all 70 manifest commits plus every baseline JSON and preserves the portable inventory', () => {
+    const portable = referenceInventory(false)
+    assert.strictEqual(portable.mode, 'snapshot')
+    assert.strictEqual(portable.audit.length, 71)
+    assert.strictEqual(
+      portable.audit.reduce((sum, row) => sum + row.jsonFiles, 0),
+      702
+    )
+    assert.strictEqual(
+      portable.audit.reduce((sum, row) => sum + row.ruleConfigFiles, 0),
+      100
+    )
+    assert.strictEqual(
+      portable.audit.reduce((sum, row) => sum + row.rules, 0),
+      3497
+    )
+    for (const key of portable.prior) assert.ok(inventory.prior.has(key), `lost portable key: ${key}`)
+    if (process.env.YASA_REQUIRE_ALL_REFERENCES === '1') assert.strictEqual(inventory.mode, 'manifest')
+    const all = languages.flatMap((language) => entries(readPacks(packPath(language))[0]))
+    assert.strictEqual(all.length, 60)
+    assert.strictEqual(assertUnique(all, portable.prior).size, 132)
+    assert.strictEqual(assertUnique(all, inventory.prior).size, 132)
+  })
+  it('rejects receiver, kind, source-path and sanitizer-ID collision disguises', () => {
+    assert.throws(
+      () =>
+        assertUnique([
+          { kind: 'sink', rule: { fsig: 'probe', calleeType: 'A' } },
+          { kind: 'sink', rule: { fsig: 'probe', calleeType: 'B' } },
+        ]),
+      /collision/
+    )
+    assert.throws(
+      () =>
+        assertUnique([
+          { kind: 'source', rule: { fsig: 'probe' } },
+          { kind: 'sanitizer', rule: { fsig: 'probe', calleeType: '' } },
+        ]),
+      /collision/
+    )
+    assert.throws(
+      () =>
+        assertUnique([
+          { kind: 'source', rule: { path: 'request.probe' } },
+          { kind: 'source', rule: { path: 'request.probe' } },
+        ]),
+      /collision/
+    )
+    assert.throws(
+      () =>
+        assertUnique([
+          { kind: 'sanitizer', rule: { fsig: 'first', id: 'probe' } },
+          { kind: 'sanitizer', rule: { fsig: 'second', id: 'probe' } },
+        ]),
+      /collision/
+    )
+  })
+
+  for (const language of languages)
+    describe(language, () => {
+      const packs = readPacks(packPath(language)),
+        pack = packs[0],
+        all = entries(pack)
+      const sanitizers = Array.isArray(pack.sanitizers) ? pack.sanitizers : pack.sanitizers.FunctionCallSanitizer
+      before(() => {
+        Config.ruleConfigFile = packPath(language)
+        Rules.initRules()
+        Rules.setPreprocessReady(true)
+        SanitizerChecker.sanitizerMap = undefined
+        SanitizerChecker.matchSanitizerResultMap.clear()
+      })
+      it('registers exactly one existing checker and 6 sources / 18 sinks / 6 canonical sanitizers', () => {
+        assert.strictEqual(packs.length, 1)
+        assert.deepStrictEqual(Object.keys(pack).sort(), ['checkerIds', 'sanitizers', 'sinks', 'sources'])
+        assert.deepStrictEqual(pack.checkerIds, [settings[language].checker])
+        for (const id of pack.checkerIds) assert.ok(registeredCheckers().has(id), `dangling checkerId: ${id}`)
+        assert.deepStrictEqual(Object.keys(pack.sources), ['FuncCallReturnValueTaintSource'])
+        assert.deepStrictEqual(Object.keys(pack.sinks), ['FuncCallTaintSink'])
+        if (language === 'python') assert.deepStrictEqual(Object.keys(pack.sanitizers), ['FunctionCallSanitizer'])
+        else assert.ok(Array.isArray(pack.sanitizers), 'base JavaAnalyzer requires the native flat sanitizer format')
+        assert.deepStrictEqual(
+          (['source', 'sink', 'sanitizer'] as Kind[]).map((kind) => all.filter((entry) => entry.kind === kind).length),
+          [6, 18, 6]
+        )
+        for (const [kind, group] of [
+          ['source', 'sources'],
+          ['sink', 'sinks'],
+          ['sanitizer', 'sanitizers'],
+        ] as const)
+          assert.deepStrictEqual(
+            all.filter((entry) => entry.kind === kind).map(({ rule }) => rule.fsig),
+            metadata[language][group].map((item) => item.name)
+          )
+      })
+      for (const { kind, rule } of all) {
+        const identity = identities(kind, rule)[0]
+        it(`validates runtime schema and local references for ${identity}`, () => {
+          const keys =
+            kind === 'source'
+              ? ['fsig', 'scopeFile', 'scopeFunc']
+              : kind === 'sink'
+                ? ['fsig', 'args', 'attribute']
+                : ['fsig', 'id', 'sanitizerType', 'sanitizerScenario', 'argNum', 'args']
+          if (rule.calleeType) keys.push('calleeType')
+          if (rule.sanitizerIds) keys.push('sanitizerIds')
+          assert.deepStrictEqual(Object.keys(rule).sort(), keys.sort())
+          assert.ok(typeof rule.fsig === 'string' && rule.fsig.length)
+          assert.strictEqual(!!rule.calleeType, language === 'java')
+          if (kind === 'source') {
+            assert.strictEqual(rule.scopeFile, 'all')
+            assert.strictEqual(rule.scopeFunc, 'all')
+          } else {
+            assert.ok(rule.args?.length && rule.args.every((arg) => typeof arg === 'string' && /^\d+$/.test(arg)))
+            assert.strictEqual(new Set(rule.args).size, rule.args!.length)
+          }
+          if (kind === 'sink') {
+            const expected = metadata[language].sinks.find((item) => item.name === rule.fsig)!
+            assert.strictEqual(rule.attribute, expected.attribute)
+            assert.deepStrictEqual(rule.args, expected.args)
+            const ids = metadata[language].sanitizers.filter((item) => item.sink === rule.fsig).map((item) => item.id)
+            assert.deepStrictEqual(rule.sanitizerIds || [], ids)
+            for (const id of rule.sanitizerIds || [])
+              assert.strictEqual(sanitizers.filter((item) => item.id === id).length, 1, `dangling sanitizerId: ${id}`)
+          }
+          if (kind === 'sanitizer') {
+            assert.ok(rule.id?.startsWith(`ext13.${language}.`))
+            assert.strictEqual(rule.sanitizerType, 'FunctionCallSanitizer')
+            assert.strictEqual(rule.sanitizerScenario, 'SANITIZER.FILTER_BY_FUNCTIONCALL')
+            assert.strictEqual(rule.argNum, 1)
+            assert.deepStrictEqual(rule.args, ['0'])
+            assert.strictEqual(
+              pack.sinks.FuncCallTaintSink.filter((sink) => sink.sanitizerIds?.includes(rule.id!)).length,
+              1
+            )
+          }
+        })
+        it(`has no 70-PR or baseline collision for ${identity}`, () => {
+          for (const key of identities(kind, rule)) assert.ok(!inventory.prior.has(key), `historical collision: ${key}`)
+        })
+        it(`loads ${identity} through the actual checker and canonical sanitizer loader`, () => {
+          const checker = new Checker(undefined, settings[language].checker)
+          assert.deepStrictEqual(Rules.getRules(), [pack])
+          assert.deepStrictEqual(checker.checkerRuleConfigContent, pack)
+          assert.deepStrictEqual(SanitizerChecker.findAllSanitizers(), sanitizers)
+          for (const sink of pack.sinks.FuncCallTaintSink)
+            assert.deepStrictEqual(
+              SanitizerChecker.findSanitizerByIds(sink.sanitizerIds),
+              (sink.sanitizerIds || []).map((id) => sanitizers.find((item) => item.id === id))
+            )
+        })
+      }
+
+      // Windows and WSL explicitly select their native analyzer. Without this
+      // selector both suites run and missing parser dependencies fail loudly.
+      if (!process.env.YASA_EXT13_LANGUAGE || process.env.YASA_EXT13_LANGUAGE === language)
+        describe('real analyzer CLI and SARIF 2.1.0', () => {
+          const matrix = cases(language)
+          let production: Finding[], withoutSources: Finding[], withoutSanitizers: Finding[]
+          before(() => {
+            const directory = fs.mkdtempSync(path.join(artifacts, `${language}-`)),
+              project = path.join(directory, 'project')
+            fs.mkdirSync(project)
+            const configured = readPacks(packPath(language))
+            configured[0].entrypoints = matrix.map((item) => {
+              const file = `${item.name}.${settings[language].extension}`
+              fs.writeFileSync(path.join(project, file), fixture(language, item.name, item.body))
+              return {
+                filePath: language === 'java' ? '' : `/${file}`,
+                functionName: 'run',
+                ...(language === 'java' ? { packageName: `ext13.${item.name}` } : {}),
+              }
+            })
+            production = runCLI(language, project, path.join(directory, 'production'), configured, matrix.length)
+            const noSources = JSON.parse(JSON.stringify(configured)) as Pack[]
+            noSources[0].sources = {}
+            withoutSources = runCLI(
+              language,
+              project,
+              path.join(directory, 'without-sources'),
+              noSources,
+              matrix.length
+            )
+            const noSanitizers = JSON.parse(JSON.stringify(configured)) as Pack[]
+            noSanitizers[0].sanitizers = language === 'java' ? [] : { FunctionCallSanitizer: [] }
+            withoutSanitizers = runCLI(
+              language,
+              project,
+              path.join(directory, 'without-sanitizers'),
+              noSanitizers,
+              matrix.length
+            )
+            fs.writeFileSync(
+              path.join(artifacts, `${language}-latest.json`),
+              JSON.stringify(
+                {
+                  directory,
+                  cases: matrix.length,
+                  cleanControls: matrix.filter((item) => item.clean).length,
+                  expectedEntries: matrix.length,
+                  production: production.length,
+                  withoutSources: withoutSources.length,
+                  withoutSanitizers: withoutSanitizers.length,
+                  tagged: production.filter((finding) => tags(finding).length).length,
+                },
+                null,
+                2
+              )
+            )
+          })
+          it('completes three scans with exact counts and zero findings after source removal', () => {
+            assert.deepStrictEqual(withoutSources, [])
+            assert.strictEqual(production.length, matrix.filter((item) => !item.clean).length)
+            assert.strictEqual(withoutSanitizers.length, production.length)
+            assert.strictEqual(production.filter((finding) => tags(finding).length).length, 6)
+          })
+          for (const item of matrix)
+            it(`${item.name}: ${item.clean ? 'zero false positives' : item.sanitizer ? 'exact contextual return tag' : 'exact unmitigated source-to-sink trace'}`, () => {
+              const file = `${item.name}.${settings[language].extension}`
+              const select = (findings: Finding[]) =>
+                findings.filter(
+                  (finding) =>
+                    path.basename(
+                      decodeURIComponent(finding.locations[0].physicalLocation.artifactLocation.uri).replace(/\\/g, '/')
+                    ) === file
+                )
+              const matches = select(production),
+                untagged = select(withoutSanitizers)
+              assert.deepStrictEqual(select(withoutSources), [])
+              if (item.clean) {
+                assert.deepStrictEqual(matches, [], file)
+                assert.deepStrictEqual(untagged, [], file)
+                return
+              }
+              assert.strictEqual(matches.length, 1, `${file}: ${JSON.stringify(matches)}`)
+              assert.strictEqual(untagged.length, 1, `sanitizer removal lost ${file}`)
+              assert.deepStrictEqual(tags(matches[0]), item.sanitizer ? [item.sanitizer] : [], file)
+              assert.deepStrictEqual(tags(untagged[0]), [], file)
+              const lines = fixture(language, item.name, item.body).split('\n')
+              const sinkLine = lines
+                .map((line, index) => (line.includes(`${item.sink}(`) ? index + 1 : 0))
+                .filter(Boolean)
+                .pop()
+              for (const finding of [...matches, ...untagged]) {
+                assert.strictEqual(finding.level, 'error')
+                assert.strictEqual(finding.message.text, registeredCheckers().get(settings[language].checker))
+                assert.strictEqual(finding.entrypoint.functionName, 'run')
+                if (language === 'java') assert.strictEqual(finding.entrypoint.packageName, `ext13.${item.name}`)
+                assert.strictEqual(finding.sinkInfo.sinkRule, item.sink)
+                assert.deepStrictEqual(finding.sinkInfo.sinkAttribute, [
+                  metadata[language].sinks.find((sink) => sink.name === item.sink)!.attribute,
+                ])
+                assert.strictEqual(finding.locations[0].physicalLocation.region.startLine, sinkLine, 'wrong sink line')
+                const steps = finding.codeFlows
+                  .flatMap((flow) => flow.threadFlows)
+                  .flatMap((flow) => flow.locations)
+                  .map((step) => step.location.physicalLocation)
+                assert.ok(steps.length >= 2, `${file}: missing source-to-sink trace`)
+                assert.ok(steps.every((step) => step.region.startLine > 0 && step.artifactLocation.uri))
+                const snippets = steps.map((step) => step.region.snippet?.text || '')
+                assert.ok(
+                  snippets.some((snippet) => snippet.includes(item.source.split('.').pop()!)),
+                  `${file}: missing source snippet: ${snippets.join('\n')}`
+                )
+                assert.ok(
+                  snippets.some((snippet) => snippet.includes(item.sink!.split('.').pop()!)),
+                  `${file}: missing sink snippet`
+                )
+              }
+            })
+        })
+    })
+})
