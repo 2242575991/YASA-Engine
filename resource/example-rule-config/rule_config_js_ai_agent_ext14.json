@@ -1,0 +1,219 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "mcpToolRequest.params.arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "mcpResourceResult.contents",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "openaiFunctionCall.arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "anthropicToolUse.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "langchainToolCall.args",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "bedrockToolUse.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "mcpClient.callTool",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentToolExecution",
+          "sanitizerIds": ["ext14.js.ai_agent.tool-call"]
+        },
+        {
+          "fsig": "langchainTool.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentToolExecution",
+          "sanitizerIds": ["ext14.js.ai_agent.tool-call"]
+        },
+        {
+          "fsig": "mcpClient.readResource",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentResourceSelection"
+        },
+        {
+          "fsig": "isolatedContext.eval",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentSandboxCode",
+          "sanitizerIds": ["ext14.js.ai_agent.sandbox-source"]
+        },
+        {
+          "fsig": "isolate.compileScript",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentSandboxCode",
+          "sanitizerIds": ["ext14.js.ai_agent.sandbox-source"]
+        },
+        {
+          "fsig": "quickjsContext.evalCode",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentSandboxCode",
+          "sanitizerIds": ["ext14.js.ai_agent.sandbox-source"]
+        },
+        {
+          "fsig": "langchainSqlDatabase.run",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentRawSql",
+          "sanitizerIds": ["ext14.js.ai_agent.sql-statement"]
+        },
+        {
+          "fsig": "lanceQuery.where",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentRawSql",
+          "sanitizerIds": ["ext14.js.ai_agent.sql-statement"]
+        },
+        {
+          "fsig": "kysely.sql.raw",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentRawSql",
+          "sanitizerIds": ["ext14.js.ai_agent.sql-statement"]
+        },
+        {
+          "fsig": "duckdbConnection.run",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentRawSql",
+          "sanitizerIds": ["ext14.js.ai_agent.sql-statement"]
+        },
+        {
+          "fsig": "undiciPool.request",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentOutboundRequest",
+          "sanitizerIds": ["ext14.js.ai_agent.outbound-request"]
+        },
+        {
+          "fsig": "ofetch.raw",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentOutboundRequest",
+          "sanitizerIds": ["ext14.js.ai_agent.outbound-request"]
+        },
+        {
+          "fsig": "gotScraping",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentOutboundRequest",
+          "sanitizerIds": ["ext14.js.ai_agent.outbound-request"]
+        },
+        {
+          "fsig": "execaCommandSync",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentPosixShell",
+          "sanitizerIds": ["ext14.js.ai_agent.posix-shell-word"]
+        },
+        {
+          "fsig": "nodePty.spawn",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentExecutableSelection"
+        },
+        {
+          "fsig": "pug.compileClient",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentTemplateSource",
+          "sanitizerIds": ["ext14.js.ai_agent.template-source"]
+        },
+        {
+          "fsig": "eta.compile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentTemplateSource",
+          "sanitizerIds": ["ext14.js.ai_agent.template-source"]
+        },
+        {
+          "fsig": "squirrelly.compile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAgentTemplateSource",
+          "sanitizerIds": ["ext14.js.ai_agent.template-source"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext14.js.ai_agent.tool-call",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeAgentPolicy.allowedToolInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.ai_agent.sandbox-source",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeAgentPolicy.allowedSandboxSource",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.ai_agent.sql-statement",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeAgentPolicy.allowedSqlStatement",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.ai_agent.outbound-request",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeAgentPolicy.allowedOutboundTarget",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.ai_agent.posix-shell-word",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "shellQuote.quote",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.ai_agent.template-source",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeAgentPolicy.allowedTemplateSource",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

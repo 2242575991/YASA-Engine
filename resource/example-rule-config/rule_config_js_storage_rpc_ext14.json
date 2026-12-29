@@ -1,0 +1,219 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "awsS3Event.Records",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "azureQueueMessage.messageText",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "gcsObjectEvent.name",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "connectRequest.message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "trpcResolver.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "grpcUnaryCall.request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "s3.DeleteObjectCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageObjectSelection",
+          "sanitizerIds": ["ext14.js.storage_rpc.object-key"]
+        },
+        {
+          "fsig": "s3.CopyObjectCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageObjectSelection",
+          "sanitizerIds": ["ext14.js.storage_rpc.object-key"]
+        },
+        {
+          "fsig": "blobClient.downloadToFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "gcsFile.download",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "tar.x",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "unzipper.Extract",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "yauzl.open",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageArchiveSelection"
+        },
+        {
+          "fsig": "connect.createConnectTransport",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRpcOutboundTarget",
+          "sanitizerIds": ["ext14.js.storage_rpc.rpc-target"]
+        },
+        {
+          "fsig": "thrift.createConnection",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRpcOutboundTarget",
+          "sanitizerIds": ["ext14.js.storage_rpc.rpc-target"]
+        },
+        {
+          "fsig": "jayson.Client.http",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsRpcOutboundTarget",
+          "sanitizerIds": ["ext14.js.storage_rpc.rpc-target"]
+        },
+        {
+          "fsig": "pgPromiseDatabase.any",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStoragePostgresQuery",
+          "sanitizerIds": ["ext14.js.storage_rpc.pg-identifier"]
+        },
+        {
+          "fsig": "typeormManager.query",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStoragePostgresQuery",
+          "sanitizerIds": ["ext14.js.storage_rpc.pg-identifier"]
+        },
+        {
+          "fsig": "nodeFsPromises.cp",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "fsExtra.outputFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageFilesystemPath",
+          "sanitizerIds": ["ext14.js.storage_rpc.archive-path"]
+        },
+        {
+          "fsig": "libxmljs2.parseXml",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageXmlText",
+          "sanitizerIds": ["ext14.js.storage_rpc.xml-text"]
+        },
+        {
+          "fsig": "xpath.select",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageXPathExpression"
+        },
+        {
+          "fsig": "htmlResponse.write",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageHtmlText",
+          "sanitizerIds": ["ext14.js.storage_rpc.html-text"]
+        },
+        {
+          "fsig": "unsafeHTML",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsStorageHtmlText",
+          "sanitizerIds": ["ext14.js.storage_rpc.html-text"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext14.js.storage_rpc.object-key",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeStoragePolicy.allowedObjectKey",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.storage_rpc.archive-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeStoragePolicy.confinedLocalPath",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.storage_rpc.rpc-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "nodeRpcPolicy.allowedEndpoint",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.storage_rpc.pg-identifier",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "pgPromise.as.name",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.storage_rpc.xml-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "xmlEscape",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext14.js.storage_rpc.html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "escapeGoat.htmlEscape",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
