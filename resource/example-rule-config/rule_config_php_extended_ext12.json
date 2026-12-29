@@ -1,0 +1,236 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getRequestTarget",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getUploadedFiles",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getJSON",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getRawInput",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.toArray",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getUri",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "havingRaw",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "calleeType": "\\Illuminate\\Database\\Query\\Builder",
+          "sanitizerIds": [
+            "ext12.php.pg-identifier",
+            "ext12.php.sqlite-literal",
+            "ext12.php.mysqli-literal",
+            "ext12.php.dbal-identifier",
+            "ext12.php.base64-text"
+          ]
+        },
+        {
+          "fsig": "orderByRaw",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "calleeType": "\\Illuminate\\Database\\Query\\Builder",
+          "sanitizerIds": [
+            "ext12.php.pg-identifier",
+            "ext12.php.sqlite-literal",
+            "ext12.php.mysqli-literal",
+            "ext12.php.dbal-identifier",
+            "ext12.php.base64-text"
+          ]
+        },
+        {
+          "fsig": "selectRaw",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "calleeType": "\\Illuminate\\Database\\Query\\Builder",
+          "sanitizerIds": [
+            "ext12.php.pg-identifier",
+            "ext12.php.sqlite-literal",
+            "ext12.php.mysqli-literal",
+            "ext12.php.dbal-identifier",
+            "ext12.php.base64-text"
+          ]
+        },
+        {
+          "fsig": "groupByRaw",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "calleeType": "\\Illuminate\\Database\\Query\\Builder",
+          "sanitizerIds": [
+            "ext12.php.pg-identifier",
+            "ext12.php.sqlite-literal",
+            "ext12.php.mysqli-literal",
+            "ext12.php.dbal-identifier",
+            "ext12.php.base64-text"
+          ]
+        },
+        {
+          "fsig": "fromRaw",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "calleeType": "\\Illuminate\\Database\\Query\\Builder",
+          "sanitizerIds": [
+            "ext12.php.pg-identifier",
+            "ext12.php.sqlite-literal",
+            "ext12.php.mysqli-literal",
+            "ext12.php.dbal-identifier",
+            "ext12.php.base64-text"
+          ]
+        },
+        {
+          "fsig": "rawCommand",
+          "args": ["0"],
+          "attribute": "PhpCacheCommand",
+          "calleeType": "\\Redis"
+        },
+        {
+          "fsig": "compileString",
+          "args": ["0"],
+          "attribute": "PhpTemplateInjection",
+          "calleeType": "\\Illuminate\\View\\Compilers\\BladeCompiler"
+        },
+        {
+          "fsig": "renderToString",
+          "args": ["0"],
+          "attribute": "PhpTemplatePath",
+          "calleeType": "\\Latte\\Engine"
+        },
+        {
+          "fsig": "setScript",
+          "args": ["0"],
+          "attribute": "PhpJavaScriptValue",
+          "calleeType": "\\Laminas\\View\\Helper\\HeadScript",
+          "sanitizerIds": ["ext12.php.json-js-value"]
+        },
+        {
+          "fsig": "pfsockopen",
+          "args": ["0"],
+          "attribute": "PhpNetworkAddress"
+        },
+        {
+          "fsig": "stream_socket_server",
+          "args": ["0"],
+          "attribute": "PhpNetworkBinding"
+        },
+        {
+          "fsig": "dns_get_record",
+          "args": ["0"],
+          "attribute": "PhpDNSLookup"
+        },
+        {
+          "fsig": "buildFromDirectory",
+          "args": ["0"],
+          "attribute": "PhpArchivePath",
+          "calleeType": "\\PharData"
+        },
+        {
+          "fsig": "addFromString",
+          "args": ["0"],
+          "attribute": "PhpArchiveEntry",
+          "calleeType": "\\PharData"
+        },
+        {
+          "fsig": "xml_parse_into_struct",
+          "args": ["1"],
+          "attribute": "PhpXMLInput"
+        },
+        {
+          "fsig": "importStylesheet",
+          "args": ["0"],
+          "attribute": "PhpXSLTInput",
+          "calleeType": "\\XSLTProcessor"
+        },
+        {
+          "fsig": "fileperms",
+          "args": ["0"],
+          "attribute": "PhpPathTraversal"
+        },
+        {
+          "fsig": "readlink",
+          "args": ["0"],
+          "attribute": "PhpPathResolution"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext12.php.pg-identifier",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "pg_escape_identifier",
+          "args": ["1"],
+          "argNum": 2
+        },
+        {
+          "id": "ext12.php.sqlite-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "escapeString",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "\\SQLite3"
+        },
+        {
+          "id": "ext12.php.mysqli-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "escape_string",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "\\mysqli"
+        },
+        {
+          "id": "ext12.php.dbal-identifier",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "quoteIdentifier",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "\\Doctrine\\DBAL\\Connection"
+        },
+        {
+          "id": "ext12.php.json-js-value",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "json_encode",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "id": "ext12.php.base64-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "base64_encode",
+          "args": ["0"],
+          "argNum": 1
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "RequestURI",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestCtx"
+        },
+        {
+          "fsig": "PostArgs",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestCtx"
+        },
+        {
+          "fsig": "RequestBodyStream",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestCtx"
+        },
+        {
+          "fsig": "RequestHeader",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "connect.StreamingHandlerConn"
+        },
+        {
+          "fsig": "Payload",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "pulsar.Message"
+        },
+        {
+          "fsig": "ReadMessage",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*kafka.Reader"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "MustExecContext",
+          "args": ["1"],
+          "attribute": "GoSqlInjection",
+          "calleeType": "*sqlx.DB",
+          "sanitizerIds": ["ext12.go.sql-identifier", "ext12.go.sql-literal"]
+        },
+        {
+          "fsig": "NamedQueryContext",
+          "args": ["1"],
+          "attribute": "GoSqlInjection",
+          "calleeType": "*sqlx.DB",
+          "sanitizerIds": ["ext12.go.sql-identifier", "ext12.go.sql-literal"]
+        },
+        {
+          "fsig": "ReadFile",
+          "args": ["1"],
+          "attribute": "GoPathTraversal",
+          "calleeType": "io/fs"
+        },
+        {
+          "fsig": "EvalSymlinks",
+          "args": ["0"],
+          "attribute": "GoPathResolution",
+          "calleeType": "path/filepath"
+        },
+        {
+          "fsig": "Chroot",
+          "args": ["0"],
+          "attribute": "GoFilesystemRoot",
+          "calleeType": "syscall"
+        },
+        {
+          "fsig": "Access",
+          "args": ["0"],
+          "attribute": "GoPathTraversal",
+          "calleeType": "syscall"
+        },
+        {
+          "fsig": "CreateHeader",
+          "args": ["0"],
+          "attribute": "GoArchiveEntry",
+          "calleeType": "*zip.Writer"
+        },
+        {
+          "fsig": "WriteHeader",
+          "args": ["0"],
+          "attribute": "GoArchiveEntry",
+          "calleeType": "*tar.Writer"
+        },
+        {
+          "fsig": "CombinedOutput",
+          "args": ["0"],
+          "attribute": "GoShellCommand",
+          "calleeType": "*ssh.Session",
+          "sanitizerIds": ["ext12.go.shell-word", "ext12.go.shell-argv"]
+        },
+        {
+          "fsig": "Output",
+          "args": ["0"],
+          "attribute": "GoShellCommand",
+          "calleeType": "*ssh.Session",
+          "sanitizerIds": ["ext12.go.shell-word", "ext12.go.shell-argv"]
+        },
+        {
+          "fsig": "Run",
+          "args": ["0"],
+          "attribute": "GoShellCommand",
+          "calleeType": "*ssh.Session",
+          "sanitizerIds": ["ext12.go.shell-word", "ext12.go.shell-argv"]
+        },
+        {
+          "fsig": "ForkExec",
+          "args": ["0", "1"],
+          "attribute": "GoProcessExecution",
+          "calleeType": "syscall"
+        },
+        {
+          "fsig": "ExecuteTemplate",
+          "args": ["2"],
+          "attribute": "GoHTMLData",
+          "calleeType": "*texttmpl.Template",
+          "sanitizerIds": ["ext12.go.html-policy", "ext12.go.url-query-component"]
+        },
+        {
+          "fsig": "LoadHTMLFiles",
+          "args": ["*"],
+          "attribute": "GoTemplatePath",
+          "calleeType": "*gin.Engine"
+        },
+        {
+          "fsig": "LoadHTMLGlob",
+          "args": ["0"],
+          "attribute": "GoTemplatePath",
+          "calleeType": "*gin.Engine"
+        },
+        {
+          "fsig": "LookupHost",
+          "args": ["0"],
+          "attribute": "GoDNSLookup",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ResolveIPAddr",
+          "args": ["1"],
+          "attribute": "GoNetworkAddress",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ParseFS",
+          "args": ["1"],
+          "attribute": "GoTemplatePath",
+          "calleeType": "text/template"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext12.go.sql-identifier",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "QuoteIdentifier",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "github.com/lib/pq"
+        },
+        {
+          "id": "ext12.go.sql-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "QuoteLiteral",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "github.com/lib/pq"
+        },
+        {
+          "id": "ext12.go.shell-word",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "Join",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "github.com/kballard/go-shellquote"
+        },
+        {
+          "id": "ext12.go.html-policy",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "Sanitize",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "*bluemonday.Policy"
+        },
+        {
+          "id": "ext12.go.shell-argv",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "QuoteCommand",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "github.com/alessio/shellescape"
+        },
+        {
+          "id": "ext12.go.url-query-component",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "URLQueryEscaper",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "text/template"
+        }
+      ]
+    }
+  }
+]
