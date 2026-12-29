@@ -1,0 +1,188 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.get_full_path",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_host",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_query_arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_param_as_list",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "event.get_json",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "sys.stdin.readline",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "pandas.read_sql",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "duckdb.execute",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "duckdb.query",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "pg.execute",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "os.mkdir",
+          "args": ["0"],
+          "attribute": "PythonDirectoryPath",
+          "sanitizerIds": ["ext16.python.werkzeug-filename", "ext16.python.django-slug"]
+        },
+        {
+          "fsig": "os.makedirs",
+          "args": ["0"],
+          "attribute": "PythonDirectoryPath"
+        },
+        {
+          "fsig": "os.link",
+          "args": ["0", "1"],
+          "attribute": "PythonLinkPath"
+        },
+        {
+          "fsig": "os.symlink",
+          "args": ["0", "1"],
+          "attribute": "PythonLinkPath"
+        },
+        {
+          "fsig": "os.truncate",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "shutil.make_archive",
+          "args": ["0"],
+          "attribute": "PythonArchiveOutputPath"
+        },
+        {
+          "fsig": "zipfile.ZipFile",
+          "args": ["0"],
+          "attribute": "PythonArchivePath"
+        },
+        {
+          "fsig": "httpx.stream",
+          "args": ["1"],
+          "attribute": "PythonHTTPURL",
+          "sanitizerIds": ["ext16.python.url-query-quote", "ext16.python.url-query-plus"]
+        },
+        {
+          "fsig": "requests.put",
+          "args": ["0"],
+          "attribute": "PythonHTTPURL"
+        },
+        {
+          "fsig": "pool.request",
+          "args": ["1"],
+          "attribute": "PythonHTTPURL"
+        },
+        {
+          "fsig": "os.spawnvpe",
+          "args": ["1"],
+          "attribute": "PythonExecutableSelection"
+        },
+        {
+          "fsig": "mako.lookup.TemplateLookup",
+          "args": ["0"],
+          "attribute": "PythonTemplateSearchPath"
+        },
+        {
+          "fsig": "dukpy.evaljs",
+          "args": ["0"],
+          "attribute": "PythonJavaScriptLiteral",
+          "sanitizerIds": ["ext16.python.json-literal", "ext16.python.simplejson-literal"]
+        },
+        {
+          "fsig": "os.chmod",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext16.python.werkzeug-filename",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "werkzeug.utils.secure_filename",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext16.python.django-slug",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "django.utils.text.slugify",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext16.python.url-query-quote",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "urllib.parse.quote",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext16.python.url-query-plus",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "urllib.parse.quote_plus",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext16.python.json-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "json.dumps",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext16.python.simplejson-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "simplejson.dumps",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

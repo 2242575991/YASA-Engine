@@ -1,0 +1,220 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "queryParam",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "getContentType",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getPayload",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.messaging.Message"
+        },
+        {
+          "fsig": "getBody",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "com.rabbitmq.client.Delivery"
+        },
+        {
+          "fsig": "asText",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "play.mvc.Http.RequestBody"
+        },
+        {
+          "fsig": "getString",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.json.JsonObject"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "fetchStream",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.jooq.DSLContext"
+        },
+        {
+          "fsig": "fetchLazy",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.jooq.DSLContext"
+        },
+        {
+          "fsig": "fetchMany",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.jooq.DSLContext"
+        },
+        {
+          "fsig": "sql",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.springframework.r2dbc.core.DatabaseClient"
+        },
+        {
+          "fsig": "runScript",
+          "args": ["0"],
+          "attribute": "JavaSQLScript",
+          "calleeType": "org.apache.ibatis.jdbc.ScriptRunner"
+        },
+        {
+          "fsig": "forceDelete",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "forceMkdir",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "writeStringToFile",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "writeByteArrayToFile",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "moveFileToDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "copyDirectoryToDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "list",
+          "args": ["0"],
+          "attribute": "JavaDirectoryListing",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "walk",
+          "args": ["0"],
+          "attribute": "JavaDirectoryListing",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "connect",
+          "args": ["0"],
+          "attribute": "JavaNetworkHost",
+          "calleeType": "org.apache.commons.net.ftp.FTPClient"
+        },
+        {
+          "fsig": "compileInline",
+          "args": ["0"],
+          "attribute": "JavaTemplateStructure",
+          "calleeType": "com.github.jknack.handlebars.Handlebars"
+        },
+        {
+          "fsig": "executeVoidScript",
+          "args": ["0"],
+          "attribute": "JavaJavaScriptString",
+          "calleeType": "com.eclipsesource.v8.V8",
+          "sanitizerIds": [
+            "ext16.java.commons-ecmascript",
+            "ext16.java.unbescape-js",
+            "ext16.java.unbescape-js-minimal"
+          ]
+        },
+        {
+          "fsig": "setCssText",
+          "args": ["0"],
+          "attribute": "JavaCSSString",
+          "calleeType": "org.w3c.dom.css.CSSStyleDeclaration",
+          "sanitizerIds": ["ext16.java.unbescape-css-string", "ext16.java.unbescape-css-minimal"]
+        },
+        {
+          "fsig": "selectFirst",
+          "args": ["0"],
+          "attribute": "JavaCSSSelector",
+          "calleeType": "org.jsoup.nodes.Element",
+          "sanitizerIds": ["ext16.java.unbescape-css-identifier"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext16.java.commons-ecmascript",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeEcmaScript",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.text.StringEscapeUtils"
+      },
+      {
+        "id": "ext16.java.unbescape-js",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeJavaScript",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.javascript.JavaScriptEscape"
+      },
+      {
+        "id": "ext16.java.unbescape-js-minimal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeJavaScriptMinimal",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.javascript.JavaScriptEscape"
+      },
+      {
+        "id": "ext16.java.unbescape-css-string",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeCssString",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.css.CssEscape"
+      },
+      {
+        "id": "ext16.java.unbescape-css-minimal",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeCssStringMinimal",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.css.CssEscape"
+      },
+      {
+        "id": "ext16.java.unbescape-css-identifier",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeCssIdentifier",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.css.CssEscape"
+      }
+    ]
+  }
+]
