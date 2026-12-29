@@ -1,0 +1,201 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getMethod",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getHost",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getHttpHost",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getSchemeAndHttpHost",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getBaseUrl",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getBasePath",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "db2_prepare",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext18.php.character-count",
+            "ext18.php.initial-mask-count",
+            "ext18.php.initial-complement-count",
+            "ext18.php.substring-count",
+            "ext18.php.similarity-count",
+            "ext18.php.edit-distance"
+          ]
+        },
+        {
+          "fsig": "oci_parse",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext18.php.character-count",
+            "ext18.php.initial-mask-count",
+            "ext18.php.initial-complement-count",
+            "ext18.php.substring-count",
+            "ext18.php.similarity-count",
+            "ext18.php.edit-distance"
+          ]
+        },
+        {
+          "fsig": "fileinode",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "fileowner",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "filegroup",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "disk_free_space",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "disk_total_space",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "is_link",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "imagecreatefrombmp",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromwbmp",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromxbm",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromavif",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagejpeg",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        },
+        {
+          "fsig": "imagepng",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        },
+        {
+          "fsig": "imagegif",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        },
+        {
+          "fsig": "imagewebp",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        },
+        {
+          "fsig": "imagebmp",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        },
+        {
+          "fsig": "imageavif",
+          "args": ["1"],
+          "attribute": "PhpImageDestination"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "mb_strlen",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.character-count",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "fsig": "strspn",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.initial-mask-count",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "strcspn",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.initial-complement-count",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "substr_count",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.substring-count",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "similar_text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.similarity-count",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "levenshtein",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.php.edit-distance",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]

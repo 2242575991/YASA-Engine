@@ -1,0 +1,231 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Peek",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        },
+        {
+          "fsig": "PeekBytes",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        },
+        {
+          "fsig": "PeekCanonical",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        },
+        {
+          "fsig": "RawHeaders",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        },
+        {
+          "fsig": "Method",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        },
+        {
+          "fsig": "MultipartFormBoundary",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fasthttp.RequestHeader"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "CopyFrom",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*pg.DB",
+          "sanitizerIds": [
+            "ext18.go.absolute-number",
+            "ext18.go.ceiling-number",
+            "ext18.go.floor-number",
+            "ext18.go.rounded-number",
+            "ext18.go.even-rounded-number",
+            "ext18.go.sign-boolean"
+          ]
+        },
+        {
+          "fsig": "CopyTo",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*pg.DB",
+          "sanitizerIds": [
+            "ext18.go.absolute-number",
+            "ext18.go.ceiling-number",
+            "ext18.go.floor-number",
+            "ext18.go.rounded-number",
+            "ext18.go.even-rounded-number",
+            "ext18.go.sign-boolean"
+          ]
+        },
+        {
+          "fsig": "Openat",
+          "args": ["1"],
+          "attribute": "GoPathTraversal",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Mkdirat",
+          "args": ["1"],
+          "attribute": "GoFilesystemDestination",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Renameat",
+          "args": ["1", "3"],
+          "attribute": "GoFilesystemRename",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Unlinkat",
+          "args": ["1"],
+          "attribute": "GoFilesystemDeletion",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Fchmodat",
+          "args": ["1"],
+          "attribute": "GoFilesystemPermissions",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Fchownat",
+          "args": ["1"],
+          "attribute": "GoFilesystemOwnership",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Mknodat",
+          "args": ["1"],
+          "attribute": "GoFilesystemDestination",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Faccessat",
+          "args": ["1"],
+          "attribute": "GoFilesystemMetadata",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Readlinkat",
+          "args": ["1"],
+          "attribute": "GoFilesystemMetadata",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Symlinkat",
+          "args": ["0", "2"],
+          "attribute": "GoFilesystemLink",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "DialUDP",
+          "args": ["2"],
+          "attribute": "GoNetworkDestination",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ListenUDP",
+          "args": ["1"],
+          "attribute": "GoNetworkBinding",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ListenUnix",
+          "args": ["1"],
+          "attribute": "GoUnixSocketPath",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ListenUnixgram",
+          "args": ["1"],
+          "attribute": "GoUnixSocketPath",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "DialIP",
+          "args": ["2"],
+          "attribute": "GoNetworkDestination",
+          "calleeType": "net"
+        },
+        {
+          "fsig": "ListenIP",
+          "args": ["1"],
+          "attribute": "GoNetworkBinding",
+          "calleeType": "net"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "Abs",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.absolute-number",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        },
+        {
+          "fsig": "Ceil",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.ceiling-number",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        },
+        {
+          "fsig": "Floor",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.floor-number",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        },
+        {
+          "fsig": "Round",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.rounded-number",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        },
+        {
+          "fsig": "RoundToEven",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.even-rounded-number",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        },
+        {
+          "fsig": "Signbit",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext18.go.sign-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math"
+        }
+      ]
+    }
+  }
+]
