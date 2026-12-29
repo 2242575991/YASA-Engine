@@ -402,7 +402,9 @@ class JavaTaintAbstractChecker extends TaintCheckerJava {
       // Fallback: also check the runtime super chain for cases already resolved
       if (!isImpl) {
         let superRef = classVal.super
-        while (superRef) {
+        const visited = new Set()
+        while (superRef && !visited.has(superRef)) {
+          visited.add(superRef)
           if (superRef === parentScope || (parentQid && superRef.qid === parentQid)) {
             isImpl = true
             break

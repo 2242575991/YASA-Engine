@@ -1718,13 +1718,7 @@ class GoAnalyzer extends Analyzer {
     const call = node
 
     // try obtaining the class/function definition in the current scope
-    let fclos = this.processInstruction(scope, node.callee, state)
-    if (!fclos) {
-      return
-    }
-    if (fclos.vtype === 'union') {
-      fclos = fclos.value[0] // FIXME
-    }
+    const callee = this.processInstruction(scope, node.callee, state)
     // const native = libraryAPIResolver.processNewObject(fclos, argvalues);
     // if (native) return native;
 
@@ -1739,26 +1733,81 @@ class GoAnalyzer extends Analyzer {
       if (same_args) argvalues = call.arguments
     }
 
-    const { fdef } = fclos
-    // if (analysisutil.isInCallStack(fdef, state.callstack)) return;
+    // Flatten iteratively: unions may be nested, repeated, or cyclic.
+    const pending = [callee]
+    const seen = new Set()
+    const candidates: any[] = []
+    while (pending.length > 0) {
+      const candidate = pending.pop()
+      if (!candidate || typeof candidate !== 'object' || seen.has(candidate)) continue
+      seen.add(candidate)
+      if (candidate.vtype === 'union') {
+        if (Array.isArray(candidate.value)) {
+          for (let i = candidate.value.length - 1; i >= 0; i--) pending.push(candidate.value[i])
+        }
+      } else if (['fclos', 'class', 'object', 'symbol'].includes(candidate.vtype)) {
+        // Symbolic library types need not have a function definition.
+        candidates.push(candidate)
+      }
+    }
+    if (candidates.length === 0) return new UndefinedValue()
 
-    const obj = this.buildNewObject(fdef, fclos, state, node, scope, {
-      callArgs: this.buildCallArgs(node, argvalues, fclos),
-    })
-    if (logger.isTraceEnabled()) logger.trace(`new expression: ${this.formatScope(obj)}`)
+    const objects: any[] = []
+    const instantiate = (branchScope: any, branchState: any, start: number, end: number): void => {
+      if (end - start > 1) {
+        // Binary forks also support the basic memory-state mode, whose forkStates
+        // returns only two states even when more alternatives are requested.
+        let rightScope = MemState.cloneScope(branchScope, branchState)
+        if (rightScope !== branchScope && rightScope.value === branchScope.value) {
+          // Preserve entity member copy-on-write when the basic clone reuses its proxy.
+          rightScope = lodashCloneWithTag(branchScope.clone())
+        }
+        const substates = MemState.forkStates(branchState)
+        if (substates[0] === branchState) {
+          substates[0] = { ...branchState, pcond: branchState.pcond.slice(), parent: branchState }
+        }
+        const [leftState, rightState] = substates
+        this.processLRScopeInternal(leftState, rightState, branchState, null)
+        const middle = start + Math.floor((end - start) / 2)
+        const budgets = this.snapshotMethodBudgets()
+        instantiate(branchScope, leftState, start, middle)
+        const leftBudgets = this.snapshotMethodBudgets()
+        this.restoreMethodBudgets(budgets)
+        instantiate(rightScope, rightState, middle, end)
+        this.mergeMethodBudgets(leftBudgets, this.snapshotMethodBudgets())
+        MemState.unionValues([branchScope, rightScope], substates, branchState.brs)
+        return
+      }
 
-    if (obj && this.checkerManager?.checkAtNewExprAfter) {
-      this.checkerManager.checkAtNewExprAfter(this, scope, node, state, {
-        argvalues,
-        fclos,
-        ret: obj,
-        pcond: state.pcond,
-        einfo: state.einfo,
-        callstack: state.callstack,
-      })
+      const fclos = candidates[start]
+      const { fdef } = fclos
+      const callInfo = { callArgs: this.buildCallArgs(node, argvalues, fclos) }
+      const obj = this.buildNewObject(fdef, fclos, branchState, node, branchScope, callInfo)
+      if (logger.isTraceEnabled()) logger.trace(`new expression: ${this.formatScope(obj)}`)
+
+      if (obj && this.checkerManager?.checkAtNewExprAfter) {
+        this.checkerManager.checkAtNewExprAfter(this, branchScope, node, branchState, {
+          argvalues,
+          callInfo,
+          fclos,
+          ret: obj,
+          pcond: branchState.pcond,
+          einfo: branchState.einfo,
+          callstack: branchState.callstack,
+        })
+      }
+      if (obj) objects.push(obj)
     }
 
-    return obj
+    instantiate(scope, state, 0, candidates.length)
+    if (objects.length === 0) return new UndefinedValue()
+    if (objects.length === 1) return objects[0]
+    return new UnionValue(
+      objects,
+      undefined,
+      `${scope.qid}.<union@new:${node.loc?.start?.line}:${node.loc?.start?.column}>`,
+      node
+    )
   }
 
   /**

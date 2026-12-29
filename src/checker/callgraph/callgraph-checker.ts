@@ -174,7 +174,9 @@ class CallgraphChecker extends CheckerCallgraph {
             ret = fclos.sid?.name
           }
           let { parent } = fclos
-          while (parent) {
+          const visited = new Set()
+          while (parent && !visited.has(parent)) {
+            visited.add(parent)
             if (['object', 'modScope', 'fclos', 'symbol'].indexOf(parent.vtype) === -1) break
             name = parent.name || parent.sid
             if (!name) break
