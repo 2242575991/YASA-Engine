@@ -4473,14 +4473,30 @@ class JavaAnalyzer extends Analyzer {
     const otherSanitizerArray = []
     const ruleConfigArray = BasicRuleHandler.getRules()
     for (const ruleConfig of ruleConfigArray) {
-      if (!ruleConfig.sanitizers) {
+      if (!ruleConfig.sanitizers || typeof ruleConfig.sanitizers !== 'object') {
         continue
       }
-      for (const sanitizer of ruleConfig.sanitizers) {
-        if (sanitizer.sanitizerType === 'FunctionCallSanitizer') {
-          funcCallSanitizerArray.push(sanitizer)
-        } else {
-          otherSanitizerArray.push(sanitizer)
+      // Group keys supply the type, as in SanitizerChecker's grouped rule loader.
+      const sanitizerGroups: [string, unknown][] = Array.isArray(ruleConfig.sanitizers)
+        ? [['', ruleConfig.sanitizers]]
+        : Object.entries(ruleConfig.sanitizers)
+      for (const [groupType, items] of sanitizerGroups) {
+        if (!Array.isArray(items)) {
+          continue
+        }
+        for (const item of items) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            continue
+          }
+          const type = groupType || item.sanitizerType
+          const sanitizerType = type === 'FuncCallSanitizer' ? 'FunctionCallSanitizer' : type
+          // Keep caller-owned records unchanged, including frozen/shared RuleConfigs.
+          const sanitizer = groupType || sanitizerType !== item.sanitizerType ? { ...item, sanitizerType } : item
+          if (sanitizerType === 'FunctionCallSanitizer') {
+            funcCallSanitizerArray.push(sanitizer)
+          } else {
+            otherSanitizerArray.push(sanitizer)
+          }
         }
       }
     }
