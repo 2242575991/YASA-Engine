@@ -1381,53 +1381,105 @@ class PythonAnalyzer extends Analyzer {
   }
 
   /**
-   * Python try-except 覆盖：except handler 通过 getDefScope 向上覆盖 try body 设置的绑定
-   *
-   * 问题根因：基类为 except handler 创建子 scope，但赋值通过 getDefScope 向上查找到
-   * 父 scope 同名变量并覆盖（如 try-import/except-None 模式）。
-   *
-   * 修复策略：保存 try body 后的值快照，except handler 处理后，对被覆盖的变量创建
-   * union（try 值 | except 值），由 processCallExpression 的 union 遍历处理调用。
+   * Python clauses share lexical bindings; only exception targets stay handler-local.
+   * Merge the successful (try/else) path and each independent handler, including
+   * writes that getDefScope directs to an enclosing function/module scope.
    * @param scope
    * @param node
    * @param state
    */
   override processTryStatement(scope: Scope, node: TryStatement, state: State): VoidValueType {
+    state.throwstack = state.throwstack ?? []
     this.processInstruction(scope, node.body, state)
-
+    const orelse = (node as TryStatement & { orelse?: Instruction | Instruction[] }).orelse
     const { handlers } = node
     if (handlers && handlers.length > 0) {
-      // 保存 try body 后的 scope 值快照
-      const trySnapshot: Record<string, any> = {}
-      if (scope.value) {
-        for (const key of Object.keys(scope.value)) {
-          trySnapshot[key] = scope.value[key]
-        }
+      const scopes: Scope[] = []
+      const visited = new Set<Scope>()
+      for (let owner: Scope | undefined = scope; owner?.value && !visited.has(owner); owner = owner.parent) {
+        visited.add(owner)
+        scopes.push(owner)
+        if (owner.vtype === 'fclos' || owner.ast?.node?.type === 'CompileUnit') break
       }
+      const snapshot = () => scopes.map((owner) => new Map<string, any>(Object.entries(owner.value)))
+      const restore = (bindings: Map<string, any>[]) => {
+        scopes.forEach((owner, index) => {
+          for (const key of Object.keys(owner.value)) {
+            if (!bindings[index].has(key)) delete owner.value[key]
+          }
+          for (const [key, binding] of bindings[index]) owner.value[key] = binding
+        })
+      }
+
+      const trySnapshot = snapshot()
+      // Else runs on the successful path, never after an except alternative.
+      if (orelse) this.processInstruction(scope, orelse, state)
+      const outcomes = [snapshot()]
 
       for (const clause of handlers) {
         if (!clause) continue
-        const exceptScope = ScopeClass.createSubScope(
-          `<block_${node.loc?.start?.line}_${node.loc?.start?.column}_${node.loc?.end?.line}_${node.loc?.end?.column}>`,
-          scope
-        )
-        clause.parameter.forEach((param: any) => this.processInstruction(exceptScope, param, state))
-        this.processInstruction(exceptScope, clause.body, state)
-      }
-
-      // except handler 可能通过 getDefScope 覆盖了父 scope 的绑定
-      // 对被覆盖的变量创建 union（try 值 | except 值），保留两条路径的分析能力
-      if (scope.value) {
-        for (const key of Object.keys(trySnapshot)) {
-          const tryVal = trySnapshot[key]
-          const exceptVal = scope.value[key]
-          if (tryVal && exceptVal && tryVal !== exceptVal) {
-            scope.value[key] = new UnionValue([tryVal, exceptVal], undefined, `${scope.qid}.${key}`, tryVal.ast)
+        restore(trySnapshot)
+        // Do not reuse a cached block scope across handlers or executions.
+        const exceptScope = new Scoped(scope.qid, {
+          sid: `<except_${Uuid.v4()}>`,
+          parent: scope,
+          decls: {},
+        })
+        const parameters = (Array.isArray(clause.parameter) ? clause.parameter : [clause.parameter]).filter(Boolean)
+        const parameterNames = new Set<string>()
+        for (const param of parameters) {
+          const id = (param.type === 'VariableDeclaration' ? param.id : param) as
+            | { type?: string; name?: string; value?: unknown }
+            | undefined
+          const name = id?.type === 'Identifier' ? id.name : id?.type === 'Literal' ? id.value : undefined
+          // uast4py also emits Literal("err") targets and Literal(null) placeholders.
+          if (param.type === 'VariableDeclaration' && typeof name !== 'string') continue
+          if (typeof name === 'string') {
+            parameterNames.add(name)
+            // Shadow existing bindings even when a parser emits a bare identifier.
+            exceptScope.value[name] = new UndefinedValue()
           }
+          this.processInstruction(exceptScope, param, state)
         }
-      }
-    }
+        this.processInstruction(exceptScope, clause.body, state)
 
+        for (const key of Object.keys(exceptScope.value)) {
+          if (parameterNames.has(key) || key.startsWith('<block_')) continue
+          const defScope = this.getDefScope(scope, { type: 'Identifier', name: key })
+          const owner = scopes.includes(defScope) ? defScope : scope
+          owner.value[key] = exceptScope.value[key]
+        }
+        outcomes.push(snapshot())
+      }
+
+      restore(outcomes[0])
+      scopes.forEach((owner, index) => {
+        const keys = new Set(outcomes.flatMap((bindings) => [...bindings[index].keys()]))
+        for (const key of keys) {
+          const bindings = [...new Set(outcomes.map((bindings) => bindings[index].get(key)))].filter(
+            (binding) => binding !== undefined
+          )
+          if (bindings.length === 1 || key.startsWith('<block_')) {
+            owner.value[key] = bindings[0]
+            continue
+          }
+          const elements: any[] = []
+          const seen = new Set<any>()
+          const append = (binding: any) => {
+            if (!binding || seen.has(binding)) return
+            seen.add(binding)
+            if (binding.vtype === 'union' && !binding.isTuple) {
+              for (const element of binding.value) append(element)
+            } else elements.push(binding)
+          }
+          bindings.forEach(append)
+          owner.value[key] =
+            elements.length === 1 ? elements[0] : new UnionValue(elements, undefined, `${owner.qid}.${key}`, node)
+        }
+      })
+    } else if (orelse) this.processInstruction(scope, orelse, state)
+
+    // Finally intentionally overrides the merged bindings when it assigns them.
     if (node.finalizer) this.processInstruction(scope, node.finalizer, state)
     return new UndefinedValue()
   }
