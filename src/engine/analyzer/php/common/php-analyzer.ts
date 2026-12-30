@@ -21,7 +21,7 @@ const { handleException } = require('../../common/exception-handler')
 
 const {
   valueUtil: {
-    ValueUtil: { Scoped, ObjectValue, PrimitiveValue, UndefinedValue, VoidValue },
+    ValueUtil: { Scoped, ObjectValue, PrimitiveValue, UndefinedValue, VoidValue, UnionValue },
   },
 } = require('../../common')
 
@@ -1836,12 +1836,19 @@ class PhpAnalyzer extends Analyzer {
     return res
   }
 
-  // ─── PHP 控制流信号：break + throw + continue ───
+  // ─── PHP 控制流信号：break + return + throw + continue ───
 
-  /** 三信号属性 */
+  /** PHP abrupt-completion signals. */
   _breakSignal = false
   _throwSignal = false
   _continueSignal = false
+  _returnSignal = false
+
+  override processReturnStatement(scope: any, node: any, state: any): any {
+    const result = super.processReturnStatement(scope, node, state)
+    if (!node.isYield) this._returnSignal = true
+    return result
+  }
 
   override processBreakStatement(scope: any, node: any, state: any): any {
     this._breakSignal = true
@@ -1867,7 +1874,8 @@ class PhpAnalyzer extends Analyzer {
       if (!scope.qid) {
         const prefix = loc.sourcefile?.substring(Config.maindirPrefix.length)
         const lastDotIndex = prefix?.lastIndexOf('.') ?? -1
-        const relateFileName = lastDotIndex >= 0 ? prefix?.substring(0, lastDotIndex) : prefix
+        const relateFileName =
+          lastDotIndex >= 0 ? prefix?.substring(0, lastDotIndex) : prefix
         scopeName = `${relateFileName}<block_${loc.start?.line}_${loc.start?.column}_${loc.end?.line}_${loc.end?.column}>`
       } else {
         scopeName = `<block_${loc.start?.line}_${loc.start?.column}_${loc.end?.line}_${loc.end?.column}>`
@@ -1875,14 +1883,25 @@ class PhpAnalyzer extends Analyzer {
     } else {
       scopeName = `<block_${Uuid.v4()}>`
     }
-    const block_scope = Scope.createSubScope(scopeName, scope, 'scope')
+    // PHP case/try/catch/finally bodies share their enclosing variable bindings.
+    const block_scope = ['CaseClause', 'TryStatement', 'CatchClause'].includes(
+      node.parent?.type
+    )
+      ? scope
+      : Scope.createSubScope(scopeName, scope, 'scope')
     node.body
       .filter((n: any) => needCompileFirst(n.type))
       .forEach((s: any) => this.processInstruction(block_scope, s, state))
     node.body
       .filter((n: any) => !needCompileFirst(n.type))
       .forEach((s: any) => {
-        if (this._breakSignal || this._throwSignal || this._continueSignal) return
+        if (
+          this._breakSignal ||
+          this._returnSignal ||
+          this._throwSignal ||
+          this._continueSignal
+        )
+          return
         this.processInstruction(block_scope, s, state)
       })
 
@@ -1896,32 +1915,53 @@ class PhpAnalyzer extends Analyzer {
   override processSwitchStatement(scope: any, node: any, state: any): any {
     const test = this.processInstruction(scope, node.discriminant, state)
     if (test && test.type === 'Literal') {
-      const testValue = test.value
-      for (const caseClause of node.cases) {
+      // Keep the analyzer's strict literal comparison; default is only a fallback.
+      let start = node.cases.findIndex(
+        (clause: any) =>
+          clause.test?.type === 'Literal' && clause.test.value === test.value
+      )
+      if (start < 0) start = node.cases.findIndex((clause: any) => !clause.test)
+      let result = new UndefinedValue()
+      for (
+        let index = start;
+        index >= 0 && index < node.cases.length;
+        index++
+      ) {
+        result = this.processInstruction(scope, node.cases[index].body, state)
         if (
-          !caseClause.test ||
-          (caseClause.test.type === 'Literal' && caseClause.test.value === testValue)
-        ) {
-          const result = this.processInstruction(scope, caseClause.body, state)
-          this._breakSignal = false
-          return result
-        }
+          this._breakSignal ||
+          this._returnSignal ||
+          this._throwSignal ||
+          this._continueSignal
+        )
+          break
       }
-      return new UndefinedValue()
+      this._breakSignal = false
+      return result
     }
 
     const scopes: any[] = []
     const n = node.cases.length
     const substates = MemState.forkStates(state, n)
+    const savedReturn = this._returnSignal
+    const returns: boolean[] = []
     let i = 0
     for (const caseClause of node.cases) {
       const scope1 = MemState.cloneScope(scope, state)
       scopes.push(scope1)
       const st = substates[i++] || substates[0]
+      this._returnSignal = savedReturn
       this.processInstruction(scope1, caseClause.body, st)
+      returns.push(this._returnSignal)
       this._breakSignal = false
       if (this._throwSignal) break
     }
+    this._returnSignal =
+      savedReturn ||
+      (returns.length === n &&
+        n > 0 &&
+        node.cases.some((clause: any) => !clause.test) &&
+        returns.every(Boolean))
     MemState.unionValues(scopes, substates, state.brs)
     return new UndefinedValue()
   }
@@ -1933,7 +1973,9 @@ class PhpAnalyzer extends Analyzer {
       this.processInstruction(scope, node.init, state)
     }
 
-    let test = node.test ? this.processInstruction(scope, node.test, state) : null
+    let test = node.test
+      ? this.processInstruction(scope, node.test, state)
+      : null
     if (test && test.type === 'Literal') {
       if (test.value) this.processInstruction(scope, node.body, state)
     } else {
@@ -1945,7 +1987,7 @@ class PhpAnalyzer extends Analyzer {
       StateUtil.popLoopInfo(state)
       return new UndefinedValue()
     }
-    if (this._throwSignal) {
+    if (this._throwSignal || this._returnSignal) {
       StateUtil.popLoopInfo(state)
       return new UndefinedValue()
     }
@@ -1978,7 +2020,7 @@ class PhpAnalyzer extends Analyzer {
       StateUtil.popLoopInfo(state)
       return new UndefinedValue()
     }
-    if (this._throwSignal) {
+    if (this._throwSignal || this._returnSignal) {
       StateUtil.popLoopInfo(state)
       return new UndefinedValue()
     }
@@ -2008,7 +2050,9 @@ class PhpAnalyzer extends Analyzer {
       !Array.isArray(rightVal) &&
       (this.inRange ||
         rightVal?.vtype === 'primitive' ||
-        Object.keys(rightVal.getRawValue()).filter((k: string) => !k.startsWith('__yasa')).length === 0 ||
+        Object.keys(rightVal.getRawValue()).filter(
+          (k: string) => !k.startsWith('__yasa')
+        ).length === 0 ||
         rightVal?.vtype === 'union')
     ) {
       if (value) {
@@ -2034,7 +2078,11 @@ class PhpAnalyzer extends Analyzer {
       }
       const itr = this.getValueIterator(rightVal, filterDataFromScope)
       let countLimit = 30
-      for (let { value: field, done } = itr.next(); !done; { value: field, done } = itr.next()) {
+      for (
+        let { value: field, done } = itr.next();
+        !done;
+        { value: field, done } = itr.next()
+      ) {
         if (countLimit-- === 0) {
           break
         }
@@ -2044,7 +2092,16 @@ class PhpAnalyzer extends Analyzer {
           if (key.type === 'VariableDeclaration') {
             this.saveVarInCurrentScope(scope, key.id, k, state)
           } else {
-            if (typeof k === 'string') k = new PrimitiveValue(scope.qid, k, k, null, key.type, key.loc, key)
+            if (typeof k === 'string')
+              k = new PrimitiveValue(
+                scope.qid,
+                k,
+                k,
+                null,
+                key.type,
+                key.loc,
+                key
+              )
             this.saveVarInScope(scope, key, k, state)
           }
         }
@@ -2054,7 +2111,12 @@ class PhpAnalyzer extends Analyzer {
           } else if (value.type === 'TupleExpression') {
             for (let i = 0; i < value.elements.length; i++) {
               const eleVal = v?.members?.get(String(i)) ?? v
-              this.saveVarInCurrentScope(scope, value.elements[i].name, eleVal, state)
+              this.saveVarInCurrentScope(
+                scope,
+                value.elements[i].name,
+                eleVal,
+                state
+              )
             }
           } else {
             this.saveVarInScope(scope, value, v, state)
@@ -2066,7 +2128,7 @@ class PhpAnalyzer extends Analyzer {
           this._breakSignal = false
           break
         }
-        if (this._throwSignal) break
+        if (this._throwSignal || this._returnSignal) break
       }
       this.inRange = false
     }
@@ -2077,50 +2139,141 @@ class PhpAnalyzer extends Analyzer {
   override processSequence(scope: any, node: any, state: any) {
     let val
     for (const i in node.expressions) {
-      if (this._breakSignal || this._throwSignal || this._continueSignal) break
+      if (
+        this._breakSignal ||
+        this._returnSignal ||
+        this._throwSignal ||
+        this._continueSignal
+      )
+        break
       const expr = node.expressions[i]
       val = this.processInstruction(scope, expr, state)
     }
     return val
   }
 
-  /** try 语句：消费 throw 信号 */
+  /** Analyze catch handlers as alternatives, then apply finally to their joined bindings. */
   override processTryStatement(scope: any, node: any, state: any): any {
-    state.throwstack = state.throwstack ?? []
-    this.processInstruction(scope, node.body, state)
-    this._throwSignal = false
-    const { handlers } = node
-    if (handlers) {
-      for (const clause of handlers) {
-        if (!clause.parameter) {
-          this.processInstruction(scope, clause.body, state)
-          continue
+    const outerThrowstack = state.throwstack
+    state.throwstack = []
+    const signals = () => [
+      this._breakSignal,
+      this._returnSignal,
+      this._throwSignal,
+      this._continueSignal,
+    ]
+    const setSignals = (values: boolean[]) => {
+      ;[
+        this._breakSignal,
+        this._returnSignal,
+        this._throwSignal,
+        this._continueSignal,
+      ] = values
+    }
+    try {
+      this.processInstruction(scope, node.body, state)
+      const thrown = state.throwstack.slice()
+      const chain: any[] = []
+      for (let current = scope; current; current = current.parent) {
+        chain.push(current)
+        if (
+          current.ast?.fdef ||
+          current.parent === this.topScope ||
+          !current.parent
+        )
+          break
+      }
+      const snapshot = () => chain.map((current) => ({ ...current.value }))
+      const postTry = snapshot()
+      // A definitely thrown try reaches its handlers, not the following statement.
+      const caughtThrow = this._throwSignal && node.handlers?.length > 0
+      const outcomes = caughtThrow ? [] : [postTry]
+      const completions = caughtThrow ? [] : [signals()]
+      for (const clause of node.handlers || []) {
+        // Restore every lexical scope, including bindings owned by the function/file.
+        chain.forEach((current, index) => {
+          for (const key of Object.keys(current.value)) {
+            if (!Object.prototype.hasOwnProperty.call(postTry[index], key))
+              delete current.value[key]
+          }
+          Object.assign(current.value, postTry[index])
+        })
+        setSignals([false, false, false, false])
+        state.throwstack = thrown.slice()
+        let caught = thrown[0]
+        if (thrown.length > 1) {
+          caught = new UnionValue(
+            undefined,
+            undefined,
+            `${scope.qid}.<union@catch:${node.loc?.start?.line}>`,
+            node
+          )
+          for (const value of thrown) caught.appendValue(value)
         }
-        // PHP catch 参数绑定：从 throwstack 取出抛出值赋给 catch 变量
-        for (const param of clause.parameter) {
-          if (param?.type === 'VariableDeclaration' && param._meta?.catchTypes && state.throwstack?.length > 0) {
-            const thrownVal = state.throwstack.shift()
-            const varName = param.id?.name
-            if (varName && thrownVal) {
-              this.saveVarInCurrentScope(scope, param.id, thrownVal, state)
-              continue
-            }
+        for (const param of clause.parameter || []) {
+          if (
+            param?.type === 'VariableDeclaration' &&
+            param._meta?.catchTypes &&
+            param.id?.name &&
+            caught
+          ) {
+            this.saveVarInCurrentScope(scope, param.id, caught, state)
+            continue
           }
           this.processInstruction(scope, param, state)
         }
         this.processInstruction(scope, clause.body, state)
+        outcomes.push(snapshot())
+        completions.push(signals())
       }
-      // catch handler 内的 re-throw 不传播到 try 外部
-      this._throwSignal = false
+      const missing = new UndefinedValue()
+      chain.forEach((current, index) => {
+        const keys = new Set(
+          outcomes.flatMap((outcome) => Object.keys(outcome[index]))
+        )
+        for (const key of keys) {
+          const values = [
+            ...new Set(
+              outcomes.map((outcome) => outcome[index][key] ?? missing)
+            ),
+          ]
+          if (values.length === 1) {
+            current.value[key] = values[0]
+          } else {
+            const joined = new UnionValue(
+              undefined,
+              undefined,
+              `${current.qid}.<union@try:${node.loc?.start?.line}:${key}>`,
+              node
+            )
+            for (const value of values) joined.appendValue(value)
+            current.value[key] = joined
+          }
+        }
+      })
+      setSignals(
+        completions[0].map((_, index) =>
+          completions.every((completion) => completion[index])
+        )
+      )
+    } finally {
+      if (outerThrowstack === undefined) delete state.throwstack
+      else state.throwstack = outerThrowstack
     }
-    if (node.finalizer) this.processInstruction(scope, node.finalizer, state)
+    if (node.finalizer) {
+      const pending = signals()
+      setSignals([false, false, false, false])
+      this.processInstruction(scope, node.finalizer, state)
+      if (!signals().some(Boolean)) setSignals(pending)
+    }
     return new UndefinedValue()
   }
 
-  /** if 语句：信号隔离——break/throw 传播，continue 不传播（单分支） */
+  /** if 语句：隔离分支信号，保留未知条件的继续执行路径 */
   override processIfStatement(scope: any, node: any, state: any): any {
     const test = this.processInstruction(scope, node.test, state)
-    if (!node.consequent || node.consequent.type === 'Noop') return new VoidValue()
+    if (!node.consequent || node.consequent.type === 'Noop')
+      return new VoidValue()
 
     switch (test?.type) {
       case 'Literal': {
@@ -2143,29 +2296,36 @@ class PhpAnalyzer extends Analyzer {
           const savedBreak = this._breakSignal
           const savedThrow = this._throwSignal
           const savedContinue = this._continueSignal
+          const savedReturn = this._returnSignal
           this._breakSignal = false
           this._throwSignal = false
           this._continueSignal = false
+          this._returnSignal = false
           this.processInstruction(scope, node.consequent, lstate)
           const leftBreak = this._breakSignal
           const leftThrow = this._throwSignal
           const leftContinue = this._continueSignal
+          const leftReturn = this._returnSignal
           this._breakSignal = false
           this._throwSignal = false
           this._continueSignal = false
+          this._returnSignal = false
           this.processInstruction(rscope, node.alternative, rstate)
           const rightBreak = this._breakSignal
           const rightThrow = this._throwSignal
           const rightContinue = this._continueSignal
+          const rightReturn = this._returnSignal
           // 两个分支都设置了信号才传播
           this._breakSignal = savedBreak || (leftBreak && rightBreak)
           this._throwSignal = savedThrow || (leftThrow && rightThrow)
-          this._continueSignal = savedContinue || (leftContinue && rightContinue)
+          this._continueSignal =
+            savedContinue || (leftContinue && rightContinue)
+          this._returnSignal = savedReturn || (leftReturn && rightReturn)
 
           MemState.unionValues([scope, rscope], substates, state.brs)
           this.postBranchProcessing(node, test, state, lstate, rstate)
         } else {
-          // 单分支：break/throw 传播，continue 不传播
+          // 单分支：保留条件不成立时的 return/throw/continue 状态
           const substates = MemState.forkStates(state, 1)
           const lstate = substates[0]
           const { pcond } = state
@@ -2177,13 +2337,17 @@ class PhpAnalyzer extends Analyzer {
           const savedBreak = this._breakSignal
           const savedThrow = this._throwSignal
           const savedContinue = this._continueSignal
+          const savedReturn = this._returnSignal
           this._breakSignal = false
           this._throwSignal = false
           this._continueSignal = false
+          this._returnSignal = false
           this.processInstruction(scope, node.consequent, lstate)
           this._breakSignal = savedBreak || this._breakSignal
-          this._throwSignal = savedThrow || this._throwSignal
+          // An unknown condition also has a path that does not throw or return.
+          this._throwSignal = savedThrow
           this._continueSignal = savedContinue
+          this._returnSignal = savedReturn
 
           MemState.unionValues([scope, scope], substates, lstate.brs)
           this.postBranchProcessing(node, test, state, lstate)
@@ -2194,17 +2358,38 @@ class PhpAnalyzer extends Analyzer {
   }
 
   /** 函数调用边界：保存/恢复信号，防止泄漏到调用方 */
-  override executeFdeclOrExecute(fclos: any, state: any, node: any, scope: any, fdecl: any, fname: any, execute_builtin: any, callInfo: any): any {
+  override executeFdeclOrExecute(
+    fclos: any,
+    state: any,
+    node: any,
+    scope: any,
+    fdecl: any,
+    fname: any,
+    execute_builtin: any,
+    callInfo: any
+  ): any {
     const savedThrow = this._throwSignal
     const savedBreak = this._breakSignal
     const savedContinue = this._continueSignal
+    const savedReturn = this._returnSignal
     this._throwSignal = false
     this._breakSignal = false
     this._continueSignal = false
-    const result = super.executeFdeclOrExecute(fclos, state, node, scope, fdecl, fname, execute_builtin, callInfo)
+    this._returnSignal = false
+    const result = super.executeFdeclOrExecute(
+      fclos,
+      state,
+      node,
+      scope,
+      fdecl,
+      fname,
+      execute_builtin,
+      callInfo
+    )
     this._throwSignal = savedThrow
     this._breakSignal = savedBreak
     this._continueSignal = savedContinue
+    this._returnSignal = savedReturn
     return result
   }
 }
