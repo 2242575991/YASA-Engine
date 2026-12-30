@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.GET.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.POST.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.args.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.form.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.values.getlist",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.files.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "os.chdir",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.chroot",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.mkfifo",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.mknod",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.lchmod",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.getsize",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.getmtime",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.getatime",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.getctime",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.isdir",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.isfile",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.islink",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.ismount",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.exists",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.lexists",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.path.samefile",
+          "args": ["0", "1"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.walk",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "handler.finish",
+          "args": ["0"],
+          "attribute": "PythonHTMLNumericText",
+          "sanitizerIds": [
+            "ext25.py.integer-html-text",
+            "ext25.py.float-html-text",
+            "ext25.py.boolean-html-text",
+            "ext25.py.length-html-text",
+            "ext25.py.complex-html-text",
+            "ext25.py.decimal-html-text"
+          ]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext25.py.integer-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "int",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext25.py.float-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "float",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext25.py.boolean-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "bool",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext25.py.length-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "len",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext25.py.complex-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "complex",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext25.py.decimal-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "decimal.Decimal",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "getHeaderNames",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getParameterNames",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getPart",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getParts",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getSubmittedFileName",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.Part"
+        },
+        {
+          "fsig": "queryMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "spark.Request"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "contentEquals",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "contentEqualsIgnoreEOL",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "checksum",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "checksumCRC32",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "copyFile",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "writeLines",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "lineIterator",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "iterateFiles",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "moveToDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "setLastModifiedTime",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "getLastModifiedTime",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isRegularFile",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isReadable",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isWritable",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isExecutable",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isHidden",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "setHTML",
+          "args": ["0"],
+          "attribute": "JavaHTMLNumericText",
+          "calleeType": "com.google.gwt.user.client.ui.HTML",
+          "sanitizerIds": [
+            "ext25.java.int-html-text",
+            "ext25.java.long-html-text",
+            "ext25.java.double-html-text",
+            "ext25.java.float-html-text",
+            "ext25.java.byte-html-text",
+            "ext25.java.short-html-text"
+          ]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext25.java.int-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toInt",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "id": "ext25.java.long-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toLong",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "id": "ext25.java.double-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toDouble",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "id": "ext25.java.float-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toFloat",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "id": "ext25.java.byte-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toByte",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "id": "ext25.java.short-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "toShort",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      }
+    ]
+  }
+]
