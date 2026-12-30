@@ -1,0 +1,223 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "BodyRaw",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "BaseURL",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "IP",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "IPs",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "OriginalURL",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Protocol",
+          "calleeType": "*fiber.Ctx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ExecuteScript",
+          "calleeType": "zombiezen.com/go/sqlite/sqlitex",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "sanitizerIds": [
+            "ext24.go.indexany-number",
+            "ext24.go.lastindexany-number",
+            "ext24.go.indexrune-number",
+            "ext24.go.indexfunc-number",
+            "ext24.go.lastindexfunc-number",
+            "ext24.go.runecountinstring-number"
+          ]
+        },
+        {
+          "fsig": "ExecuteScriptFS",
+          "calleeType": "zombiezen.com/go/sqlite/sqlitex",
+          "args": ["2"],
+          "attribute": "GoSqlFilePath"
+        },
+        {
+          "fsig": "ExecuteTransientFS",
+          "calleeType": "zombiezen.com/go/sqlite/sqlitex",
+          "args": ["2"],
+          "attribute": "GoSqlFilePath"
+        },
+        {
+          "fsig": "PrepareTransientFS",
+          "calleeType": "zombiezen.com/go/sqlite/sqlitex",
+          "args": ["2"],
+          "attribute": "GoSqlFilePath"
+        },
+        {
+          "fsig": "Faccessat2",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemAccess"
+        },
+        {
+          "fsig": "Statfs",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "Llistxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "OpenTree",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemMount"
+        },
+        {
+          "fsig": "PivotRoot",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0", "1"],
+          "attribute": "GoFilesystemRoot"
+        },
+        {
+          "fsig": "InotifyAddWatch",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemWatch"
+        },
+        {
+          "fsig": "FanotifyMark",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["4"],
+          "attribute": "GoFilesystemWatch"
+        },
+        {
+          "fsig": "Lutimes",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemTimestamp"
+        },
+        {
+          "fsig": "UtimesNano",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemTimestamp"
+        },
+        {
+          "fsig": "Utimes",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemTimestamp"
+        },
+        {
+          "fsig": "NameToHandleAt",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "Chflags",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemPermissions"
+        },
+        {
+          "fsig": "Undelete",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemRestore"
+        },
+        {
+          "fsig": "Revoke",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemRevoke"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "IndexAny",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.indexany-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "LastIndexAny",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.lastindexany-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "IndexRune",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.indexrune-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "IndexFunc",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.indexfunc-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "LastIndexFunc",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.lastindexfunc-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "RuneCountInString",
+          "calleeType": "unicode/utf8",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.go.runecountinstring-number",
+          "args": ["0"],
+          "argNum": 1
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getRequestUri",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getScriptName",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getClientIps",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getPreferredLanguage",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getRequestFormat",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getPreferredFormat",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "expect_popen",
+          "args": ["0"],
+          "attribute": "PhpShellCommand",
+          "sanitizerIds": [
+            "ext24.php.strncmp-number",
+            "ext24.php.strncasecmp-number",
+            "ext24.php.str_word_count-number",
+            "ext24.php.mb_strpos-number",
+            "ext24.php.mb_strrpos-number",
+            "ext24.php.mb_substr_count-number"
+          ]
+        },
+        {
+          "fsig": "dir",
+          "args": ["0"],
+          "attribute": "PhpDirectoryPath"
+        },
+        {
+          "fsig": "bzopen",
+          "args": ["0"],
+          "attribute": "PhpCompressedFilePath"
+        },
+        {
+          "fsig": "linkinfo",
+          "args": ["0"],
+          "attribute": "PhpFilesystemMetadata"
+        },
+        {
+          "fsig": "is_executable",
+          "args": ["0"],
+          "attribute": "PhpFilesystemAccess"
+        },
+        {
+          "fsig": "xdiff_file_diff",
+          "args": ["0", "1", "2"],
+          "attribute": "PhpFileTransformPath"
+        },
+        {
+          "fsig": "xdiff_file_patch",
+          "args": ["0", "1", "2"],
+          "attribute": "PhpFileTransformPath"
+        },
+        {
+          "fsig": "xdiff_file_bdiff",
+          "args": ["0", "1", "2"],
+          "attribute": "PhpFileTransformPath"
+        },
+        {
+          "fsig": "xdiff_file_bpatch",
+          "args": ["0", "1", "2"],
+          "attribute": "PhpFileTransformPath"
+        },
+        {
+          "fsig": "xdiff_file_merge3",
+          "args": ["0", "1", "2", "3"],
+          "attribute": "PhpFileTransformPath"
+        },
+        {
+          "fsig": "zip_open",
+          "args": ["0"],
+          "attribute": "PhpArchivePath"
+        },
+        {
+          "fsig": "rar_open",
+          "args": ["0"],
+          "attribute": "PhpArchivePath"
+        },
+        {
+          "fsig": "exif_thumbnail",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "iptcembed",
+          "args": ["1"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromgd",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromgd2",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromxpm",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        },
+        {
+          "fsig": "imagecreatefromgd2part",
+          "args": ["0"],
+          "attribute": "PhpImagePath"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "strncmp",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.strncmp-number",
+          "args": ["0"],
+          "argNum": 3
+        },
+        {
+          "fsig": "strncasecmp",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.strncasecmp-number",
+          "args": ["0"],
+          "argNum": 3
+        },
+        {
+          "fsig": "str_word_count",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.str_word_count-number",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "fsig": "mb_strpos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.mb_strpos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "mb_strrpos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.mb_strrpos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "mb_substr_count",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext24.php.mb_substr_count-number",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]
