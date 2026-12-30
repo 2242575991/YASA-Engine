@@ -1,0 +1,223 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Host",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "String",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Scheme",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Password",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "Hash",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "LastPathSegment",
+          "calleeType": "*fasthttp.URI",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "Queue",
+          "calleeType": "*pgx.Batch",
+          "args": ["0"],
+          "attribute": "GoSqlExpression",
+          "sanitizerIds": [
+            "ext21.go.count-number",
+            "ext21.go.compare-number",
+            "ext21.go.index-number",
+            "ext21.go.lastindex-number",
+            "ext21.go.indexbyte-number",
+            "ext21.go.lastindexbyte-number"
+          ]
+        },
+        {
+          "fsig": "Fstatat",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "UtimesNanoAt",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemTimestamp"
+        },
+        {
+          "fsig": "Futimesat",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemTimestamp"
+        },
+        {
+          "fsig": "Renameat2",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1", "3"],
+          "attribute": "GoFilesystemRename"
+        },
+        {
+          "fsig": "Linkat",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1", "3"],
+          "attribute": "GoFilesystemLink"
+        },
+        {
+          "fsig": "Openat2",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoPathTraversal"
+        },
+        {
+          "fsig": "Statx",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "Mkfifoat",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["1"],
+          "attribute": "GoFilesystemDestination"
+        },
+        {
+          "fsig": "Mount",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0", "1"],
+          "attribute": "GoFilesystemMount"
+        },
+        {
+          "fsig": "Unmount",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMount"
+        },
+        {
+          "fsig": "Setxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadataWrite"
+        },
+        {
+          "fsig": "Removexattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadataWrite"
+        },
+        {
+          "fsig": "Getxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "Listxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadata"
+        },
+        {
+          "fsig": "Lsetxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadataWrite"
+        },
+        {
+          "fsig": "Lremovexattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadataWrite"
+        },
+        {
+          "fsig": "Lgetxattr",
+          "calleeType": "golang.org/x/sys/unix",
+          "args": ["0"],
+          "attribute": "GoFilesystemMetadata"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "Count",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.count-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "Compare",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.compare-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "Index",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.index-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "LastIndex",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.lastindex-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "IndexByte",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.indexbyte-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "LastIndexByte",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext21.go.lastindexbyte-number",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]
