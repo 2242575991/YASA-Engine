@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "transcodeJobRequest.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "rtcNegotiationRequest.description",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "pdfRenderJobRequest.document",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "officeConversionRequest.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "outboundMailRequest.message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "archiveExtractionRequest.entry",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "mediaTranscoder.transcode",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaTranscode",
+          "sanitizerIds": ["ext26b.js.transcode"]
+        },
+        {
+          "fsig": "ffmpegJobQueue.enqueue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaTranscode",
+          "sanitizerIds": ["ext26b.js.transcode"]
+        },
+        {
+          "fsig": "gstreamerPipelineRunner.run",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaTranscode",
+          "sanitizerIds": ["ext26b.js.transcode"]
+        },
+        {
+          "fsig": "rtcPeerConnection.setRemoteDescription",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaWebrtc",
+          "sanitizerIds": ["ext26b.js.webrtc"]
+        },
+        {
+          "fsig": "mediasoupTransport.connect",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaWebrtc",
+          "sanitizerIds": ["ext26b.js.webrtc"]
+        },
+        {
+          "fsig": "janusSession.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMediaWebrtc",
+          "sanitizerIds": ["ext26b.js.webrtc"]
+        },
+        {
+          "fsig": "pdfRenderer.renderDocument",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentPdf",
+          "sanitizerIds": ["ext26b.js.pdf"]
+        },
+        {
+          "fsig": "gotenbergPdfClient.convertHtml",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentPdf",
+          "sanitizerIds": ["ext26b.js.pdf"]
+        },
+        {
+          "fsig": "pdfiumRenderWorker.render",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentPdf",
+          "sanitizerIds": ["ext26b.js.pdf"]
+        },
+        {
+          "fsig": "libreOfficeConverter.convert",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentOffice",
+          "sanitizerIds": ["ext26b.js.office"]
+        },
+        {
+          "fsig": "onlyOfficeConversionClient.convert",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentOffice",
+          "sanitizerIds": ["ext26b.js.office"]
+        },
+        {
+          "fsig": "unoconvWorker.convertDocument",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentOffice",
+          "sanitizerIds": ["ext26b.js.office"]
+        },
+        {
+          "fsig": "smtpTransport.sendMail",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentMail",
+          "sanitizerIds": ["ext26b.js.smtp"]
+        },
+        {
+          "fsig": "sesMailClient.sendEmail",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentMail",
+          "sanitizerIds": ["ext26b.js.smtp"]
+        },
+        {
+          "fsig": "mailgunMessagesClient.create",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsDocumentMail",
+          "sanitizerIds": ["ext26b.js.smtp"]
+        },
+        {
+          "fsig": "archiveExtractionWorker.extractEntry",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentArchive",
+          "sanitizerIds": ["ext26b.js.archive"]
+        },
+        {
+          "fsig": "zipEntryWriter.writeEntry",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentArchive",
+          "sanitizerIds": ["ext26b.js.archive"]
+        },
+        {
+          "fsig": "tarEntryExtractor.extract",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDocumentArchive",
+          "sanitizerIds": ["ext26b.js.archive"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext26b.js.transcode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedTranscodeInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26b.js.webrtc",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedRtcDescription",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26b.js.pdf",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedPdfDocument",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26b.js.office",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedOfficeInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26b.js.smtp",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedMailEnvelope",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26b.js.archive",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mediaDocumentPolicy.approvedArchiveEntry",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "paymentGatewayRequest.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "billingWebhookEnvelope.payload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "subscriptionChangeRequest.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ledgerPostingRequest.entries",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "transactionSigningRequest.message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "hsmOperationRequest.parameters",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "adyenCheckout.payments",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechPayment",
+          "sanitizerIds": ["ext26a.js.payment"]
+        },
+        {
+          "fsig": "braintreeGateway.transaction.sale",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechPayment",
+          "sanitizerIds": ["ext26a.js.payment"]
+        },
+        {
+          "fsig": "squarePaymentsApi.createPayment",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechPayment",
+          "sanitizerIds": ["ext26a.js.payment"]
+        },
+        {
+          "fsig": "stripeWebhookRelay.forwardEvent",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhook",
+          "sanitizerIds": ["ext26a.js.webhook"]
+        },
+        {
+          "fsig": "adyenNotificationRouter.dispatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhook",
+          "sanitizerIds": ["ext26a.js.webhook"]
+        },
+        {
+          "fsig": "paddleWebhookProcessor.processEvent",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhook",
+          "sanitizerIds": ["ext26a.js.webhook"]
+        },
+        {
+          "fsig": "stripeSubscriptionSchedules.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechBilling",
+          "sanitizerIds": ["ext26a.js.billing"]
+        },
+        {
+          "fsig": "chargebeeSubscription.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechBilling",
+          "sanitizerIds": ["ext26a.js.billing"]
+        },
+        {
+          "fsig": "recurlyClient.createSubscription",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechBilling",
+          "sanitizerIds": ["ext26a.js.billing"]
+        },
+        {
+          "fsig": "ledgerTransactionClient.postEntries",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechLedger",
+          "sanitizerIds": ["ext26a.js.ledger"]
+        },
+        {
+          "fsig": "tigerBeetleClient.createTransfers",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechLedger",
+          "sanitizerIds": ["ext26a.js.ledger"]
+        },
+        {
+          "fsig": "formanceLedgerClient.createTransaction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechLedger",
+          "sanitizerIds": ["ext26a.js.ledger"]
+        },
+        {
+          "fsig": "ethersTransactionSigner.signTransaction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechSigning",
+          "sanitizerIds": ["ext26a.js.signing"]
+        },
+        {
+          "fsig": "viemWalletClient.signTypedData",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechSigning",
+          "sanitizerIds": ["ext26a.js.signing"]
+        },
+        {
+          "fsig": "solanaTransactionSigner.signMessage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechSigning",
+          "sanitizerIds": ["ext26a.js.signing"]
+        },
+        {
+          "fsig": "pkcs11Session.sign",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechHsm",
+          "sanitizerIds": ["ext26a.js.hsm"]
+        },
+        {
+          "fsig": "cloudHsmSigningClient.sign",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechHsm",
+          "sanitizerIds": ["ext26a.js.hsm"]
+        },
+        {
+          "fsig": "vaultTransitClient.sign",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsFintechHsm",
+          "sanitizerIds": ["ext26a.js.hsm"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext26a.js.payment",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.approvedPayment",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26a.js.webhook",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.verifiedWebhookEvent",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26a.js.billing",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.approvedSubscription",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26a.js.ledger",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.balancedLedgerPosting",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26a.js.signing",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.authorizedSigningPayload",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext26a.js.hsm",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechPolicy.authorizedHsmOperation",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
