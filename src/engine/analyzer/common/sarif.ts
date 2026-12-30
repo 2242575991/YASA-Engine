@@ -51,7 +51,7 @@ function prepareResult(
   trace: any,
   location: SarifLocation,
   matchedSanitizerTags: any,
-  callstackElments: CallstackElement[],
+  callstackElments: CallstackElement[] | null | undefined,
   properties?: SarifProperties
 ): SarifResult {
   const result: SarifResult = {
@@ -64,8 +64,12 @@ function prepareResult(
     sinkInfo,
     codeFlows: trace,
     locations: [location],
-    matchedSanitizerTags: formatSanitizerTags(matchedSanitizerTags),
-    callstack: callstackElments,
+    matchedSanitizerTags: formatSanitizerTags(
+      Array.isArray(matchedSanitizerTags)
+        ? matchedSanitizerTags.filter((tag) => tag != null && typeof tag === 'object')
+        : []
+    ),
+    callstack: callstackElments ?? [],
   }
   if (properties && Object.keys(properties).length > 0) {
     result.properties = properties
@@ -104,7 +108,7 @@ function prepareLocation(
         endLine,
         endColumn,
         snippet: {
-          text: snippetText,
+          text: typeof snippetText === 'string' ? snippetText : String(snippetText ?? ''),
         },
       },
       nodeHash,
@@ -124,15 +128,17 @@ function prepareLocation(
  *
  * @param locations
  */
-function prepareTrace(locations: SarifLocation[]): any[] {
+function prepareTrace(locations: SarifLocation[] | null | undefined): any[] {
   const newLocations: any[] = []
-  for (let i = 0; i < locations.length; i++) {
+  const traceLocations = Array.isArray(locations) ? locations : []
+  for (const traceLocation of traceLocations) {
+    if (traceLocation == null || typeof traceLocation !== 'object') continue
     const location = {
       message: {
-        text: `Step ${i.toString()}`,
+        text: `Step ${newLocations.length.toString()}`,
       },
-      physicalLocation: locations[i].physicalLocation,
-      ...(locations[i].properties ? { properties: locations[i].properties } : {}),
+      physicalLocation: traceLocation.physicalLocation,
+      ...(traceLocation.properties ? { properties: traceLocation.properties } : {}),
     }
     newLocations.push({ location })
   }
@@ -146,7 +152,6 @@ function prepareTrace(locations: SarifLocation[]): any[] {
     },
   ]
 }
-
 
 /**
  *
@@ -177,17 +182,14 @@ function prepareSarifFormat(results: SarifResult[], graphs: any): Record<string,
  * @param callstack
  * @param sinkNode
  */
-function prepareCallstackElements(callstack: any[], sinkNode?: any): CallstackElement[] {
+function prepareCallstackElements(callstack: unknown, sinkNode?: any): CallstackElement[] {
   const resultArray: CallstackElement[] = []
-  if (!callstack && !sinkNode) {
-    return resultArray
-  }
-
-  if (callstack) {
+  if (Array.isArray(callstack)) {
     for (const element of callstack) {
+      if (element == null) continue
       if (element.vtype === 'fclos' || element.vtype === 'scope') {
         const nodeHash = element.ast?.node?._meta?.nodehash
-        if (typeof nodeHash !== 'string') continue
+        if (typeof nodeHash !== 'string' || nodeHash.length === 0) continue
         const callstackElement: CallstackElement = {
           type: 0,
           nodeHash,
@@ -197,10 +199,11 @@ function prepareCallstackElements(callstack: any[], sinkNode?: any): CallstackEl
     }
   }
 
-  if (sinkNode) {
+  const sinkHash = sinkNode?._meta?.nodehash
+  if (typeof sinkHash === 'string' && sinkHash.length > 0) {
     resultArray.push({
       type: 1,
-      nodeHash: sinkNode._meta?.nodehash,
+      nodeHash: sinkHash,
     })
   }
 
