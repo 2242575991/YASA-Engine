@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "pathVariable",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        },
+        {
+          "fsig": "pathVariables",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        },
+        {
+          "fsig": "queryParams",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        },
+        {
+          "fsig": "formData",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        },
+        {
+          "fsig": "multipartData",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        },
+        {
+          "fsig": "bodyToMono",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.springframework.web.reactive.function.server.ServerRequest"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "copyDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "createParentDirectories",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "deleteFile",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "deleteOnExit",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "directoryAndFileContentEquals",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "directoryContentEquals",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "fileContentEquals",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "countDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "countDirectoryAsBigInteger",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "isEmpty",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "isEmptyDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "isEmptyFile",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "readBasicFileAttributes",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "readDosFileAttributes",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "readOsFileAttributes",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "readPosixFileAttributes",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "setReadOnly",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.file.PathUtils"
+        },
+        {
+          "fsig": "setInnerHTML",
+          "args": ["0"],
+          "attribute": "JavaHTMLNumericText",
+          "sanitizerIds": [
+            "ext28.java.createInteger-html-text",
+            "ext28.java.createLong-html-text",
+            "ext28.java.createFloat-html-text",
+            "ext28.java.createDouble-html-text",
+            "ext28.java.createBigInteger-html-text",
+            "ext28.java.createBigDecimal-html-text"
+          ],
+          "calleeType": "com.google.gwt.dom.client.Element"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "createInteger",
+        "id": "ext28.java.createInteger-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "fsig": "createLong",
+        "id": "ext28.java.createLong-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "fsig": "createFloat",
+        "id": "ext28.java.createFloat-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "fsig": "createDouble",
+        "id": "ext28.java.createDouble-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "fsig": "createBigInteger",
+        "id": "ext28.java.createBigInteger-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      },
+      {
+        "fsig": "createBigDecimal",
+        "id": "ext28.java.createBigDecimal-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.lang3.math.NumberUtils"
+      }
+    ]
+  }
+]
