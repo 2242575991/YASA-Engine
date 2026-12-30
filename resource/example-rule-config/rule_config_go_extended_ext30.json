@@ -1,0 +1,223 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "Hostname",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        },
+        {
+          "fsig": "Subdomains",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        },
+        {
+          "fsig": "Accepts",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        },
+        {
+          "fsig": "AcceptsCharsets",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        },
+        {
+          "fsig": "AcceptsEncodings",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        },
+        {
+          "fsig": "AcceptsLanguages",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*fiber.Ctx"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "PreparexContext",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*sqlx.DB",
+          "sanitizerIds": [
+            "ext30.go.isdigit-boolean",
+            "ext30.go.isletter-boolean",
+            "ext30.go.isnumber-boolean",
+            "ext30.go.isspace-boolean",
+            "ext30.go.ispunct-boolean",
+            "ext30.go.issymbol-boolean"
+          ]
+        },
+        {
+          "fsig": "GetContents",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "GetBytes",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "GetContentsWithCache",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "GetBytesWithCache",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "PutContents",
+          "args": ["0"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "PutContentsAppend",
+          "args": ["0"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "PutBytes",
+          "args": ["0"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "PutBytesAppend",
+          "args": ["0"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "CopyFile",
+          "args": ["0", "1"],
+          "attribute": "GoFilesystemCopy",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "CopyDir",
+          "args": ["0", "1"],
+          "attribute": "GoFilesystemCopy",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "IsFile",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "IsReadable",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "IsWritable",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "Exists",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "Size",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "RealPath",
+          "args": ["0"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        },
+        {
+          "fsig": "GetNextCharOffsetByPath",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/gogf/gf/v2/os/gfile"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "IsDigit",
+          "id": "ext30.go.isdigit-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "IsLetter",
+          "id": "ext30.go.isletter-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "IsNumber",
+          "id": "ext30.go.isnumber-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "IsSpace",
+          "id": "ext30.go.isspace-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "IsPunct",
+          "id": "ext30.go.ispunct-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "IsSymbol",
+          "id": "ext30.go.issymbol-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]

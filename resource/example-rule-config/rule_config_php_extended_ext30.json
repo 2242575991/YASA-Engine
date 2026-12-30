@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getMediaType",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getContentCharset",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getContentLength",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getMediaTypeParams",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getParsedBodyParam",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getCookieParam",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "cubrid_execute",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext30.php.md5-scalar",
+            "ext30.php.sha1-scalar",
+            "ext30.php.crc32-scalar",
+            "ext30.php.soundex-scalar",
+            "ext30.php.metaphone-scalar",
+            "ext30.php.mb_ord-scalar"
+          ]
+        },
+        {
+          "fsig": "cubrid_prepare",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "cubrid_unbuffered_query",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "dio_open",
+          "args": ["0"],
+          "attribute": "PhpFilesystemOpen"
+        },
+        {
+          "fsig": "mailparse_msg_parse_file",
+          "args": ["0"],
+          "attribute": "PhpMailReadPath"
+        },
+        {
+          "fsig": "ldap_rename",
+          "args": ["1", "2", "3"],
+          "attribute": "PhpLdapDistinguishedName"
+        },
+        {
+          "fsig": "ldap_delete",
+          "args": ["1"],
+          "attribute": "PhpLdapDistinguishedName"
+        },
+        {
+          "fsig": "snmpget",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmpwalk",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmpset",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp2_get",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp2_walk",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp2_set",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp3_get",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp3_walk",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "snmp3_set",
+          "args": ["0"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "yaml_emit_file",
+          "args": ["0"],
+          "attribute": "PhpFilesystemWrite"
+        },
+        {
+          "fsig": "stream_socket_sendto",
+          "args": ["3"],
+          "attribute": "PhpNetworkEndpoint"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "md5",
+          "id": "ext30.php.md5-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "sha1",
+          "id": "ext30.php.sha1-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "crc32",
+          "id": "ext30.php.crc32-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "soundex",
+          "id": "ext30.php.soundex-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "metaphone",
+          "id": "ext30.php.metaphone-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "mb_ord",
+          "id": "ext30.php.mb_ord-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]
