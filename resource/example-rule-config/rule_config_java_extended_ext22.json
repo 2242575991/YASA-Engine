@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "params",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "spark.Request"
+        },
+        {
+          "fsig": "queryParamsValues",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "spark.Request"
+        },
+        {
+          "fsig": "getParameterMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getRemoteAddr",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getRemoteHost",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "jakarta.servlet.http.HttpServletRequest"
+        },
+        {
+          "fsig": "getRequestURL",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.undertow.server.HttpServerExchange"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "sizeOf",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "sizeOfDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "forceDeleteOnExit",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "listFiles",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "listFilesAndDirs",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "directoryContains",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "walkFileTree",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "find",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "lines",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "probeContentType",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "getOwner",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "setOwner",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "getPosixFilePermissions",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "isSameFile",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "mismatch",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "java.nio.file.Files"
+        },
+        {
+          "fsig": "executeDoubleScript",
+          "args": ["0"],
+          "attribute": "JavaJavaScriptNumericLiteral",
+          "calleeType": "com.eclipsesource.v8.V8",
+          "sanitizerIds": [
+            "ext22.java.byte-number",
+            "ext22.java.short-number",
+            "ext22.java.unsigned-int-number",
+            "ext22.java.unsigned-long-number",
+            "ext22.java.double-number",
+            "ext22.java.float-number"
+          ]
+        },
+        {
+          "fsig": "executeBooleanScript",
+          "args": ["0"],
+          "attribute": "JavaJavaScriptSource",
+          "calleeType": "com.eclipsesource.v8.V8"
+        },
+        {
+          "fsig": "executeIntegerScript",
+          "args": ["0"],
+          "attribute": "JavaJavaScriptSource",
+          "calleeType": "com.eclipsesource.v8.V8"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext22.java.byte-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseByte",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Byte"
+      },
+      {
+        "id": "ext22.java.short-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseShort",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Short"
+      },
+      {
+        "id": "ext22.java.unsigned-int-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseUnsignedInt",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Integer"
+      },
+      {
+        "id": "ext22.java.unsigned-long-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseUnsignedLong",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Long"
+      },
+      {
+        "id": "ext22.java.double-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseDouble",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Double"
+      },
+      {
+        "id": "ext22.java.float-number",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "parseFloat",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "java.lang.Float"
+      }
+    ]
+  }
+]

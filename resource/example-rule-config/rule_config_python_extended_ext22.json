@@ -1,0 +1,188 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.GET.getone",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.POST.getone",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.params.getone",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.GET.getall",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.POST.getall",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.params.getall",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "os.utime",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.lchown",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.removedirs",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.stat",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.statvfs",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.access",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.setxattr",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.getxattr",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.listxattr",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.removexattr",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "shutil.copystat",
+          "args": ["0", "1"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "tempfile.mkdtemp",
+          "args": ["2"],
+          "attribute": "PythonTemporaryDirectory"
+        },
+        {
+          "fsig": "tempfile.mkstemp",
+          "args": ["2"],
+          "attribute": "PythonTemporaryDirectory"
+        },
+        {
+          "fsig": "requests.delete",
+          "args": ["0"],
+          "attribute": "PythonHTTPURL"
+        },
+        {
+          "fsig": "requests.patch",
+          "args": ["0"],
+          "attribute": "PythonHTTPURL"
+        },
+        {
+          "fsig": "interpreter.runsource",
+          "args": ["0"],
+          "attribute": "PythonSourceText",
+          "sanitizerIds": ["ext22.py.python-repr", "ext22.py.python-ascii"]
+        },
+        {
+          "fsig": "pythonmonkey.eval",
+          "args": ["0"],
+          "attribute": "PythonJavaScriptLiteral",
+          "sanitizerIds": ["ext22.py.ujson-literal", "ext22.py.rapidjson-literal", "ext22.py.flask-json-literal"]
+        },
+        {
+          "fsig": "handler.write",
+          "args": ["0"],
+          "attribute": "PythonHTMLText",
+          "sanitizerIds": ["ext22.py.webob-html-text"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext22.py.python-repr",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "repr",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext22.py.python-ascii",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ascii",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext22.py.ujson-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ujson.dumps",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext22.py.rapidjson-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "rapidjson.dumps",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext22.py.flask-json-literal",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "flask.json.dumps",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext22.py.webob-html-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webob.html_escape",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
