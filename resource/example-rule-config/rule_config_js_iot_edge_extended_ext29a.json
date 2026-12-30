@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "edgeTwinUpdateRequest.patch",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "mqttIngressEnvelope.payload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "opcUaWriteRequest.value",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "modbusWriteRequest.values",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "firmwareOtaRequest.manifest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "serialGatewayRequest.frame",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "edgeDeviceTwin.patchReported",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeControl",
+          "sanitizerIds": ["ext29a.js.edge"]
+        },
+        {
+          "fsig": "edgeCommandDispatcher.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeControl",
+          "sanitizerIds": ["ext29a.js.edge"]
+        },
+        {
+          "fsig": "edgeGatewayConfig.apply",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeControl",
+          "sanitizerIds": ["ext29a.js.edge"]
+        },
+        {
+          "fsig": "mqttEdgePublisher.publishPayload",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMqttPublish",
+          "sanitizerIds": ["ext29a.js.mqtt"]
+        },
+        {
+          "fsig": "mqttCommandBridge.enqueue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMqttPublish",
+          "sanitizerIds": ["ext29a.js.mqtt"]
+        },
+        {
+          "fsig": "mqttRetainedStore.replace",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMqttPublish",
+          "sanitizerIds": ["ext29a.js.mqtt"]
+        },
+        {
+          "fsig": "opcUaWriteAdapter.writeValue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOpcUaWrite",
+          "sanitizerIds": ["ext29a.js.opcua"]
+        },
+        {
+          "fsig": "opcUaMethodGateway.call",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOpcUaWrite",
+          "sanitizerIds": ["ext29a.js.opcua"]
+        },
+        {
+          "fsig": "opcUaAddressSpace.applyPatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOpcUaWrite",
+          "sanitizerIds": ["ext29a.js.opcua"]
+        },
+        {
+          "fsig": "modbusWriteAdapter.writeRegisters",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsModbusWrite",
+          "sanitizerIds": ["ext29a.js.modbus"]
+        },
+        {
+          "fsig": "modbusCoilGateway.write",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsModbusWrite",
+          "sanitizerIds": ["ext29a.js.modbus"]
+        },
+        {
+          "fsig": "modbusTransactionQueue.enqueue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsModbusWrite",
+          "sanitizerIds": ["ext29a.js.modbus"]
+        },
+        {
+          "fsig": "firmwareOtaManager.schedule",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFirmwareOta",
+          "sanitizerIds": ["ext29a.js.ota"]
+        },
+        {
+          "fsig": "firmwareManifestStore.activate",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFirmwareOta",
+          "sanitizerIds": ["ext29a.js.ota"]
+        },
+        {
+          "fsig": "edgeBootSlotController.stage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFirmwareOta",
+          "sanitizerIds": ["ext29a.js.ota"]
+        },
+        {
+          "fsig": "serialFrameDispatcher.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsSerialGateway",
+          "sanitizerIds": ["ext29a.js.serial"]
+        },
+        {
+          "fsig": "serialProtocolBridge.forward",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsSerialGateway",
+          "sanitizerIds": ["ext29a.js.serial"]
+        },
+        {
+          "fsig": "serialPortGateway.writeFrame",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsSerialGateway",
+          "sanitizerIds": ["ext29a.js.serial"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext29a.js.edge",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.authorizedTwinUpdate",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29a.js.mqtt",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.approvedMqttPayload",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29a.js.opcua",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.authorizedOpcUaWrite",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29a.js.modbus",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.approvedModbusWrite",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29a.js.ota",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.verifiedOtaManifest",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29a.js.serial",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "iotEdgePolicy.approvedSerialFrame",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

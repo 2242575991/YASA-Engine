@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "telemetryExportRequest.batch",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "otelExporterRequest.options",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "profilingControlRequest.settings",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "featureFlagAdminRequest.patch",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "iamBackplaneRequest.change",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "auditSinkRequest.record",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "telemetryBatchRouter.exportBatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsTelemetryExport",
+          "sanitizerIds": ["ext29b.js.telemetry"]
+        },
+        {
+          "fsig": "traceExportGateway.send",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsTelemetryExport",
+          "sanitizerIds": ["ext29b.js.telemetry"]
+        },
+        {
+          "fsig": "metricExportRelay.flush",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsTelemetryExport",
+          "sanitizerIds": ["ext29b.js.telemetry"]
+        },
+        {
+          "fsig": "otelExporterRegistry.configure",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOtelExporter",
+          "sanitizerIds": ["ext29b.js.exporter"]
+        },
+        {
+          "fsig": "otelCollectorGateway.setEndpoint",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOtelExporter",
+          "sanitizerIds": ["ext29b.js.exporter"]
+        },
+        {
+          "fsig": "otelExportPipeline.replaceOptions",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsOtelExporter",
+          "sanitizerIds": ["ext29b.js.exporter"]
+        },
+        {
+          "fsig": "continuousProfilerController.startSession",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProfilerControl",
+          "sanitizerIds": ["ext29b.js.profiler"]
+        },
+        {
+          "fsig": "profilingAgentGateway.configure",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProfilerControl",
+          "sanitizerIds": ["ext29b.js.profiler"]
+        },
+        {
+          "fsig": "heapSnapshotExportQueue.enqueue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProfilerControl",
+          "sanitizerIds": ["ext29b.js.profiler"]
+        },
+        {
+          "fsig": "featureFlagAdminClient.upsertFlag",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFeatureFlagAdmin",
+          "sanitizerIds": ["ext29b.js.flags"]
+        },
+        {
+          "fsig": "flagTargetingGateway.replaceRules",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFeatureFlagAdmin",
+          "sanitizerIds": ["ext29b.js.flags"]
+        },
+        {
+          "fsig": "flagEnvironmentController.publish",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFeatureFlagAdmin",
+          "sanitizerIds": ["ext29b.js.flags"]
+        },
+        {
+          "fsig": "iamRoleBackplane.updateBinding",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsIamBackplane",
+          "sanitizerIds": ["ext29b.js.iam"]
+        },
+        {
+          "fsig": "serviceAccountAdminGateway.patch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsIamBackplane",
+          "sanitizerIds": ["ext29b.js.iam"]
+        },
+        {
+          "fsig": "tenantPermissionController.replacePolicy",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsIamBackplane",
+          "sanitizerIds": ["ext29b.js.iam"]
+        },
+        {
+          "fsig": "auditTrailWriter.appendRecord",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAuditSink",
+          "sanitizerIds": ["ext29b.js.audit"]
+        },
+        {
+          "fsig": "securityAuditRouter.forward",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAuditSink",
+          "sanitizerIds": ["ext29b.js.audit"]
+        },
+        {
+          "fsig": "auditArchiveGateway.persist",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsAuditSink",
+          "sanitizerIds": ["ext29b.js.audit"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext29b.js.telemetry",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.redactedTelemetryBatch",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29b.js.exporter",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.approvedExporterOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29b.js.profiler",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.authorizedProfilerSettings",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29b.js.flags",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.approvedFlagChange",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29b.js.iam",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.authorizedIamChange",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext29b.js.audit",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityAdminPolicy.validatedAuditRecord",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
