@@ -1,0 +1,217 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "queryString",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "bodyAsClass",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "formParamMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "queryParamMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "pathParamMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        },
+        {
+          "fsig": "headerMap",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "io.javalin.http.Context"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "readFileToString",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "readFileToByteArray",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "readLines",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "openInputStream",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "openOutputStream",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "deleteDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "cleanDirectory",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "deleteQuietly",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "forceMkdirParent",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "moveDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "copyFileToDirectory",
+          "args": ["0", "1"],
+          "attribute": "JavaFilesystemPath",
+          "calleeType": "org.apache.commons.io.FileUtils"
+        },
+        {
+          "fsig": "fetchSingle",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.jooq.DSLContext"
+        },
+        {
+          "fsig": "fetchOptional",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.jooq.DSLContext"
+        },
+        {
+          "fsig": "queryForMap",
+          "args": ["0"],
+          "attribute": "JavaSQLText",
+          "calleeType": "org.springframework.jdbc.core.JdbcTemplate"
+        },
+        {
+          "fsig": "executeObjectScript",
+          "args": ["0"],
+          "attribute": "JavaJSONString",
+          "calleeType": "com.eclipsesource.v8.V8",
+          "sanitizerIds": ["ext19.java.commons-json-content", "ext19.java.unbescape-json-content"]
+        },
+        {
+          "fsig": "executeStringScript",
+          "args": ["0"],
+          "attribute": "JavaJavaScriptString",
+          "calleeType": "com.eclipsesource.v8.V8",
+          "sanitizerIds": ["ext19.java.js-source-content"]
+        },
+        {
+          "fsig": "patchForObject",
+          "args": ["0"],
+          "attribute": "JavaHTTPURL",
+          "calleeType": "org.springframework.web.client.RestTemplate",
+          "sanitizerIds": ["ext19.java.uri-query-value", "ext19.java.esapi-query-value"]
+        },
+        {
+          "fsig": "setProperty",
+          "args": ["1"],
+          "attribute": "JavaCSSString",
+          "calleeType": "org.w3c.dom.css.CSSStyleDeclaration",
+          "sanitizerIds": ["ext19.java.css-string-content"]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "id": "ext19.java.commons-json-content",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeJson",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.apache.commons.text.StringEscapeUtils"
+      },
+      {
+        "id": "ext19.java.unbescape-json-content",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "escapeJsonMinimal",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.unbescape.json.JsonEscape"
+      },
+      {
+        "id": "ext19.java.js-source-content",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forJavaScriptSource",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.owasp.encoder.Encode"
+      },
+      {
+        "id": "ext19.java.css-string-content",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forCssString",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.owasp.encoder.Encode"
+      },
+      {
+        "id": "ext19.java.uri-query-value",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "forUriComponent",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.owasp.encoder.Encode"
+      },
+      {
+        "id": "ext19.java.esapi-query-value",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "fsig": "encodeForURL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.owasp.esapi.Encoder"
+      }
+    ]
+  }
+]

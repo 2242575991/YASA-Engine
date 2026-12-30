@@ -1,0 +1,189 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.values.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.environ.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.view_args.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.get_json",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "os.environ.get",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "sys.stdin.readlines",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "pg.fetchval",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "pandas.read_sql_table",
+          "args": ["0"],
+          "attribute": "PythonSQLIdentifier"
+        },
+        {
+          "fsig": "sa_connection.exec_driver_sql",
+          "args": ["0"],
+          "attribute": "PythonSQLText"
+        },
+        {
+          "fsig": "os.scandir",
+          "args": ["0"],
+          "attribute": "PythonDirectoryPath"
+        },
+        {
+          "fsig": "os.listdir",
+          "args": ["0"],
+          "attribute": "PythonDirectoryPath"
+        },
+        {
+          "fsig": "os.chown",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.lstat",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.readlink",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.replace",
+          "args": ["0", "1"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "os.renames",
+          "args": ["0", "1"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "shutil.disk_usage",
+          "args": ["0"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "shutil.copymode",
+          "args": ["0", "1"],
+          "attribute": "PythonFilesystemPath"
+        },
+        {
+          "fsig": "requests.options",
+          "args": ["0"],
+          "attribute": "PythonHTTPURL",
+          "sanitizerIds": ["ext19.py.query-bytes", "ext19.py.query-value"]
+        },
+        {
+          "fsig": "httpx.head",
+          "args": ["0"],
+          "attribute": "PythonHTTPURL"
+        },
+        {
+          "fsig": "js_context.eval",
+          "args": ["0"],
+          "attribute": "PythonJavaScriptLiteral",
+          "sanitizerIds": ["ext19.py.tornado-json", "ext19.py.jinja-json"]
+        },
+        {
+          "fsig": "directory.search_ext",
+          "args": ["2"],
+          "attribute": "PythonLDAPFilter",
+          "sanitizerIds": ["ext19.py.ldap-filter-value"]
+        },
+        {
+          "fsig": "directory.add_s",
+          "args": ["0"],
+          "attribute": "PythonLDAPDN",
+          "sanitizerIds": ["ext19.py.ldap-rdn-value"]
+        },
+        {
+          "fsig": "os.startfile",
+          "args": ["0"],
+          "attribute": "PythonExecutableSelection"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext19.py.query-bytes",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "urllib.parse.quote_from_bytes",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext19.py.query-value",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "tornado.escape.url_escape",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext19.py.tornado-json",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "tornado.escape.json_encode",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext19.py.jinja-json",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "jinja2.utils.htmlsafe_json_dumps",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext19.py.ldap-filter-value",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ldap.filter.escape_filter_chars",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext19.py.ldap-rdn-value",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "ldap.dn.escape_dn_chars",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
