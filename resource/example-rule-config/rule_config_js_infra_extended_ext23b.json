@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "dockerWebhookEvent.payload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "kubernetesAdmissionRequest.object",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "sshGatewayRequest.command",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "dnsUpdateRequest.records",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "proxyRouteRequest.target",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ciRunnerJob.variables",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "dockerClient.createContainer",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraContainerInput",
+          "sanitizerIds": ["ext23b.js.container-input"]
+        },
+        {
+          "fsig": "dockerContainer.exec",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraContainerInput",
+          "sanitizerIds": ["ext23b.js.container-input"]
+        },
+        {
+          "fsig": "dockerClient.buildImage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraContainerInput",
+          "sanitizerIds": ["ext23b.js.container-input"]
+        },
+        {
+          "fsig": "kubeCoreApi.createNamespacedPod",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraWorkloadOptions",
+          "sanitizerIds": ["ext23b.js.workload-options"]
+        },
+        {
+          "fsig": "kubeBatchApi.createNamespacedJob",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraWorkloadOptions",
+          "sanitizerIds": ["ext23b.js.workload-options"]
+        },
+        {
+          "fsig": "kubeAppsApi.patchNamespacedDeployment",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraWorkloadOptions",
+          "sanitizerIds": ["ext23b.js.workload-options"]
+        },
+        {
+          "fsig": "sshClient.exec",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraSshOperation",
+          "sanitizerIds": ["ext23b.js.ssh-operation"]
+        },
+        {
+          "fsig": "sshClient.connect",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraSshOperation",
+          "sanitizerIds": ["ext23b.js.ssh-operation"]
+        },
+        {
+          "fsig": "sshSftp.fastPut",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsInfraSshOperation",
+          "sanitizerIds": ["ext23b.js.ssh-operation"]
+        },
+        {
+          "fsig": "dnsResolver.resolveTxt",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraDnsTarget",
+          "sanitizerIds": ["ext23b.js.dns-target"]
+        },
+        {
+          "fsig": "dnsResolver.resolveSrv",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraDnsTarget",
+          "sanitizerIds": ["ext23b.js.dns-target"]
+        },
+        {
+          "fsig": "dnsResolver.setServers",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraDnsTarget",
+          "sanitizerIds": ["ext23b.js.dns-target"]
+        },
+        {
+          "fsig": "reverseProxy.web",
+          "argNum": -1,
+          "args": ["2"],
+          "attribute": "NodejsInfraProxyOptions",
+          "sanitizerIds": ["ext23b.js.proxy-options"]
+        },
+        {
+          "fsig": "reverseProxy.ws",
+          "argNum": -1,
+          "args": ["3"],
+          "attribute": "NodejsInfraProxyOptions",
+          "sanitizerIds": ["ext23b.js.proxy-options"]
+        },
+        {
+          "fsig": "proxyFactory.createProxyServer",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraProxyOptions",
+          "sanitizerIds": ["ext23b.js.proxy-options"]
+        },
+        {
+          "fsig": "actionsExec.exec",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraRunnerInput",
+          "sanitizerIds": ["ext23b.js.runner-input"]
+        },
+        {
+          "fsig": "actionsExec.getExecOutput",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraRunnerInput",
+          "sanitizerIds": ["ext23b.js.runner-input"]
+        },
+        {
+          "fsig": "actionsToolCache.downloadTool",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsInfraRunnerInput",
+          "sanitizerIds": ["ext23b.js.runner-input"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext23b.js.container-input",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.approvedContainerInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23b.js.workload-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.approvedWorkloadOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23b.js.ssh-operation",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.approvedSshOperation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23b.js.dns-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.allowedDnsTarget",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23b.js.proxy-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.allowedProxyOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23b.js.runner-input",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "infraExecutionPolicy.approvedRunnerInput",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

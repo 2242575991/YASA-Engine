@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "openaiResponseToolCall.arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "anthropicServerToolUse.input",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "mcpPromptRequest.params.arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "mcpResourceReadRequest.params.uri",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "retrievalDocument.pageContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "notebookExecutionRequest.code",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "openai.responses.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiModelRequest",
+          "sanitizerIds": ["ext23a.js.llm-request"]
+        },
+        {
+          "fsig": "anthropic.messages.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiModelRequest",
+          "sanitizerIds": ["ext23a.js.llm-request"]
+        },
+        {
+          "fsig": "googleGenAI.models.generateContent",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiModelRequest",
+          "sanitizerIds": ["ext23a.js.llm-request"]
+        },
+        {
+          "fsig": "toolNode.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiToolInput",
+          "sanitizerIds": ["ext23a.js.tool-input"]
+        },
+        {
+          "fsig": "dynamicStructuredTool.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiToolInput",
+          "sanitizerIds": ["ext23a.js.tool-input"]
+        },
+        {
+          "fsig": "agentExecutor.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiToolInput",
+          "sanitizerIds": ["ext23a.js.tool-input"]
+        },
+        {
+          "fsig": "mcpClient.getPrompt",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiMcpRequest",
+          "sanitizerIds": ["ext23a.js.mcp-request"]
+        },
+        {
+          "fsig": "mcpClient.subscribeResource",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiMcpRequest",
+          "sanitizerIds": ["ext23a.js.mcp-request"]
+        },
+        {
+          "fsig": "mcpClient.request",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiMcpRequest",
+          "sanitizerIds": ["ext23a.js.mcp-request"]
+        },
+        {
+          "fsig": "qdrantClient.query",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsAiVectorQuery",
+          "sanitizerIds": ["ext23a.js.vector-query"]
+        },
+        {
+          "fsig": "milvusClient.search",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiVectorQuery",
+          "sanitizerIds": ["ext23a.js.vector-query"]
+        },
+        {
+          "fsig": "weaviateCollection.query.nearText",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiVectorQuery",
+          "sanitizerIds": ["ext23a.js.vector-query"]
+        },
+        {
+          "fsig": "e2bSandbox.commands.run",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiSandboxCommand",
+          "sanitizerIds": ["ext23a.js.sandbox-command"]
+        },
+        {
+          "fsig": "daytonaSandbox.process.executeCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiSandboxCommand",
+          "sanitizerIds": ["ext23a.js.sandbox-command"]
+        },
+        {
+          "fsig": "isolatedVmContext.eval",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiSandboxCommand",
+          "sanitizerIds": ["ext23a.js.sandbox-command"]
+        },
+        {
+          "fsig": "e2bSandbox.runCode",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiNotebookCode",
+          "sanitizerIds": ["ext23a.js.notebook-code"]
+        },
+        {
+          "fsig": "kernelConnection.requestExecute",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiNotebookCode",
+          "sanitizerIds": ["ext23a.js.notebook-code"]
+        },
+        {
+          "fsig": "pyodide.runPythonAsync",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsAiNotebookCode",
+          "sanitizerIds": ["ext23a.js.notebook-code"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext23a.js.llm-request",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.approvedModelRequest",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23a.js.tool-input",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.approvedToolInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23a.js.mcp-request",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.approvedMcpRequest",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23a.js.vector-query",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.tenantScopedVectorQuery",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23a.js.sandbox-command",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.approvedSandboxCommand",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext23a.js.notebook-code",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "aiExecutionPolicy.approvedNotebookCode",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
