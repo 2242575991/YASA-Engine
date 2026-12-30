@@ -46,12 +46,19 @@ function outputCheckerResultToConsole(findings: TaintFinding[], printf: PrintFun
         printf('SINK Attribute:', finding.sinkAttribute.join(','))
       }
       // the entrypoint of this source
-      if (entrypoint && entrypoint.filepath !== Constant.YASA_DEFAULT) {
+      const entrypointFilePath = entrypoint?.filePath
+      if (
+        typeof entrypointFilePath === 'string' &&
+        entrypointFilePath.length > 0 &&
+        entrypointFilePath !== Constant.YASA_DEFAULT
+      ) {
+        const prefix = Config.maindirPrefix
         printf('entrypoint: ')
         printf({
-          filePath: entrypoint.filePath.startsWith(Config.maindirPrefix)
-            ? entrypoint.filePath.substring(Config.maindirPrefix.length)
-            : entrypoint.filePath,
+          filePath:
+            typeof prefix === 'string' && prefix.length > 0 && entrypointFilePath.startsWith(prefix)
+              ? entrypointFilePath.substring(prefix.length)
+              : entrypointFilePath,
           functionName: entrypoint.functionName,
           attribute: entrypoint.attribute,
           type: entrypoint.type,
@@ -95,7 +102,10 @@ function outputCheckerResultToConsole(findings: TaintFinding[], printf: PrintFun
  * convert the finding to the string format
  * @param finding
  */
-function formatTaintFinding(finding: TaintFinding, options?: { preserveTerminalStringValueOfTrace?: boolean }): Record<string, any> {
+function formatTaintFinding(
+  finding: TaintFinding,
+  options?: { preserveTerminalStringValueOfTrace?: boolean }
+): Record<string, any> {
   const res: Record<string, any> = {}
   res.type = finding.type
   if (finding.subtype) res.subtype = finding.subtype
@@ -112,19 +122,24 @@ function formatTaintFinding(finding: TaintFinding, options?: { preserveTerminalS
   // the line of the issue
   if (finding.node) {
     const { loc } = finding.node
-    const line_str = loc.start?.line == loc.end?.line ? loc.start?.line : `[${loc.start?.line}, ${loc.end?.line}]`
-    let code = finding.node._prettyPrint ?? AstUtil.prettyPrint(finding.node)
-    if (code.startsWith('{\n "type'))
+    const startLine = loc?.start?.line ?? 'unknown'
+    const endLine = loc?.end?.line ?? 'unknown'
+    const line_str = startLine === endLine ? startLine : `[${startLine}, ${endLine}]`
+    let code =
+      typeof finding.node._prettyPrint === 'string' ? finding.node._prettyPrint : AstUtil.prettyPrint(finding.node)
+    if (typeof code !== 'string') code = ''
+    if (code.startsWith('{\n "type') && finding.sourcefile && loc?.start?.line != null)
       // non-pretty-printed ast
-      code = SourceLine.formatTraces([{ file: finding.sourcefile, line: loc.start?.line }])
+      code = SourceLine.formatTraces([{ file: finding.sourcefile, line: loc.start.line }])
     res.line = `Line ${line_str}: ${code}`
   } else {
     logger.warn('finding.node is null')
   }
   // the trace of the origin of the issue
-  const outputTrace = options?.preserveTerminalStringValueOfTrace === true
-    ? getOutputTrace(finding)
-    : getTerminalStringValueOfNormalizedTrace(finding)
+  const outputTrace =
+    options?.preserveTerminalStringValueOfTrace === true
+      ? getOutputTrace(finding)
+      : getTerminalStringValueOfNormalizedTrace(finding)
   if (outputTrace) {
     for (const item of outputTrace) {
       if (item.file) item.shortfile = shortenSourceFile(item.file)
