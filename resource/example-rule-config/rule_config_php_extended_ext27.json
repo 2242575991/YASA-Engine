@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.path",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.fullUrl",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.segment",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.segments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.bearerToken",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ibase_query",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext27.php.mb_stripos-number",
+            "ext27.php.mb_strripos-number",
+            "ext27.php.grapheme_strlen-number",
+            "ext27.php.grapheme_strpos-number",
+            "ext27.php.grapheme_stripos-number",
+            "ext27.php.grapheme_strripos-number"
+          ]
+        },
+        {
+          "fsig": "ibase_prepare",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "fdf_open",
+          "args": ["0"],
+          "attribute": "PhpDocumentReadPath"
+        },
+        {
+          "fsig": "fdf_save",
+          "args": ["1"],
+          "attribute": "PhpDocumentWritePath"
+        },
+        {
+          "fsig": "fdf_set_file",
+          "args": ["1"],
+          "attribute": "PhpDocumentReference"
+        },
+        {
+          "fsig": "fdf_add_doc_javascript",
+          "args": ["2"],
+          "attribute": "PhpDocumentScript"
+        },
+        {
+          "fsig": "fdf_set_javascript_action",
+          "args": ["3"],
+          "attribute": "PhpDocumentScript"
+        },
+        {
+          "fsig": "ps_open_file",
+          "args": ["1"],
+          "attribute": "PhpDocumentWritePath"
+        },
+        {
+          "fsig": "ps_include_file",
+          "args": ["1"],
+          "attribute": "PhpDocumentIncludePath"
+        },
+        {
+          "fsig": "ps_open_image_file",
+          "args": ["2"],
+          "attribute": "PhpImageReadPath"
+        },
+        {
+          "fsig": "ps_add_pdflink",
+          "args": ["5"],
+          "attribute": "PhpDocumentReference"
+        },
+        {
+          "fsig": "ps_add_weblink",
+          "args": ["5"],
+          "attribute": "PhpDocumentLink"
+        },
+        {
+          "fsig": "ps_add_launchlink",
+          "args": ["5"],
+          "attribute": "PhpDocumentLaunchPath"
+        },
+        {
+          "fsig": "enchant_broker_request_pwl_dict",
+          "args": ["1"],
+          "attribute": "PhpDictionaryPath"
+        },
+        {
+          "fsig": "enchant_broker_set_dict_path",
+          "args": ["2"],
+          "attribute": "PhpDictionaryPath"
+        },
+        {
+          "fsig": "imagexbm",
+          "args": ["1"],
+          "attribute": "PhpImageWritePath"
+        },
+        {
+          "fsig": "imagegd",
+          "args": ["1"],
+          "attribute": "PhpImageWritePath"
+        },
+        {
+          "fsig": "imagewbmp",
+          "args": ["1"],
+          "attribute": "PhpImageWritePath"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "mb_stripos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.mb_stripos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "mb_strripos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.mb_strripos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "grapheme_strlen",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.grapheme_strlen-number",
+          "args": ["0"],
+          "argNum": 1
+        },
+        {
+          "fsig": "grapheme_strpos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.grapheme_strpos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "grapheme_stripos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.grapheme_stripos-number",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "grapheme_strripos",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.php.grapheme_strripos-number",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]

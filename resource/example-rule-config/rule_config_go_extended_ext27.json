@@ -1,0 +1,223 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "CookieBytes",
+          "calleeType": "*fasthttp.RequestHeader",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "PeekAll",
+          "calleeType": "*fasthttp.RequestHeader",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "PeekKeys",
+          "calleeType": "*fasthttp.RequestHeader",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "RemoteAddr",
+          "calleeType": "*fasthttp.RequestCtx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "RemoteIP",
+          "calleeType": "*fasthttp.RequestCtx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "URI",
+          "calleeType": "*fasthttp.RequestCtx",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "PrepareNamed",
+          "args": ["0"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*sqlx.DB",
+          "sanitizerIds": [
+            "ext27.go.contains-boolean",
+            "ext27.go.containsany-boolean",
+            "ext27.go.containsrune-boolean",
+            "ext27.go.hasprefix-boolean",
+            "ext27.go.hassuffix-boolean",
+            "ext27.go.equalfold-boolean"
+          ]
+        },
+        {
+          "fsig": "PrepareNamedContext",
+          "args": ["1"],
+          "attribute": "GoSqlExpression",
+          "calleeType": "*sqlx.DB"
+        },
+        {
+          "fsig": "LoadFile",
+          "args": ["1"],
+          "attribute": "GoSqlFilePath",
+          "calleeType": "github.com/jmoiron/sqlx"
+        },
+        {
+          "fsig": "LoadFileContext",
+          "args": ["2"],
+          "attribute": "GoSqlFilePath",
+          "calleeType": "github.com/jmoiron/sqlx"
+        },
+        {
+          "fsig": "MoveMount",
+          "args": ["1", "3"],
+          "attribute": "GoFilesystemMount",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Fspick",
+          "args": ["1"],
+          "attribute": "GoFilesystemMount",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Fsopen",
+          "args": ["0"],
+          "attribute": "GoFilesystemType",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "FsconfigSetPath",
+          "args": ["2"],
+          "attribute": "GoFilesystemMount",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "FsconfigSetPathEmpty",
+          "args": ["2"],
+          "attribute": "GoFilesystemMount",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "FsconfigSetString",
+          "args": ["1", "2"],
+          "attribute": "GoFilesystemMountOption",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Acct",
+          "args": ["0"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Setdomainname",
+          "args": ["0"],
+          "attribute": "GoSystemIdentity",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "Sethostname",
+          "args": ["0"],
+          "attribute": "GoSystemIdentity",
+          "calleeType": "golang.org/x/sys/unix"
+        },
+        {
+          "fsig": "WriteReader",
+          "args": ["1"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/spf13/afero"
+        },
+        {
+          "fsig": "SafeWriteReader",
+          "args": ["1"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/spf13/afero"
+        },
+        {
+          "fsig": "IsDir",
+          "args": ["1"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/spf13/afero"
+        },
+        {
+          "fsig": "IsEmpty",
+          "args": ["1"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/spf13/afero"
+        },
+        {
+          "fsig": "DirExists",
+          "args": ["1"],
+          "attribute": "GoFilesystemAccess",
+          "calleeType": "github.com/spf13/afero"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "Contains",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.contains-boolean",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "ContainsAny",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.containsany-boolean",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "ContainsRune",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.containsrune-boolean",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "HasPrefix",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.hasprefix-boolean",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "HasSuffix",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.hassuffix-boolean",
+          "args": ["0"],
+          "argNum": 2
+        },
+        {
+          "fsig": "EqualFold",
+          "calleeType": "strings",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "id": "ext27.go.equalfold-boolean",
+          "args": ["0"],
+          "argNum": 2
+        }
+      ]
+    }
+  }
+]
