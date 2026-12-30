@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "apiGatewayAuthorizerEvent.identitySource",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "cloudflareQueueMessage.body",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "pubsubMessage.attributes",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "eventBridgeEvent.detail",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "azureEventGridEvent.data",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "lambdaFunctionUrlEvent.cookies",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "cloudTasksClient.createTask",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudTaskOptions",
+          "sanitizerIds": ["ext20a.js.task-options"]
+        },
+        {
+          "fsig": "schedulerClient.createJob",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudTaskOptions",
+          "sanitizerIds": ["ext20a.js.task-options"]
+        },
+        {
+          "fsig": "workflowsExecutionsClient.createExecution",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudTaskOptions",
+          "sanitizerIds": ["ext20a.js.task-options"]
+        },
+        {
+          "fsig": "cognitoIdentityServiceProvider.adminUpdateUserAttributes",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudIdentityOptions",
+          "sanitizerIds": ["ext20a.js.identity-options"]
+        },
+        {
+          "fsig": "auth0ManagementClient.users.update",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsCloudIdentityOptions",
+          "sanitizerIds": ["ext20a.js.identity-options"]
+        },
+        {
+          "fsig": "firebaseAuth.setCustomUserClaims",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsCloudIdentityOptions",
+          "sanitizerIds": ["ext20a.js.identity-options"]
+        },
+        {
+          "fsig": "svix.message.create",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsCloudWebhookOptions",
+          "sanitizerIds": ["ext20a.js.webhook-options"]
+        },
+        {
+          "fsig": "svix.endpoint.create",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsCloudWebhookOptions",
+          "sanitizerIds": ["ext20a.js.webhook-options"]
+        },
+        {
+          "fsig": "stripe.webhookEndpoints.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudWebhookOptions",
+          "sanitizerIds": ["ext20a.js.webhook-options"]
+        },
+        {
+          "fsig": "containerClient.getBlockBlobClient",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudStorageTarget",
+          "sanitizerIds": ["ext20a.js.storage-target"]
+        },
+        {
+          "fsig": "storageFile.move",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudStorageTarget",
+          "sanitizerIds": ["ext20a.js.storage-target"]
+        },
+        {
+          "fsig": "s3.createPresignedPost",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudStorageTarget",
+          "sanitizerIds": ["ext20a.js.storage-target"]
+        },
+        {
+          "fsig": "secretClient.setSecret",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudSecretTarget",
+          "sanitizerIds": ["ext20a.js.secret-target"]
+        },
+        {
+          "fsig": "secretsManager.putSecretValue",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudSecretTarget",
+          "sanitizerIds": ["ext20a.js.secret-target"]
+        },
+        {
+          "fsig": "secretManagerServiceClient.accessSecretVersion",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudSecretTarget",
+          "sanitizerIds": ["ext20a.js.secret-target"]
+        },
+        {
+          "fsig": "lambda.invoke",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudInvocationOptions",
+          "sanitizerIds": ["ext20a.js.invocation-options"]
+        },
+        {
+          "fsig": "apiGatewayManagementApi.postToConnection",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudInvocationOptions",
+          "sanitizerIds": ["ext20a.js.invocation-options"]
+        },
+        {
+          "fsig": "sns.publish",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCloudInvocationOptions",
+          "sanitizerIds": ["ext20a.js.invocation-options"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext20a.js.task-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.approvedTaskOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20a.js.identity-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.approvedIdentityOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20a.js.webhook-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.approvedWebhookOptions",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20a.js.storage-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.allowedStorageTarget",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20a.js.secret-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.allowedSecretTarget",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20a.js.invocation-options",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "cloudBoundaryPolicy.approvedInvocationOptions",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

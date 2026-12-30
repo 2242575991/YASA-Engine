@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "h3Event.context.params",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "astroRequest.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "sveltePageData.form",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "navigationEvent.destination.url",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "clipboardEvent.clipboardData",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "dropEvent.dataTransfer",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "h3.sendRedirect",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsWebNavigationTarget",
+          "sanitizerIds": ["ext20b.js.navigation-target"]
+        },
+        {
+          "fsig": "h3.proxyRequest",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsWebNavigationTarget",
+          "sanitizerIds": ["ext20b.js.navigation-target"]
+        },
+        {
+          "fsig": "h3.sendProxy",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsWebNavigationTarget",
+          "sanitizerIds": ["ext20b.js.navigation-target"]
+        },
+        {
+          "fsig": "morphdom",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsWebHtmlFragment",
+          "sanitizerIds": ["ext20b.js.html-fragment"]
+        },
+        {
+          "fsig": "jQuery.parseHTML",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebHtmlFragment",
+          "sanitizerIds": ["ext20b.js.html-fragment"]
+        },
+        {
+          "fsig": "document.execCommand",
+          "argNum": -1,
+          "args": ["2"],
+          "attribute": "NodejsWebHtmlFragment",
+          "sanitizerIds": ["ext20b.js.html-fragment"]
+        },
+        {
+          "fsig": "browserContext.addInitScript",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebAutomationScript",
+          "sanitizerIds": ["ext20b.js.automation-script"]
+        },
+        {
+          "fsig": "page.addScriptTag",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebAutomationScript",
+          "sanitizerIds": ["ext20b.js.automation-script"]
+        },
+        {
+          "fsig": "page.evaluateOnNewDocument",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebAutomationScript",
+          "sanitizerIds": ["ext20b.js.automation-script"]
+        },
+        {
+          "fsig": "pdfMake.createPdf",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebPdfInput",
+          "sanitizerIds": ["ext20b.js.pdf-input"]
+        },
+        {
+          "fsig": "pdfDocument.image",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebPdfInput",
+          "sanitizerIds": ["ext20b.js.pdf-input"]
+        },
+        {
+          "fsig": "htmlPdf.create",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebPdfInput",
+          "sanitizerIds": ["ext20b.js.pdf-input"]
+        },
+        {
+          "fsig": "ffmpegCommand.input",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebMediaInput",
+          "sanitizerIds": ["ext20b.js.media-input"]
+        },
+        {
+          "fsig": "ffmpegCommand.inputOptions",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebMediaInput",
+          "sanitizerIds": ["ext20b.js.media-input"]
+        },
+        {
+          "fsig": "imageMagick.convert",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebMediaInput",
+          "sanitizerIds": ["ext20b.js.media-input"]
+        },
+        {
+          "fsig": "yazlZipFile.addFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebArchivePath",
+          "sanitizerIds": ["ext20b.js.archive-path"]
+        },
+        {
+          "fsig": "admZip.addLocalFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebArchivePath",
+          "sanitizerIds": ["ext20b.js.archive-path"]
+        },
+        {
+          "fsig": "unzipper.Open.file",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWebArchivePath",
+          "sanitizerIds": ["ext20b.js.archive-path"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext20b.js.navigation-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.allowedNavigationTarget",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20b.js.html-fragment",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.approvedHtmlFragment",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20b.js.automation-script",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.approvedAutomationScript",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20b.js.pdf-input",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.approvedPdfInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20b.js.media-input",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.approvedMediaInput",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext20b.js.archive-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "webBoundaryPolicy.confinedArchivePath",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
