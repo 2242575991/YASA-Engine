@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "checkoutRequest.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "checkoutRequest.getRequestUri",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "cmsRequest.toArray",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "documentRequest.getPayload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ssoRequest.getUserInfo",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "ssoRequest.getQueryString",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "checkoutDb.executeQuery",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext36.php.iconv_strlen-sql-scalar",
+            "ext36.php.mb_strwidth-sql-scalar",
+            "ext36.php.iconv_strpos-sql-scalar",
+            "ext36.php.iconv_strrpos-sql-scalar",
+            "ext36.php.grapheme_strrpos-sql-scalar",
+            "ext36.php.mb_ereg_match-sql-scalar"
+          ]
+        },
+        {
+          "fsig": "checkoutDb.executeStatement",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "cmsDb.fetchAllAssociative",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "cmsDb.fetchAssociative",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "documentStorage.read",
+          "args": ["0"],
+          "attribute": "PhpFilesystemRead"
+        },
+        {
+          "fsig": "documentStorage.write",
+          "args": ["0"],
+          "attribute": "PhpFilesystemWrite"
+        },
+        {
+          "fsig": "documentStorage.delete",
+          "args": ["0"],
+          "attribute": "PhpFilesystemDelete"
+        },
+        {
+          "fsig": "documentStorage.copy",
+          "args": ["0", "1"],
+          "attribute": "PhpFilesystemCopy"
+        },
+        {
+          "fsig": "documentStorage.move",
+          "args": ["0", "1"],
+          "attribute": "PhpFilesystemRename"
+        },
+        {
+          "fsig": "documentPdf.loadHtml",
+          "args": ["0"],
+          "attribute": "PhpDocumentHtml"
+        },
+        {
+          "fsig": "documentPdf.stream",
+          "args": ["0"],
+          "attribute": "PhpDownloadFilename"
+        },
+        {
+          "fsig": "cmsTwig.createTemplate",
+          "args": ["0"],
+          "attribute": "PhpTemplateExpression"
+        },
+        {
+          "fsig": "cmsTwig.setCache",
+          "args": ["0"],
+          "attribute": "PhpFilesystemWrite"
+        },
+        {
+          "fsig": "checkoutHttp.request",
+          "args": ["1"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "ssoResponse.setTargetUrl",
+          "args": ["0"],
+          "attribute": "PhpRedirectTarget"
+        },
+        {
+          "fsig": "cmsResponse.setContent",
+          "args": ["0"],
+          "attribute": "PhpHtmlResponse"
+        },
+        {
+          "fsig": "documentArchive.extractTo",
+          "args": ["0"],
+          "attribute": "PhpFilesystemWrite"
+        },
+        {
+          "fsig": "documentArchive.addFile",
+          "args": ["0"],
+          "attribute": "PhpFilesystemRead"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "iconv_strlen",
+          "id": "ext36.php.iconv_strlen-sql-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "mb_strwidth",
+          "id": "ext36.php.mb_strwidth-sql-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "iconv_strpos",
+          "id": "ext36.php.iconv_strpos-sql-scalar",
+          "args": ["0"],
+          "argNum": 2,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "iconv_strrpos",
+          "id": "ext36.php.iconv_strrpos-sql-scalar",
+          "args": ["0"],
+          "argNum": 2,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "grapheme_strrpos",
+          "id": "ext36.php.grapheme_strrpos-sql-scalar",
+          "args": ["0"],
+          "argNum": 2,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "mb_ereg_match",
+          "id": "ext36.php.mb_ereg_match-sql-scalar",
+          "args": ["1"],
+          "argNum": 2,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]

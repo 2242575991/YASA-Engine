@@ -1,0 +1,219 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "crane.Manifest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "crane.Config",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "crane.Catalog",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "crane.ListTags",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "DoRaw",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*rest.Request"
+        },
+        {
+          "fsig": "GetAttributes",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*authv3.CheckRequest"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "Delete",
+          "args": ["0"],
+          "attribute": "GoRegistryDelete",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Copy",
+          "args": ["0", "1"],
+          "attribute": "GoRegistryCopy",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "CopyRepository",
+          "args": ["0", "1"],
+          "attribute": "GoRegistryCopy",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Pull",
+          "args": ["0"],
+          "attribute": "GoRegistryRead",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "PullLayer",
+          "args": ["0"],
+          "attribute": "GoRegistryRead",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Push",
+          "args": ["1"],
+          "attribute": "GoRegistryWrite",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Upload",
+          "args": ["1"],
+          "attribute": "GoRegistryWrite",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Load",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "LoadTag",
+          "args": ["0"],
+          "attribute": "GoFilesystemRead",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "MultiSave",
+          "args": ["1"],
+          "attribute": "GoFilesystemWrite",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane"
+        },
+        {
+          "fsig": "Tag",
+          "args": ["1"],
+          "attribute": "GoRegistryTag",
+          "calleeType": "github.com/google/go-containerregistry/pkg/crane",
+          "sanitizerIds": [
+            "ext36.go.runecount-tag-scalar",
+            "ext36.go.onescount-tag-scalar",
+            "ext36.go.onescount8-tag-scalar",
+            "ext36.go.len-tag-scalar",
+            "ext36.go.trailingzeros-tag-scalar",
+            "ext36.go.leadingzeros-tag-scalar"
+          ]
+        },
+        {
+          "fsig": "RESTClientFor",
+          "args": ["0"],
+          "attribute": "GoKubernetesClientConfig",
+          "calleeType": "k8s.io/client-go/rest"
+        },
+        {
+          "fsig": "UnversionedRESTClientFor",
+          "args": ["0"],
+          "attribute": "GoKubernetesClientConfig",
+          "calleeType": "k8s.io/client-go/rest"
+        },
+        {
+          "fsig": "HTTPClientFor",
+          "args": ["0"],
+          "attribute": "GoKubernetesClientConfig",
+          "calleeType": "k8s.io/client-go/rest"
+        },
+        {
+          "fsig": "NewClient",
+          "args": ["0"],
+          "attribute": "GoServiceMeshClientConfig",
+          "calleeType": "github.com/hashicorp/consul/api"
+        },
+        {
+          "fsig": "WithEndpoint",
+          "args": ["0"],
+          "attribute": "GoTelemetryDestination",
+          "calleeType": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+        },
+        {
+          "fsig": "WithEndpointURL",
+          "args": ["0"],
+          "attribute": "GoTelemetryDestination",
+          "calleeType": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+        },
+        {
+          "fsig": "WithURLPath",
+          "args": ["0"],
+          "attribute": "GoTelemetryDestination",
+          "calleeType": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "RuneCount",
+          "id": "ext36.go.runecount-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "unicode/utf8",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "OnesCount",
+          "id": "ext36.go.onescount-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math/bits",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "OnesCount8",
+          "id": "ext36.go.onescount8-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math/bits",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "Len",
+          "id": "ext36.go.len-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math/bits",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "TrailingZeros",
+          "id": "ext36.go.trailingzeros-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math/bits",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "LeadingZeros",
+          "id": "ext36.go.leadingzeros-tag-scalar",
+          "args": ["0"],
+          "argNum": 1,
+          "calleeType": "math/bits",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]
