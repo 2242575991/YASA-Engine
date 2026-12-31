@@ -12,6 +12,42 @@ const registerServerPoints: Record<string, string> = {}
 const processedRegisterEntryPoints = new Set<string>()
 
 const interfaceEntryPointsMap: Record<string, Set<string>> = {}
+
+function unwrapGrpcImplCandidates(rawVal: any): any[] {
+  const out: any[] = []
+  const visited = new Set<any>()
+  const visit = (item: any): void => {
+    if (!item || typeof item !== 'object') return
+    if (visited.has(item)) return
+    visited.add(item)
+    if (item.vtype === 'union') {
+      const container = item.value
+      if (Array.isArray(container) || container instanceof Set) {
+        for (const sub of container) visit(sub)
+      } else if (container && typeof container === 'object') {
+        for (const sub of Object.values(container)) visit(sub)
+      }
+      return
+    }
+    out.push(item)
+  }
+  visit(rawVal)
+  return out
+}
+
+function buildGrpcHandlerDedupKey(fnVal: any, methodName: string): string | null {
+  const node = fnVal?.ast?.node || fnVal?.ast?.fdef
+  const loc = node?.loc
+  if (!loc) return null
+  const file = typeof loc.sourcefile === 'string' ? loc.sourcefile : ''
+  const sl = loc.start?.line ?? ''
+  const sc = loc.start?.column ?? ''
+  const el = loc.end?.line ?? ''
+  const ec = loc.end?.column ?? ''
+  const identity =
+    (typeof fnVal?.qid === 'string' && fnVal.qid) || (typeof fnVal?.sid === 'string' && fnVal.sid) || methodName
+  return `${file}:${sl}:${sc}:${el}:${ec}|${identity}`
+}
 /**
  * gRpc entrypoint采集以及框架source添加
  */
@@ -33,10 +69,11 @@ class GRpcEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtCompileUnit(analyzer: any, scope: any, node: any, state: any, info: any): boolean | undefined {
-    const fileName = node.loc?.sourcefile
-    if (!fileName) return
+    const fileName = node?.loc?.sourcefile
+    if (!fileName || typeof fileName !== 'string') return
     if (!fileName.endsWith('.pb.go')) return
     if (processedCompileUnit.has(fileName)) return
+    if (!Array.isArray(node?.body)) return
 
     // 只处理类、接口和注册方法
     node.body.forEach((exp: any) => {
@@ -89,6 +126,7 @@ class GRpcEntrypointCollectChecker extends Checker {
    */
   collectInterfaceEntryPoints(interfaceExp: any, interfaceName: string, scope: any): void {
     if (config.entryPointMode === 'ONLY_CUSTOM') return // 不路由自采集
+    if (!Array.isArray(interfaceExp?.body)) return
     interfaceExp.body.forEach((funcType: any) => {
       if (
         !funcType ||
@@ -112,12 +150,14 @@ class GRpcEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    if (!info) return
     const { fclos, callInfo } = info
     if (config.entryPointMode === 'ONLY_CUSTOM') return // 不路由自采集
-    if (!(fclos.qid in registerServerPoints)) return // 处理Register_xxx_Server函数，即实现类注册点
+    const qid = fclos?.qid
+    if (typeof qid !== 'string' || !Object.prototype.hasOwnProperty.call(registerServerPoints, qid)) return
     const argvalues = getLegacyArgValues(callInfo)
-    if (!Array.isArray(argvalues) || argvalues.length < 1) return
-    const serverName = registerServerPoints[fclos.qid]
+    if (!Array.isArray(argvalues) || argvalues.length < 2) return
+    const serverName = registerServerPoints[qid]
     const implServer = argvalues[1]
     this.searchServiceEntryPoints(serverName, implServer, fclos, state, analyzer)
   }
@@ -131,27 +171,40 @@ class GRpcEntrypointCollectChecker extends Checker {
    * @param analyzer
    */
   searchServiceEntryPoints(serverName: string, implServer: any, calleeFClos: any, state: any, analyzer: any): void {
+    if (!analyzer) return
     const interfaceEntryPoints = interfaceEntryPointsMap[serverName]
     if (!interfaceEntryPoints) return
+    const implCandidates = unwrapGrpcImplCandidates(implServer)
+    if (implCandidates.length === 0) return
     const serviceEntryPoints: EntryPoint[] = []
-    interfaceEntryPoints.forEach((entryPointName: string) => {
-      const ep = AstUtil.satisfy(
-        implServer,
-        (n: any) => n.vtype === 'fclos' && n?.ast?.node?.id.name === entryPointName,
-        (node: any, prop: any) => prop === '_field',
-        null,
-        false
-      )
-
-      if (ep) {
-        const hash = JSON.stringify(ep.ast.node.loc)
-        if (!hash || processedRegisterEntryPoints.has(hash)) return
-        processedRegisterEntryPoints.add(hash)
-        this.introduceGrpcTaint(ep, state, analyzer)
-        serviceEntryPoints.push(completeEntryPoint(ep))
+    for (const candidate of implCandidates) {
+      interfaceEntryPoints.forEach((entryPointName: string) => {
+        const matched = AstUtil.satisfy(
+          candidate,
+          (n: any) => n?.vtype === 'fclos' && (n?.ast?.node?.id?.name ?? n?.ast?.fdef?.id?.name) === entryPointName,
+          (_node: any, prop: any) => prop === '_field',
+          null,
+          true
+        )
+        const eps = Array.isArray(matched) ? matched : matched ? [matched] : []
+        for (const ep of eps) {
+          const hash = buildGrpcHandlerDedupKey(ep, entryPointName)
+          if (!hash || processedRegisterEntryPoints.has(hash)) continue
+          processedRegisterEntryPoints.add(hash)
+          this.introduceGrpcTaint(ep, state, analyzer)
+          const completed = completeEntryPoint(ep)
+          if (completed) {
+            serviceEntryPoints.push(completed)
+          }
+        }
+      })
+    }
+    if (serviceEntryPoints.length > 0) {
+      if (!Array.isArray(analyzer.entryPoints)) {
+        analyzer.entryPoints = []
       }
-    })
-    analyzer.entryPoints.push(...serviceEntryPoints)
+      analyzer.entryPoints.push(...serviceEntryPoints)
+    }
   }
 
   /**
@@ -173,7 +226,7 @@ class GRpcEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtSymbolInterpretOfEntryPointAfter(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (info?.entryPoint.functionName === 'main') {
+    if (info?.entryPoint?.functionName === 'main') {
       processedRegisterEntryPoints.clear()
     }
   }
