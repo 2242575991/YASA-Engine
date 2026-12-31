@@ -21,9 +21,11 @@ export interface ConcreteWorkCandidate<T> {
 }
 
 export function countEligibleConcreteWork<T>(candidates: readonly ConcreteWorkCandidate<T>[]): number {
+  if (!Array.isArray(candidates)) return 0
   return candidates.reduce((total, candidate) => {
-    if (!candidate.supported || candidate.pruned || !candidate.hasAst) return total
-    return total + Math.max(0, Math.floor(candidate.concreteOverloads))
+    if (!candidate || !candidate.supported || candidate.pruned || !candidate.hasAst) return total
+    const overloads = Number.isFinite(candidate.concreteOverloads) ? Math.floor(candidate.concreteOverloads) : 0
+    return total + Math.max(0, overloads)
   }, 0)
 }
 
@@ -34,6 +36,7 @@ export interface AttemptBudget {
 }
 
 export function formatBudgetMs(value: number): number {
+  if (!Number.isFinite(value)) return 0
   return Math.max(0, Math.round(value))
 }
 
@@ -66,13 +69,17 @@ function nonNegative(value: number): number {
 export function createTimeoutLatch(): TimeoutLatch {
   let timedOut = false
   return {
-    get timedOut(): boolean { return timedOut },
+    get timedOut(): boolean {
+      return timedOut
+    },
     trip(): boolean {
       if (timedOut) return false
       timedOut = true
       return true
     },
-    reset(): void { timedOut = false },
+    reset(): void {
+      timedOut = false
+    },
   }
 }
 
@@ -93,17 +100,25 @@ export function createDeadlinePlan(options: DeadlinePlanOptions, clock: Monotoni
     finalizationReserveMs,
     exitReserveMs,
     now: clock,
-    canStartAnalysis(now = clock()): boolean { return now < analysisDeadline },
-    canFinalize(now = clock()): boolean { return now < finalizationDeadline },
+    canStartAnalysis(now = clock()): boolean {
+      return now < analysisDeadline
+    },
+    canFinalize(now = clock()): boolean {
+      return now < finalizationDeadline
+    },
     allocateAttempt(remainingAttempts: number, attemptOptions: AttemptBudgetOptions): AttemptBudget | null {
       const now = attemptOptions.now ?? clock()
+      if (!Number.isFinite(remainingAttempts) || !Number.isFinite(now)) return null
       const attempts = Math.max(0, Math.floor(remainingAttempts))
       if (attempts === 0 || now >= analysisDeadline) return null
       const remainingUsable = Math.max(0, analysisDeadline - now)
       const fairShare = remainingUsable / attempts
-      const configuredCapMs = nonNegative(attemptOptions.configuredCapMs ?? 0)
-      const allocationMs = Math.min(configuredCapMs, fairShare, remainingUsable)
-      if (allocationMs <= 0) return null
+      const rawCap = attemptOptions.configuredCapMs
+      const allocationMs =
+        rawCap == null
+          ? Math.min(fairShare, remainingUsable)
+          : Math.min(nonNegative(rawCap), fairShare, remainingUsable)
+      if (!Number.isFinite(allocationMs) || allocationMs <= 0) return null
       return { deadline: now + allocationMs, allocationMs, remainingAttempts: attempts }
     },
   }
