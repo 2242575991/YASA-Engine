@@ -9,7 +9,30 @@ const entryPointConfig = require('../../../engine/analyzer/common/entrypoint/cur
 
 const TAINT_TAG_NAME = 'GO_INPUT'
 const COBRA_ACTION_NAMES = new Set(['PreRun', 'PreRunE', 'PersistentPreRun', 'PersistentPreRunE', 'Run', 'RunE'])
-const COBRA_GETTER_NAMES = new Set(['GetString', 'GetBool', 'GetInt', 'GetStringSlice'])
+const COBRA_GETTER_NAMES = new Set([
+  'GetString',
+  'GetBool',
+  'GetInt',
+  'GetInt32',
+  'GetInt64',
+  'GetUint',
+  'GetUint32',
+  'GetUint64',
+  'GetFloat32',
+  'GetFloat64',
+  'GetDuration',
+  'GetStringSlice',
+  'GetStringArray',
+  'GetStringToString',
+  'GetStringToInt',
+  'GetStringToInt64',
+  'GetBytesHex',
+  'GetBytesBase64',
+  'GetIP',
+  'GetIPNet',
+])
+const COBRA_GETTER_QID_REGEX = new RegExp(`\\.(${[...COBRA_GETTER_NAMES].join('|')})$`)
+const STDLIB_FLAG_GETTER_QID_REGEX = /(?:^|[./])flag\.(Arg|Args)$/
 const GO_RULE_FALLBACK_CHECKER_IDS = new Set([
   'taint_flow_go_input',
   'taint_flow_go_http_input',
@@ -23,14 +46,39 @@ const COBRA_VAR_BINDING_NAMES = new Set([
   'BoolVarP',
   'IntVar',
   'IntVarP',
+  'Int32Var',
+  'Int32VarP',
+  'Int64Var',
+  'Int64VarP',
+  'UintVar',
+  'UintVarP',
+  'Uint32Var',
+  'Uint32VarP',
+  'Uint64Var',
+  'Uint64VarP',
+  'Float32Var',
+  'Float32VarP',
+  'Float64Var',
+  'Float64VarP',
+  'DurationVar',
+  'DurationVarP',
   'StringSliceVar',
   'StringSliceVarP',
+  'StringArrayVar',
+  'StringArrayVarP',
+  'StringToStringVar',
+  'StringToStringVarP',
+  'BytesHexVar',
+  'BytesHexVarP',
+  'BytesBase64Var',
+  'BytesBase64VarP',
 ])
 
 type AstNodeLike = {
   type?: string
   name?: string
   id?: AstNodeLike
+  object?: AstNodeLike
   property?: AstNodeLike
   callee?: AstNodeLike
   loc?: unknown
@@ -73,6 +121,18 @@ function getCalleeName(node: AstNodeLike | undefined): string | undefined {
     return callee.property?.name
   }
   return undefined
+}
+
+function isStdlibFlagGetterCall(node: AstNodeLike | undefined, qid: string | undefined): boolean {
+  if (typeof qid === 'string' && STDLIB_FLAG_GETTER_QID_REGEX.test(qid)) {
+    return true
+  }
+  const callee = node?.callee
+  if (callee?.type === 'MemberAccess' && callee.object?.type === 'Identifier' && callee.object.name === 'flag') {
+    const propName = callee.property?.name
+    return propName === 'Arg' || propName === 'Args'
+  }
+  return false
 }
 
 function getCallArgValue(callInfo: CallInfo | undefined, index: number): unknown {
@@ -134,15 +194,19 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     if (this.cliRuleConfigInitialized) return
     this.cliRuleConfigInitialized = true
 
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     const existingSinks = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
     if (Array.isArray(existingSinks) && existingSinks.length > 0) return
 
-    const fallbackSinks = BasicRuleHandler.getRules()
+    const allRules = typeof BasicRuleHandler.getRules === 'function' ? BasicRuleHandler.getRules() : []
+    const fallbackSinks = (Array.isArray(allRules) ? allRules : [])
       .filter((rule: { checkerIds?: string[] | string }) => {
-        const checkerIds = Array.isArray(rule.checkerIds) ? rule.checkerIds : [rule.checkerIds]
-        return checkerIds.some((checkerId) => typeof checkerId === 'string' && GO_RULE_FALLBACK_CHECKER_IDS.has(checkerId))
+        const checkerIds = Array.isArray(rule?.checkerIds) ? rule.checkerIds : [rule?.checkerIds]
+        return checkerIds.some(
+          (checkerId) => typeof checkerId === 'string' && GO_RULE_FALLBACK_CHECKER_IDS.has(checkerId)
+        )
       })
-      .flatMap((rule: { sinks?: { FuncCallTaintSink?: unknown[] } }) => rule.sinks?.FuncCallTaintSink ?? [])
+      .flatMap((rule: { sinks?: { FuncCallTaintSink?: unknown[] } }) => rule?.sinks?.FuncCallTaintSink ?? [])
 
     if (fallbackSinks.length === 0) return
     this.checkerRuleConfigContent.sinks = this.checkerRuleConfigContent.sinks || {}
@@ -157,15 +221,17 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     info: { entryPoint?: EntryPointLike }
   ): void {
     if (Config.entryPointMode === 'ONLY_CUSTOM') return
-    const entryPoint = info.entryPoint || entryPointConfig.getCurrentEntryPoint()
+    const entryPoint = info?.entryPoint || entryPointConfig.getCurrentEntryPoint()
     if (!isCobraActionEntryPoint(entryPoint)) return
 
     const actionArgsParam = entryPoint.entryPointSymVal?.ast?.node?.parameters?.[1]
     const actionArgsId = getParameterId(actionArgsParam)
-    if (!actionArgsId) return
+    if (!actionArgsId || typeof analyzer?.processInstruction !== 'function') return
 
     const actionArgs = analyzer.processInstruction(entryPoint.entryPointSymVal, actionArgsId, state)
-    this.markCliSource(actionArgs, actionArgsId)
+    if (actionArgs) {
+      this.markCliSource(actionArgs, actionArgsId)
+    }
   }
 
   triggerAtFunctionCallBefore(
@@ -175,6 +241,7 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     state: unknown,
     info: FunctionCallBeforeInfo
   ): void {
+    if (!info) return
     this.flushPendingBoundVariableSources()
     this.ensureCliRuleConfigContent()
     super.checkByNameAndClassMatch(node, info.fclos, info.callInfo, scope, state)
@@ -197,7 +264,7 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     info: FunctionCallInfo
   ): void {
     this.flushPendingBoundVariableSources()
-    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info.ret) return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info?.ret) return
 
     const calleeName = getCalleeName(node)
     if (calleeName && COBRA_GETTER_NAMES.has(calleeName)) {
@@ -206,7 +273,12 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     }
 
     const qid = info.fclos?.qid
-    if (typeof qid === 'string' && /\.(GetString|GetBool|GetInt|GetStringSlice)$/.test(qid)) {
+    if (typeof qid === 'string' && COBRA_GETTER_QID_REGEX.test(qid)) {
+      this.markCliSource(info.ret, node)
+      return
+    }
+
+    if (isStdlibFlagGetterCall(node, qid)) {
       this.markCliSource(info.ret, node)
     }
   }
@@ -219,7 +291,7 @@ class GoCliTaintChecker extends GoDefaultTaintChecker {
     info: { res?: unknown }
   ): void {
     this.flushPendingBoundVariableSources()
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info?.res) return
 
     if (AstUtil.prettyPrintAST(node) === 'os.Args') {
       this.markCliSource(info.res, node)

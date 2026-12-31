@@ -111,25 +111,39 @@ function getEvidenceText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!value || typeof value !== 'object') return ''
   const evidence = value as FunctionEvidenceLike
-  return [evidence.sid, evidence.qid, evidence.name, evidence.fsig, evidence.moduleName, evidence.packageName, evidence.importPath]
+  return [
+    evidence.sid,
+    evidence.qid,
+    evidence.name,
+    evidence.fsig,
+    evidence.moduleName,
+    evidence.packageName,
+    evidence.importPath,
+  ]
     .filter((item): item is string => typeof item === 'string')
     .join(' ')
 }
 
-function hasModuleEvidence(value: unknown, modules: Set<string>): boolean {
-  if (!value || typeof value !== 'object') return false
+function hasModuleEvidence(value: unknown, modules: Set<string>, visited: Set<unknown> = new Set()): boolean {
+  if (!value || typeof value !== 'object' || visited.has(value)) return false
+  visited.add(value)
   const evidence = value as FunctionEvidenceLike
-  const directModule = [evidence.moduleName, evidence.packageName, evidence.importPath]
-    .some((item) => typeof item === 'string' && modules.has(item))
+  const directModule = [evidence.moduleName, evidence.packageName, evidence.importPath].some(
+    (item) => typeof item === 'string' && modules.has(item)
+  )
   if (directModule) return true
   const scopedText = [evidence.sid, evidence.qid, evidence.name, evidence.fsig]
     .filter((item): item is string => typeof item === 'string')
     .join(' ')
-  if ([...modules].some((moduleName) => new RegExp(`(^|[\\s])(?:node_modules\\.)?${escapeRegExp(moduleName)}($|[\\s./:-])`).test(scopedText))) {
+  if (
+    [...modules].some((moduleName) =>
+      new RegExp(`(^|[\\s])(?:node_modules\\.)?${escapeRegExp(moduleName)}($|[\\s./:-])`).test(scopedText)
+    )
+  ) {
     return true
   }
   const objectEvidence = evidence.object
-  return Boolean(objectEvidence && hasModuleEvidence(objectEvidence, modules))
+  return Boolean(objectEvidence && hasModuleEvidence(objectEvidence, modules, visited))
 }
 
 function getCalleeName(node: Node | undefined): string {
@@ -166,17 +180,24 @@ function isKnownCliFrameworkArgvMemberAccess(node: Node | undefined, fclos: unkn
   if (!isMemberAccess(node) || !isIdentifier(node.property) || node.property.name !== 'argv') return false
   const objectCall = node.object
   if (!isCallExpression(objectCall)) return false
-  return hasModuleEvidence(fclos, CLI_FRAMEWORK_MODULES) && (objectCall.arguments ?? []).some((arg) => isArgvInputNode(arg))
+  return (
+    hasModuleEvidence(fclos, CLI_FRAMEWORK_MODULES) && (objectCall.arguments ?? []).some((arg) => isArgvInputNode(arg))
+  )
 }
 
 function hasArgvInputArgument(node: Node | undefined, callInfo: CallInfo | undefined): boolean {
   const astArgs = isCallExpression(node) ? node.arguments : []
   if (astArgs.some((arg) => isArgvInputNode(arg))) return true
-  return Boolean(callInfo?.callArgs?.args.some((arg) => isArgvInputNode(arg.node as Node | undefined) || isTaintedValue(arg.value)))
+  return Boolean(
+    callInfo?.callArgs?.args.some((arg) => isArgvInputNode(arg.node as Node | undefined) || isTaintedValue(arg.value))
+  )
 }
 
 function normalizePathForCompare(filePath: string): string {
-  return path.normalize(filePath).replace(/\\/g, '/')
+  return path
+    .normalize(filePath)
+    .replace(/\\/g, '/')
+    .replace(/^([a-z]):/, (_match: string, drive: string) => `${drive.toUpperCase()}:`)
 }
 
 function hasCliFilePathEvidence(filePath: string | undefined): boolean {
@@ -187,8 +208,10 @@ function hasShebangEvidence(node: BaseNode | undefined): boolean {
   const runtimeNode = node as (BaseNode & { shebang?: string; interpreter?: string }) | undefined
   const shebang = runtimeNode?.shebang
   const interpreter = runtimeNode?.interpreter
-  return (typeof shebang === 'string' && shebang.startsWith('#!')) ||
+  return (
+    (typeof shebang === 'string' && shebang.startsWith('#!')) ||
     (typeof interpreter === 'string' && interpreter.length > 0)
+  )
 }
 
 function getProjectRoot(filePath: string | undefined): string | undefined {
@@ -214,23 +237,45 @@ function packageScriptReferencesFile(script: string, relativeFilePath: string): 
   return normalizedScript.includes(normalizedRelative) || normalizedScript.includes(`./${normalizedRelative}`)
 }
 
-function packageJsonHasFileEvidence(packageJson: PackageJsonLike | undefined, filePath: string | undefined, projectRoot: string | undefined): boolean {
+function packageJsonHasFileEvidence(
+  packageJson: PackageJsonLike | undefined,
+  filePath: string | undefined,
+  projectRoot: string | undefined
+): boolean {
   if (!packageJson || !filePath || !projectRoot) return false
-  const relativeFilePath = normalizePathForCompare(path.relative(projectRoot, filePath))
+  const normalizedRoot = normalizePathForCompare(projectRoot).replace(/\/+$/, '')
+  const normalizedTarget = normalizePathForCompare(filePath)
+  const relativeFilePath = normalizedTarget.startsWith(`${normalizedRoot}/`)
+    ? normalizedTarget.slice(normalizedRoot.length + 1)
+    : normalizePathForCompare(path.relative(projectRoot, filePath))
   const binEntries = typeof packageJson.bin === 'string' ? [packageJson.bin] : Object.values(packageJson.bin ?? {})
-  if (binEntries.some((binPath) => normalizePathForCompare(binPath).replace(/^\.\//, '') === relativeFilePath)) return true
-  return Object.values(packageJson.scripts ?? {}).some((script) => packageScriptReferencesFile(script, relativeFilePath))
+  if (binEntries.some((binPath) => normalizePathForCompare(binPath).replace(/^\.\//, '') === relativeFilePath))
+    return true
+  return Object.values(packageJson.scripts ?? {}).some((script) =>
+    packageScriptReferencesFile(script, relativeFilePath)
+  )
 }
 
 function hasCliNodeEvidence(node: BaseNode | undefined, packageJson?: PackageJsonLike, projectRoot?: string): boolean {
   const filePath = getSourcefile(node)
-  return hasCliFilePathEvidence(filePath) || hasShebangEvidence(node) || packageJsonHasFileEvidence(packageJson, filePath, projectRoot)
+  return (
+    hasCliFilePathEvidence(filePath) ||
+    hasShebangEvidence(node) ||
+    packageJsonHasFileEvidence(packageJson, filePath, projectRoot)
+  )
 }
 
-function hasCliEntrypointEvidence(entryPoint: EntryPointLike | undefined, packageJson?: PackageJsonLike, projectRoot?: string): boolean {
+function hasCliEntrypointEvidence(
+  entryPoint: EntryPointLike | undefined,
+  packageJson?: PackageJsonLike,
+  projectRoot?: string
+): boolean {
   if (!entryPoint) return false
   if (entryPoint.attribute === 'nodejs-cli') return true
-  return hasCliFilePathEvidence(entryPoint.filePath) || packageJsonHasFileEvidence(packageJson, entryPoint.filePath, projectRoot)
+  return (
+    hasCliFilePathEvidence(entryPoint.filePath) ||
+    packageJsonHasFileEvidence(packageJson, entryPoint.filePath, projectRoot)
+  )
 }
 
 function getFileSymbolFromManager(analyzer: AnalyzerLike, fileEntry: unknown): FileSymbolLike | undefined {
@@ -277,13 +322,23 @@ class NodejsCliTaintChecker extends JsTaintChecker {
   }
 
   triggerAtStartOfAnalyze(analyzer: AnalyzerLike, scope: unknown, node: unknown, state: unknown, info: unknown): void {
-    if (Config.analyzer !== 'JavaScriptAnalyzer') return
-    const { topScope, fileManager } = analyzer as AnalyzerLike & { topScope?: unknown; fileManager?: Record<string, unknown> }
+    if (Config.analyzer !== 'JavaScriptAnalyzer' || !analyzer) return
+    const { topScope, fileManager } = analyzer as AnalyzerLike & {
+      topScope?: unknown
+      fileManager?: Record<string, unknown>
+    }
     this.prepareEntryPoints(analyzer, topScope, fileManager)
-    analyzer.entryPoints?.push(...this.entryPoints)
+    if (!Array.isArray(analyzer.entryPoints)) {
+      analyzer.entryPoints = []
+    }
+    analyzer.entryPoints.push(...this.entryPoints)
   }
 
-  prepareEntryPoints(analyzer: AnalyzerLike, topScope: unknown, fileManager: Record<string, unknown> | undefined): void {
+  prepareEntryPoints(
+    analyzer: AnalyzerLike,
+    topScope: unknown,
+    fileManager: Record<string, unknown> | undefined
+  ): void {
     if (!fileManager) return
 
     for (const fileEntry of Object.values(fileManager)) {
@@ -302,25 +357,43 @@ class NodejsCliTaintChecker extends JsTaintChecker {
     }
   }
 
-  triggerAtMemberAccess(analyzer: unknown, scope: unknown, node: MemberAccess, state: unknown, info: MemberAccessInfo): void {
+  triggerAtMemberAccess(
+    analyzer: unknown,
+    scope: unknown,
+    node: MemberAccess,
+    state: unknown,
+    info: MemberAccessInfo
+  ): void {
     if (Config.analyzer !== 'JavaScriptAnalyzer') return
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info?.res) return
     this.ensurePackageEvidence(node)
-    if (!this.hasCompleteCliEvidence(node) || !info.res) return
+    if (!this.hasCompleteCliEvidence(node)) return
     if (isProcessArgvAccess(node) || isKnownCliFrameworkArgvMemberAccess(node, info.fclos)) {
       this.markCliSource(info.res, node)
     }
   }
 
-  triggerAtFunctionCallBefore(analyzer: unknown, scope: unknown, node: CallExpression, state: unknown, info: FunctionCallInfo): void {
-    if (Config.analyzer !== 'JavaScriptAnalyzer') return
+  triggerAtFunctionCallBefore(
+    analyzer: unknown,
+    scope: unknown,
+    node: CallExpression,
+    state: unknown,
+    info: FunctionCallInfo
+  ): void {
+    if (Config.analyzer !== 'JavaScriptAnalyzer' || !info) return
     this.checkSinkAtFunctionCall(node, info.fclos, info.callInfo, state)
     this.checkByFieldMatch(node, info.fclos, info.callInfo, scope, state)
   }
 
-  triggerAtFunctionCallAfter(analyzer: unknown, scope: unknown, node: CallExpression, state: unknown, info: FunctionCallInfo): void {
+  triggerAtFunctionCallAfter(
+    analyzer: unknown,
+    scope: unknown,
+    node: CallExpression,
+    state: unknown,
+    info: FunctionCallInfo
+  ): void {
     if (Config.analyzer !== 'JavaScriptAnalyzer') return
-    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info.ret) return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info?.ret) return
     this.ensurePackageEvidence(node)
     if (!this.hasCompleteCliEvidence(node)) return
     if (isProcessArgvDerivedCall(node)) {
