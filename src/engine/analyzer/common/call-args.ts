@@ -11,17 +11,17 @@ import type { BaseNode, Node } from '../../../types/uast'
 export type CallArgKind = 'positional' | 'keyword' | 'spread' | 'kwspread'
 
 export interface CallArg {
-  index: number        // original position in node.arguments
-  value: any           // evaluated result
-  node?: BaseNode      // AST node (for SourceLine)
-  name?: string        // keyword name (keyword/kwspread only)
+  index: number // original position in node.arguments
+  value: any // evaluated result
+  node?: BaseNode // AST node (for SourceLine)
+  name?: string // keyword name (keyword/kwspread only)
   kind: CallArgKind
 }
 
 export interface CallArgs {
-  receiver?: any       // MemberAccess thisObj
+  receiver?: any // MemberAccess thisObj
   args: CallArg[]
-  node?: unknown       // 调用表达式节点，用于构造稳定 callsite 维度
+  node?: unknown // 调用表达式节点，用于构造稳定 callsite 维度
 }
 
 export interface BoundParam {
@@ -67,9 +67,9 @@ export const INTERNAL_CALL: CallInfo = { callArgs: { args: [] } }
  */
 export function getLegacyArgValues(callInfo: CallInfo | undefined): any[] {
   if (!callInfo) return []
-  const callArgs = callInfo.callArgs
-  if (!callArgs) return []
-  return callArgs.args.map((a: CallArg) => a.value)
+  const args = callInfo.callArgs?.args
+  if (!Array.isArray(args)) return []
+  return args.map((a: CallArg) => a?.value)
 }
 
 /**
@@ -77,9 +77,9 @@ export function getLegacyArgValues(callInfo: CallInfo | undefined): any[] {
  */
 export function getExplicitArgCount(callInfo: CallInfo | undefined): number {
   if (!callInfo) return 0
-  const callArgs = callInfo.callArgs
-  if (!callArgs) return 0
-  return callArgs.args.filter((a: CallArg) => a.kind !== 'spread' && a.kind !== 'kwspread').length
+  const args = callInfo.callArgs?.args
+  if (!Array.isArray(args)) return 0
+  return args.filter((a: CallArg) => Boolean(a) && a.kind !== 'spread' && a.kind !== 'kwspread').length
 }
 
 /**

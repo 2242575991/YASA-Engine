@@ -24,9 +24,12 @@ function mkLiteral(v: any, parent: any): any {
     case 'function':
       res = { ast: v, parent }
       break
-    default:
-      res = new PrimitiveValue(parent.qid, ASTUtil.prettyPrint(v), v, null, 'Literal')
+    default: {
+      const printed = ASTUtil.prettyPrint(v)
+      const sid = printed || (v === '' ? '""' : String(v))
+      res = new PrimitiveValue(parent?.qid ?? '', sid, v, null, 'Literal')
       res.parent = parent
+    }
   }
   return res
 }
@@ -41,62 +44,28 @@ function mkLiteral(v: any, parent: any): any {
  * @returns {*}
  */
 function nativeCall(obj: any, f: any, argvalues: any[]): any {
+  if (!obj || typeof f !== 'function') return
+  const safeArgs = Array.isArray(argvalues) ? argvalues : []
   const fname = f.name
   // array operations
   if (Array.isArray(obj)) {
     switch (fname) {
-      //     case 'slice':
-      //     {
-      //         const len = argvalues.length;
-      //         if (len === 0) return argvalues;
-      //         const begin = argvalues[0].value;
-      //         if (!begin) return;
-      //         if (len > 1) {
-      //             let end = argvalues[1].value;
-      //             if (!end) return;
-      //             return obj.slice(begin, end);
-      //         }
-      //         else
-      //             return obj.slice(begin);
-      //     }
-      //     case 'reverse':
-      //     {
-      //         return obj.reverse();
-      //     }
-      //     case 'concat':
-      //     {
-      //         return obj.concat(argvalues);
-      //     }
       case 'push': {
-        return obj.push(argvalues)
+        return obj.push(...safeArgs)
       }
-      //     case 'pop':
-      //     {
-      //         return obj.pop();
-      //     }
-      //     case 'indexOf':
-      //     {
-      //         const i = obj.indexOf(argvalues[0]);
-      //         return {type: 'Literal', value: i, raw: i};
-      //     }
-      //     case 'lastIndexOf':
-      //     {
-      //         const i = obj.lastIndexOf(argvalues[0]);
-      //         return {type: 'Literal', value: i, raw: i};
-      //     }
     }
   } else if (obj.type === 'Literal') {
     const val = obj.value
 
     const args: any[] = []
-    for (let i = 0; i < argvalues.length; i++) {
-      if (argvalues[i].type === 'Literal')
-        args.push(argvalues[i].value) // not concrete value
+    for (let i = 0; i < safeArgs.length; i++) {
+      if (safeArgs[i] && safeArgs[i].type === 'Literal')
+        args.push(safeArgs[i].value) // concrete value
       else return
     }
 
     const res = f.apply(val, args)
-    if (res) return mkLiteral(res, val)
+    if (res !== undefined) return mkLiteral(res, obj)
   }
 }
 
@@ -111,23 +80,25 @@ function nativeCall(obj: any, f: any, argvalues: any[]): any {
  * @returns {*}
  */
 function processNativeFunction(this: any, node: any, fclos: any, argvalues: any[], state: any): any {
-  if (!fclos.sid) return
+  if (!fclos || !fclos.sid) return
 
   const { parent } = fclos
   if (!parent) return
+  const safeArgs = Array.isArray(argvalues) ? argvalues : []
 
   // array related native functions
   try {
-    const res = nativeCall(parent, fclos.ast?.node, argvalues)
-    if (res) return res
+    const res = nativeCall(parent, fclos.ast?.node, safeArgs)
+    if (res !== undefined) return res
   } catch (e) {}
 
   switch (fclos.sid) {
     case '__delete__': {
-      const cval = argvalues[0] // container value
-      const key: any = argvalues[1] // key
-      // TODO: implement _removeMemberValueDirect
-      this._removeMemberValueDirect(cval, key, state)
+      const cval = safeArgs[0] // container value
+      const key: any = safeArgs[1] // key
+      if (typeof this?._removeMemberValueDirect === 'function') {
+        this._removeMemberValueDirect(cval, key, state)
+      }
       break
     }
   }
@@ -137,8 +108,8 @@ function processNativeFunction(this: any, node: any, fclos: any, argvalues: any[
     case 'Array': {
       switch (fclos.sid) {
         case 'isArray': {
-          const val = argvalues.length == 0 ? false : Array.isArray(argvalues[0])
-          return new PrimitiveValue(parent.qid, '<isArray_res>', val, null, 'Literal')
+          const val = safeArgs.length == 0 ? false : Array.isArray(safeArgs[0])
+          return new PrimitiveValue(parent.qid ?? '', '<isArray_res>', val, null, 'Literal')
         }
       }
       break
@@ -148,16 +119,12 @@ function processNativeFunction(this: any, node: any, fclos: any, argvalues: any[
       if (!fid) break
       switch (fid) {
         case 'log':
-          // if (argvalues.length > 1 && argvalues[1].type === 'Literal')
-          //     logger.info(util.inspect(argvalues[0], {depth: argvalues[1].value}));
-          // else {
-          for (const arg of argvalues) logger.info(util.inspect(arg, { depth: 6 }))
-          // }
+          for (const arg of safeArgs) logger.info(util.inspect(arg, { depth: 6 }))
           return true
         case 'debug':
           return true
         case 'assertEqual':
-          if (argvalues[0].value !== argvalues[1].value) {
+          if (safeArgs.length < 2 || safeArgs[0]?.value !== safeArgs[1]?.value) {
             handleException(
               new Error('assertEqual fails!'),
               'Error in processNativeFunction,assertEqual fails!',
@@ -168,7 +135,7 @@ function processNativeFunction(this: any, node: any, fclos: any, argvalues: any[
       }
       if (fid.startsWith('print_')) {
         const fd = fid.substring(6)
-        for (const arg of argvalues) logger.info(util.inspect(arg[fd], { depth: 6 }))
+        for (const arg of safeArgs) logger.info(util.inspect(arg?.[fd], { depth: 6 }))
         return true
       }
     }
