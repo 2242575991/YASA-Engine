@@ -46,10 +46,7 @@ export interface CallbackModelMatchInput {
   callInfo: CallInfo
 }
 
-export type CallbackExecutionResult =
-  | { status: 'completed' }
-  | { status: 'failed' }
-  | { status: 'incomplete' }
+export type CallbackExecutionResult = { status: 'completed' } | { status: 'failed' } | { status: 'incomplete' }
 
 export interface CallbackModelDispatchInput extends CallbackModelMatchInput {
   execute: (callback: Value, callInfo: CallInfo) => CallbackExecutionResult
@@ -74,7 +71,8 @@ function isCallbackApiModel(value: unknown): value is CallbackApiModel {
   const callback = model.callback
   const hasIndex = Number.isInteger(callback?.index) && callback!.index! >= 0
   const hasKeyword = typeof callback?.keyword === 'string' && callback.keyword.length > 0
-  return typeof model.id === 'string' &&
+  return (
+    typeof model.id === 'string' &&
     model.id.length > 0 &&
     isLanguage(model.language) &&
     typeof model.matcher?.method === 'string' &&
@@ -88,6 +86,7 @@ function isCallbackApiModel(value: unknown): value is CallbackApiModel {
     model.receiverPolicy === 'preserve-callback-receiver' &&
     model.resultPolicy === 'ignore' &&
     model.dispatchPolicy === 'short-circuit-generic-fallback'
+  )
 }
 
 export function parseCallbackApiModelResource(resource: unknown, language: CallbackModelLanguage): CallbackApiModel[] {
@@ -103,7 +102,10 @@ function resolveCallbackApiModelResource(resourcePath: string): string {
   return path.resolve(__dirname, '../../../../resource/callback-model/callback-api-model.json')
 }
 
-export function loadCallbackApiModels(language: CallbackModelLanguage, resourcePath = DEFAULT_CALLBACK_MODEL_RESOURCE): CallbackApiModel[] {
+export function loadCallbackApiModels(
+  language: CallbackModelLanguage,
+  resourcePath = DEFAULT_CALLBACK_MODEL_RESOURCE
+): CallbackApiModel[] {
   const absolutePath = resolveCallbackApiModelResource(resourcePath)
   const cached = callbackApiModelCache.get(absolutePath)
   if (cached) return cached.filter((model) => model.language === language)
@@ -142,13 +144,19 @@ function findCallbackArg(model: CallbackApiModel, args: CallArg[]): CallArg | un
 function rebaseTailArgs(model: CallbackApiModel, args: CallArg[], callbackArg: CallArg): CallArg[] {
   if (model.argumentMapping !== 'tail') return []
   return args
-    .filter((arg) => arg !== callbackArg && arg.index > callbackArg.index)
+    .filter((arg) => arg && arg !== callbackArg && arg.index > callbackArg.index)
+    .slice()
+    .sort((left, right) => left.index - right.index)
     .map((arg, index) => ({ ...arg, index }))
 }
 
-export function findCallbackApiModel(input: CallbackModelMatchInput, models = loadCallbackApiModels(input.language)): CallbackApiModel | undefined {
-  const args = input.callInfo.callArgs?.args
-  if (!args) return undefined
+export function findCallbackApiModel(
+  input: CallbackModelMatchInput,
+  models = loadCallbackApiModels(input.language)
+): CallbackApiModel | undefined {
+  if (!input || !Array.isArray(input.receiverIdentities)) return undefined
+  const args = input.callInfo?.callArgs?.args
+  if (!Array.isArray(args)) return undefined
   return models.find((model) => {
     if (model.language !== input.language) return false
     if (model.matcher.method !== input.methodName) return false
@@ -161,12 +169,19 @@ export function findCallbackApiModel(input: CallbackModelMatchInput, models = lo
 function isExecutableCallback(value: Value | undefined): value is Value {
   if (!value) return false
   if (value.vtype === 'fclos') return true
-  return value.vtype === 'union' && Array.isArray(value.value) && value.value.some((member: Value | undefined) => member?.vtype === 'fclos')
+  return (
+    value.vtype === 'union' &&
+    Array.isArray(value.value) &&
+    value.value.some((member: Value | undefined) => member?.vtype === 'fclos')
+  )
 }
 
-export function buildCallbackCallInfo(model: CallbackApiModel, callInfo: CallInfo): { callback: Value, callInfo: CallInfo } | undefined {
-  const args = callInfo.callArgs?.args
-  if (!args) return undefined
+export function buildCallbackCallInfo(
+  model: CallbackApiModel,
+  callInfo: CallInfo
+): { callback: Value; callInfo: CallInfo } | undefined {
+  const args = callInfo?.callArgs?.args
+  if (!Array.isArray(args)) return undefined
   const callbackArg = findCallbackArg(model, args)
   if (!callbackArg || !isExecutableCallback(callbackArg.value)) return undefined
   return {
@@ -182,12 +197,18 @@ export function buildCallbackCallInfo(model: CallbackApiModel, callInfo: CallInf
   }
 }
 
-export function getCallbackApiExecution(input: CallbackModelMatchInput, models = loadCallbackApiModels(input.language)): CallbackExecutionInfo | undefined {
+export function getCallbackApiExecution(
+  input: CallbackModelMatchInput,
+  models = loadCallbackApiModels(input.language)
+): CallbackExecutionInfo | undefined {
   const model = findCallbackApiModel(input, models)
   return model ? buildCallbackCallInfo(model, input.callInfo) : undefined
 }
 
-export function dispatchCallbackApiModel(input: CallbackModelDispatchInput, models = loadCallbackApiModels(input.language)): boolean {
+export function dispatchCallbackApiModel(
+  input: CallbackModelDispatchInput,
+  models = loadCallbackApiModels(input.language)
+): boolean {
   const callbackCall = getCallbackApiExecution(input, models)
   if (!callbackCall) return false
   return input.execute(callbackCall.callback, callbackCall.callInfo).status === 'completed'

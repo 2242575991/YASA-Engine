@@ -15,7 +15,7 @@ class CrossCallVisited {
   private maxEntries: number
 
   constructor(maxEntries: number = CROSS_CALL_VISITED_MAX_ENTRIES) {
-    this.maxEntries = maxEntries
+    this.maxEntries = Number.isFinite(maxEntries) ? Math.max(1, Math.floor(maxEntries)) : CROSS_CALL_VISITED_MAX_ENTRIES
   }
 
   /** 命中返回 true；命中会刷新到 Map 末尾以维持 LRU 顺序。 */
@@ -62,15 +62,22 @@ const crossCallVisited = new CrossCallVisited()
  */
 function buildCrossCallVisitedKey(
   bucketKey: string,
-  taint: {
-    getTags?: () => string[]
-    getTrace?: (tag: string) => { file?: string; line?: unknown; tag?: string; affectedNodeName?: string }[] | null
-  } | null | undefined,
+  taint:
+    | {
+        getTags?: () => string[]
+        getTrace?: (tag: string) => { file?: string; line?: unknown; tag?: string; affectedNodeName?: string }[] | null
+      }
+    | null
+    | undefined
 ): string | null {
+  if (!bucketKey || typeof bucketKey !== 'string') {
+    return null
+  }
   if (!taint || typeof taint.getTags !== 'function' || typeof taint.getTrace !== 'function') {
     return null
   }
-  const tags = taint.getTags()
+  const rawTags: unknown = taint.getTags()
+  const tags = Array.isArray(rawTags) ? rawTags : rawTags instanceof Set ? [...rawTags] : []
   if (tags.length === 0) return null
   const perTagKeys: string[] = []
   for (const tag of tags) {
