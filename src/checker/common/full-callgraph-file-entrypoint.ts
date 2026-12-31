@@ -20,14 +20,13 @@ const { performanceTracker } = require('../../util/performance-tracker')
  * @param ast
  */
 function printLoc(ast: any): string {
-  let sourcefile: string
-  sourcefile = ast?.loc?.sourcefile
-  if (sourcefile) {
-    const splits = sourcefile.split('/')
+  let sourcefile: string | undefined = ast?.loc?.sourcefile
+  if (typeof sourcefile === 'string' && sourcefile.length > 0) {
+    const splits = sourcefile.split(/[\\/]/)
     sourcefile = splits[splits.length - 1]
   }
-  const startLine = ast && ast?.loc?.start.line
-  const endLine = ast && ast?.loc?.end.line
+  const startLine = ast?.loc?.start?.line
+  const endLine = ast?.loc?.end?.line
 
   return ` \\n[${sourcefile} : ${startLine}_${endLine}]`
 }
@@ -63,12 +62,14 @@ function prettyPrint(
     // pretty print fdef
     name = fdef.name || '<anonymous>'
     // try to attach namespace
-    if (fclos && fclos.__proto__.constructor.name !== 'BVTValue') {
+    const protoCtorName =
+      fclos && typeof fclos === 'object' ? Object.getPrototypeOf(fclos)?.constructor?.name : undefined
+    if (fclos && protoCtorName !== 'BVTValue') {
       if (fclos.vtype === 'class') {
         // e.g. javascript function class
         name = `new ${name}`
-      } else if (fclos.parent?.vtype === 'class' || fclos.parent?.ast.fdef?.type === 'ClassDefinition') {
-        const nsDef = fclos.parent.ast.fdef
+      } else if (fclos.parent?.vtype === 'class' || fclos.parent?.ast?.fdef?.type === 'ClassDefinition') {
+        const nsDef = fclos.parent?.ast?.fdef
         let nsName = nsDef?.name || '<anonymous>'
         if (fclos.parent.qid) {
           nsName = fclos.parent.qid
@@ -106,6 +107,9 @@ function prettyPrint(
  * @returns 包含 funcDef 和 funcSymbol 的对象
  */
 function restoreNodeFromReferences(node: any, astManager?: any, symbolTable?: any): { funcDef: any; funcSymbol: any } {
+  if (!node) {
+    return { funcDef: undefined, funcSymbol: undefined }
+  }
   const funcDef =
     node.opts?.funcDefNodehash && astManager ? astManager.get(node.opts.funcDefNodehash) : node.opts?.funcDef
   const funcSymbol =
@@ -118,79 +122,89 @@ function restoreNodeFromReferences(node: any, astManager?: any, symbolTable?: an
  * @param analyzer
  */
 function makeFullCallGraph(analyzer: any): void {
+  if (!analyzer) return
   performanceTracker.start(`startAnalyze.makeFullCallGraph(BySymbolInterpret)`)
-  config.loadDefaultRule = false
-  config.loadExternalRule = false
-  config.makeAllCG = true
-  const newCheckerManager = new CheckerManager(undefined, undefined, undefined, undefined, BasicRuleHandler)
-  newCheckerManager.doRegister(callGraphRule, newCheckerManager)
-  config.loadDefaultRule = true
-  config.loadExternalRule = true
+  const backupLoadDefault = config.loadDefaultRule
+  const backupLoadExternal = config.loadExternalRule
   const backupCheckerManager = analyzer.checkerManager
-  analyzer.checkerManager = newCheckerManager
-  analyzer.ainfo.callgraph = analyzer.ainfo.callgraph || new Graph()
-  if (analyzer.ainfo.callgraph && Object.keys(analyzer.topScope.context.funcs).length > 0) {
-    const alreadyCheckList: any[] = [] // 分析过的callnode一定会出现在nodes中
-    for (const node of analyzer.ainfo.callgraph.nodes.values()) {
-      // 从 UUID 还原 funcSymbol
-      if (node.opts?.funcSymbolUuid) {
-        const funcSymbol = analyzer.symbolTable.get(node.opts.funcSymbolUuid)
-        if (funcSymbol) {
-          alreadyCheckList.push(funcSymbol)
+  try {
+    config.loadDefaultRule = false
+    config.loadExternalRule = false
+    config.makeAllCG = true
+    const newCheckerManager = new CheckerManager(undefined, undefined, undefined, undefined, BasicRuleHandler)
+    newCheckerManager.doRegister(callGraphRule, newCheckerManager)
+    config.loadDefaultRule = backupLoadDefault ?? true
+    config.loadExternalRule = backupLoadExternal ?? true
+    analyzer.checkerManager = newCheckerManager
+    analyzer.ainfo = analyzer.ainfo || {}
+    analyzer.ainfo.callgraph = analyzer.ainfo.callgraph || new Graph()
+    const funcs = analyzer.topScope?.context?.funcs
+    if (analyzer.ainfo.callgraph && funcs && typeof funcs === 'object' && Object.keys(funcs).length > 0) {
+      const alreadyCheckList: any[] = [] // 分析过的callnode一定会出现在nodes中
+      for (const node of analyzer.ainfo.callgraph.nodes.values()) {
+        // 从 UUID 还原 funcSymbol
+        if (node?.opts?.funcSymbolUuid && analyzer.symbolTable) {
+          const funcSymbol = analyzer.symbolTable.get(node.opts.funcSymbolUuid)
+          if (funcSymbol) {
+            alreadyCheckList.push(funcSymbol)
+          }
         }
       }
-    }
-    let totalCount = 0
-    Object.entries(analyzer.topScope.context.funcs).forEach(([key, funcSymbol]) => {
-      const funcSymbolAny = funcSymbol as any
-      if (
-        !alreadyCheckList.includes(funcSymbolAny) &&
-        funcSymbolAny.ast.fdef &&
-        funcSymbolAny.ast.fdef.type === 'FunctionDefinition'
-      ) {
-        totalCount += 1
-      }
-    })
-    let analyzedCount = 0
-    let already10Percent = false
-    let already30Percent = false
-    let already70Percent = false
-    logger.info('makeAllCG-start')
-    Object.entries(analyzer.topScope.context.funcs).forEach(([key, funcSymbol]) => {
-      analyzedCount += 1
-      if (analyzedCount > totalCount * 0.1 && !already10Percent) {
-        logger.info('\tmakeAllCG-10%')
-        already10Percent = true
-      }
-      if (analyzedCount > totalCount * 0.3 && !already30Percent) {
-        logger.info('\tmakeAllCG-30%')
-        already30Percent = true
-      }
+      let totalCount = 0
+      Object.entries(funcs).forEach(([, funcSymbol]) => {
+        const funcSymbolAny = funcSymbol as any
+        if (
+          !alreadyCheckList.includes(funcSymbolAny) &&
+          funcSymbolAny?.ast?.fdef &&
+          funcSymbolAny.ast.fdef.type === 'FunctionDefinition'
+        ) {
+          totalCount += 1
+        }
+      })
+      let analyzedCount = 0
+      let already10Percent = false
+      let already30Percent = false
+      let already70Percent = false
+      logger.info('makeAllCG-start')
+      Object.entries(funcs).forEach(([, funcSymbol]) => {
+        analyzedCount += 1
+        if (analyzedCount > totalCount * 0.1 && !already10Percent) {
+          logger.info('\tmakeAllCG-10%')
+          already10Percent = true
+        }
+        if (analyzedCount > totalCount * 0.3 && !already30Percent) {
+          logger.info('\tmakeAllCG-30%')
+          already30Percent = true
+        }
 
-      if (analyzedCount > totalCount * 0.7 && !already70Percent) {
-        logger.info('\tmakeAllCG-70%')
-        already70Percent = true
-      }
-      const funcSymbolAny2 = funcSymbol as any
-      if (
-        !alreadyCheckList.includes(funcSymbolAny2) &&
-        funcSymbolAny2.ast.fdef &&
-        funcSymbolAny2.ast.fdef.type === 'FunctionDefinition'
-      ) {
-        alreadyCheckList.push(funcSymbolAny2)
-        analyzer.executeCall(
-          funcSymbolAny2.ast.fdef,
-          funcSymbolAny2,
-          analyzer.initState(funcSymbolAny2.parent),
-          funcSymbolAny2.parent
-        )
-      }
-    })
-    logger.info('\tmakeAllCG-100%')
+        if (analyzedCount > totalCount * 0.7 && !already70Percent) {
+          logger.info('\tmakeAllCG-70%')
+          already70Percent = true
+        }
+        const funcSymbolAny2 = funcSymbol as any
+        if (
+          !alreadyCheckList.includes(funcSymbolAny2) &&
+          funcSymbolAny2?.ast?.fdef &&
+          funcSymbolAny2.ast.fdef.type === 'FunctionDefinition'
+        ) {
+          alreadyCheckList.push(funcSymbolAny2)
+          analyzer.executeCall(
+            funcSymbolAny2.ast.fdef,
+            funcSymbolAny2,
+            analyzer.initState(funcSymbolAny2.parent),
+            funcSymbolAny2.parent
+          )
+        }
+      })
+      logger.info('\tmakeAllCG-100%')
+    }
+  } finally {
+    analyzer.checkerManager = backupCheckerManager
+    config.makeAllCG = false
+    config.loadDefaultRule = backupLoadDefault ?? true
+    config.loadExternalRule = backupLoadExternal ?? true
+    performanceTracker.end(`startAnalyze.makeFullCallGraph(BySymbolInterpret)`)
   }
-  analyzer.checkerManager = backupCheckerManager
-  config.makeAllCG = false
-  performanceTracker.end(`startAnalyze.makeFullCallGraph(BySymbolInterpret)`)
 }
 
 /**
@@ -336,10 +350,7 @@ function getOwnerClassQid(funcSymbol: any): string | undefined {
  * @param qid
  * @param classHierarchyMap
  */
-function isConcreteClassByHierarchy(
-  qid: string | undefined,
-  classHierarchyMap: Map<string, ClassHierarchy>
-): boolean {
+function isConcreteClassByHierarchy(qid: string | undefined, classHierarchyMap: Map<string, ClassHierarchy>): boolean {
   if (!qid) return false
   if (qid === 'Object' || qid === 'java.lang.Object') return false
   let h = classHierarchyMap.get(qid)
@@ -559,12 +570,21 @@ function applyCallerAwareSpecialization(
   }
 }
 
+function stripMaindirPrefix(sourcefile: string | undefined): string | undefined {
+  if (typeof sourcefile !== 'string') return sourcefile
+  const prefix = typeof config.maindirPrefix === 'string' ? config.maindirPrefix : ''
+  return prefix.length > 0 && sourcefile.startsWith(prefix) ? sourcefile.substring(prefix.length) : sourcefile
+}
+
 /**
  * 从CallGraph中拿取边界作为全func类型的Entrypoint
  * @param callGraph
  * @param analyzer
  */
 function getAllEntryPointsUsingCallGraph(callGraph: any, analyzer?: any): any[] {
+  if (!callGraph?.nodes || !callGraph?.edges) {
+    return []
+  }
   const entryPoints = {
     fclosEntryPoints: new Map<string, any>(),
   }
@@ -573,6 +593,7 @@ function getAllEntryPointsUsingCallGraph(callGraph: any, analyzer?: any): any[] 
 
   for (const f of callGraph.nodes.keys()) {
     const thisNode = callGraph.nodes.get(f)
+    if (!thisNode) continue
     // 从 nodehash 和 UUID 还原 funcDef 和 funcSymbol
     const thisNodeFuncDef =
       thisNode.opts?.funcDefNodehash && astManager
@@ -589,8 +610,9 @@ function getAllEntryPointsUsingCallGraph(callGraph: any, analyzer?: any): any[] 
     let hasCalled = false
     for (const ek of callGraph.edges.keys()) {
       // 需要准确比较ast上的loc，因为函数符号值由于有new等问题不一定是同一个
-      const targetNode = callGraph.nodes.get(callGraph.edges.get(ek).targetNodeId)
-      if (thisNode && targetNode && !callGraph.edges.get(ek)?.sourceNodeId.includes('entry_point')) {
+      const edge = callGraph.edges.get(ek)
+      const targetNode = edge ? callGraph.nodes.get(edge.targetNodeId) : undefined
+      if (thisNode && targetNode && !edge?.sourceNodeId?.includes('entry_point')) {
         // 从 nodehash 还原 targetNode 的 funcDef
         const targetNodeFuncDef =
           targetNode.opts?.funcDefNodehash && astManager
@@ -619,10 +641,8 @@ function getAllEntryPointsUsingCallGraph(callGraph: any, analyzer?: any): any[] 
     const entryPoint = new EntryPoint(constValue.ENGIN_START_FUNCALL)
     entryPoint.scopeVal = entry.parent
     entryPoint.argValues = []
-    entryPoint.functionName = entry.ast.fdef?.id?.name
-    entryPoint.filePath = entry.ast.fdef?.loc?.sourcefile?.startsWith(config.maindirPrefix)
-      ? entry.ast.fdef?.loc?.sourcefile?.substring(config.maindirPrefix.length)
-      : entry.ast.fdef?.loc?.sourcefile
+    entryPoint.functionName = entry.ast?.fdef?.id?.name
+    entryPoint.filePath = stripMaindirPrefix(entry.ast?.fdef?.loc?.sourcefile)
     entryPoint.attribute = 'fullCallGraphMade'
     entryPoint.packageName = undefined
     entryPoint.entryPointSymVal = entry
@@ -638,9 +658,10 @@ function getAllEntryPointsUsingCallGraph(callGraph: any, analyzer?: any): any[] 
 function getAllFileEntryPointsUsingFileManager(analyzer: any): any[] {
   const entryPoints: any[] = []
   if (options.language === 'python' || options.language === 'javascript') {
-    if (analyzer?.fileManager) {
-      Object.values(analyzer?.fileManager).forEach((fileEntry: any) => {
-        const fileUuid = typeof fileEntry === 'string' ? fileEntry : fileEntry.uuid
+    if (analyzer?.fileManager && analyzer?.symbolTable) {
+      Object.values(analyzer.fileManager).forEach((fileEntry: any) => {
+        const fileUuid = typeof fileEntry === 'string' ? fileEntry : fileEntry?.uuid
+        if (!fileUuid) return
         const file = analyzer.symbolTable.get(fileUuid)
         if (!file?.ast?.node || file.ast.node.type !== 'CompileUnit') return
         const entryPoint = new EntryPoint(constValue.ENGIN_START_FILE_BEGIN)
@@ -672,7 +693,7 @@ function getEntryPointsUsingCallGraphByKeyWords(
   analyzer?: any
 ): any[] {
   const newEntryPointList: any[] = []
-  if (!callGraph || !keywords || !Array.isArray(keywords)) {
+  if (!callGraph?.nodes || !keywords || !Array.isArray(keywords)) {
     return newEntryPointList
   }
   const astManager = analyzer?.astManager
@@ -682,7 +703,6 @@ function getEntryPointsUsingCallGraphByKeyWords(
     const alreadyCalculate: any[] = []
     const nodes = getNodeInCallGraphByKeyword(keyword, callGraph.nodes, astManager)
     for (const node of nodes) {
-      // const node = getNodeInCallGraphByKeyword(keyword, callGraph.nodes)
       if (node) {
         const fclosNodes = getFclosEntryPointsUsingCallGraphByTargetNode(
           node.id,
@@ -698,10 +718,8 @@ function getEntryPointsUsingCallGraphByKeyWords(
             const entryPoint = new EntryPoint(constValue.ENGIN_START_FUNCALL)
             entryPoint.scopeVal = entry.parent
             entryPoint.argValues = []
-            entryPoint.functionName = entry.ast.fdef?.id?.name
-            entryPoint.filePath = entry.ast.fdef?.loc?.sourcefile?.startsWith(config.maindirPrefix)
-              ? entry.ast.fdef?.loc?.sourcefile?.substring(config.maindirPrefix.length)
-              : entry.ast.fdef?.loc?.sourcefile
+            entryPoint.functionName = entry.ast?.fdef?.id?.name
+            entryPoint.filePath = stripMaindirPrefix(entry.ast?.fdef?.loc?.sourcefile)
             entryPoint.attribute = 'FuncEntryPointByLoc'
             entryPoint.packageName = undefined
             entryPoint.entryPointSymVal = entry
@@ -711,21 +729,23 @@ function getEntryPointsUsingCallGraphByKeyWords(
       }
     }
 
-    for (const fileEntry of Object.values(fileManager)) {
-      const fileUuid = typeof fileEntry === 'string' ? fileEntry : (fileEntry as any).uuid
-      const file = symbolTable?.get(fileUuid)
-      if (!file) continue
-      const content = sourceLine.getCodeBySourceFile(file?.ast?.node?.loc?.sourcefile)
-      if (content.includes(keyword)) {
-        const entryPoint = new EntryPoint(constValue.ENGIN_START_FILE_BEGIN)
-        entryPoint.scopeVal = file
-        entryPoint.argValues = undefined
-        entryPoint.functionName = undefined
-        entryPoint.filePath = file?.ast?.node?.sourcefile || file?.ast?.node?.loc?.sourcefile
-        entryPoint.attribute = 'FileEntryPointByLoc'
-        entryPoint.packageName = undefined
-        entryPoint.entryPointSymVal = file
-        newEntryPointList.push(entryPoint)
+    if (fileManager && typeof fileManager === 'object') {
+      for (const fileEntry of Object.values(fileManager)) {
+        const fileUuid = typeof fileEntry === 'string' ? fileEntry : (fileEntry as any)?.uuid
+        const file = fileUuid ? symbolTable?.get(fileUuid) : undefined
+        if (!file) continue
+        const content = sourceLine.getCodeBySourceFile(file?.ast?.node?.loc?.sourcefile)
+        if (typeof content === 'string' && content.includes(keyword)) {
+          const entryPoint = new EntryPoint(constValue.ENGIN_START_FILE_BEGIN)
+          entryPoint.scopeVal = file
+          entryPoint.argValues = undefined
+          entryPoint.functionName = undefined
+          entryPoint.filePath = file?.ast?.node?.sourcefile || file?.ast?.node?.loc?.sourcefile
+          entryPoint.attribute = 'FileEntryPointByLoc'
+          entryPoint.packageName = undefined
+          entryPoint.entryPointSymVal = file
+          newEntryPointList.push(entryPoint)
+        }
       }
     }
   }
@@ -741,14 +761,14 @@ function getEntryPointsUsingCallGraphByKeyWords(
  */
 function getEntryPointsUsingCallGraphByLoc(locs: any[], callGraph: any, fileManager: any, analyzer?: any): any[] {
   const newEntryPointList: any[] = []
-  if (!callGraph || !locs || !Array.isArray(locs)) {
+  if (!callGraph?.nodes || !locs || !Array.isArray(locs)) {
     return newEntryPointList
   }
   const astManager = analyzer?.astManager
   const symbolTable = analyzer?.symbolTable
 
   for (const loc of locs) {
-    if (!loc.sourcefile || !loc.start?.line || !loc.end?.line) {
+    if (!loc?.sourcefile || !loc.start?.line || !loc.end?.line) {
       continue
     }
     const alreadyCalculate: any[] = []
@@ -768,21 +788,19 @@ function getEntryPointsUsingCallGraphByLoc(locs: any[], callGraph: any, fileMana
           const entryPoint = new EntryPoint(constValue.ENGIN_START_FUNCALL)
           entryPoint.scopeVal = entry.parent
           entryPoint.argValues = []
-          entryPoint.functionName = entry.ast.fdef?.id?.name
-          entryPoint.filePath = entry.ast.fdef?.loc?.sourcefile?.startsWith(config.maindirPrefix)
-            ? entry.ast.fdef?.loc?.sourcefile?.substring(config.maindirPrefix.length)
-            : entry.ast.fdef?.loc?.sourcefile
+          entryPoint.functionName = entry.ast?.fdef?.id?.name
+          entryPoint.filePath = stripMaindirPrefix(entry.ast?.fdef?.loc?.sourcefile)
           entryPoint.attribute = 'FuncEntryPointByLoc'
           entryPoint.packageName = undefined
           entryPoint.entryPointSymVal = entry
           newEntryPointList.push(entryPoint)
         }
       }
-    } else {
+    } else if (fileManager && typeof fileManager === 'object') {
       const fileEntry = fileManager[loc.sourcefile]
       if (fileEntry) {
-        const fileUuid = typeof fileEntry === 'string' ? fileEntry : (fileEntry as any).uuid
-        const file = symbolTable?.get(fileUuid)
+        const fileUuid = typeof fileEntry === 'string' ? fileEntry : (fileEntry as any)?.uuid
+        const file = fileUuid ? symbolTable?.get(fileUuid) : undefined
         if (file) {
           const entryPoint = new EntryPoint(constValue.ENGIN_START_FILE_BEGIN)
           entryPoint.scopeVal = file
@@ -887,11 +905,11 @@ function getNodeInCallGraphByLoc(loc: any, nodes: any, astManager?: any): any {
   let tempStartLine = -1
   let tempEndLine = Number.MAX_VALUE
   let tempKey
-  if (!loc.sourcefile || !loc.start?.line || !loc.end?.line || !nodes || nodes.length === 0) {
+  if (!loc?.sourcefile || !loc.start?.line || !loc.end?.line || !nodes || nodes.size === 0) {
     return null
   }
   for (const key of nodes.keys()) {
-    if (key.includes('\\n[')) {
+    if (typeof key === 'string' && key.includes('\\n[')) {
       const node = nodes.get(key)
       const { funcDef } = restoreNodeFromReferences(node, astManager)
       const filename = funcDef?.loc?.sourcefile
@@ -918,16 +936,16 @@ function getNodeInCallGraphByLoc(loc: any, nodes: any, astManager?: any): any {
  */
 function getNodeInCallGraphByKeyword(keyword: string, nodes: any, astManager?: any): any[] {
   const result: any[] = []
-  if (keyword === '') {
+  if (!keyword || !nodes || typeof nodes.keys !== 'function') {
     return result
   }
   for (const key of nodes.keys()) {
-    if (key.includes('\\n[')) {
+    if (typeof key === 'string' && key.includes('\\n[')) {
       const node = nodes.get(key)
       const { funcDef } = restoreNodeFromReferences(node, astManager)
       if (funcDef) {
         const content = sourceLine.getCodeByLocation(funcDef?.loc)
-        if (content.includes(keyword)) {
+        if (typeof content === 'string' && content.includes(keyword)) {
           result.push(node)
         }
       }
