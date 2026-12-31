@@ -39,18 +39,18 @@ type RuleConfigBlock = {
 }
 
 // fclos.qid 匹配规则
-const ARGPARSE_QID_PATTERN = /\.argparse\.ArgumentParser\(.*\)\.(parse_args|parse_known_args)$/
-const OPTPARSE_QID_PATTERN = /\.optparse\.OptionParser\(.*\)\.(parse_args|parse_known_args)$/
-const INPUT_QID_PATTERN = /\.(input|raw_input)$/
-const GETOPT_QID_PATTERN = /\.getopt\.(getopt|gnu_getopt)$/
-const OS_GETENV_QID_PATTERN = /\.os\.getenv$/
-const OS_ENVIRON_GET_QID_PATTERN = /\.os\.environ\.get$/
-const SYS_STDIN_QID_PATTERN = /\.sys\.stdin\.(read|readline|readlines)$/
+const ARGPARSE_QID_PATTERN = /(?:^|\.)argparse\.ArgumentParser\(.*\)\.(parse_args|parse_known_args)$/
+const OPTPARSE_QID_PATTERN = /(?:^|\.)optparse\.OptionParser\(.*\)\.(parse_args|parse_known_args)$/
+const INPUT_QID_PATTERN = /(?:^|\.)(input|raw_input)$/
+const GETOPT_QID_PATTERN = /(?:^|\.)getopt\.(getopt|gnu_getopt)$/
+const OS_GETENV_QID_PATTERN = /(?:^|\.)os\.getenv$/
+const OS_ENVIRON_GET_QID_PATTERN = /(?:^|\.)os\.environ\.get$/
+const SYS_STDIN_QID_PATTERN = /(?:^|\.)sys\.stdin\.(read|readline|readlines)$/
 
 // 文件 I/O source：open() / io.open() / codecs.open() 返回文件句柄，携带本地文件内容
-const FILE_OPEN_QID_PATTERN = /\.(open|io\.open|codecs\.open)$/
+const FILE_OPEN_QID_PATTERN = /(?:^|\.)(open|io\.open|codecs\.open)$/
 // pathlib 文件读取
-const PATHLIB_READ_QID_PATTERN = /\.Path.*\.(read_text|read_bytes|read)$/
+const PATHLIB_READ_QID_PATTERN = /(?:^|\.)Path.*\.(read_text|read_bytes|read)$/
 
 const SCRIPT_SOURCE_QID_PATTERNS = [
   ARGPARSE_QID_PATTERN,
@@ -70,7 +70,14 @@ function mergeRuleSection(target: Record<string, unknown>, source?: Record<strin
     const current = target[key]
     if (Array.isArray(current) && Array.isArray(value)) {
       target[key] = current.concat(value)
-    } else if (current && value && typeof current === 'object' && typeof value === 'object' && !Array.isArray(current) && !Array.isArray(value)) {
+    } else if (
+      current &&
+      value &&
+      typeof current === 'object' &&
+      typeof value === 'object' &&
+      !Array.isArray(current) &&
+      !Array.isArray(value)
+    ) {
       mergeRuleSection(current as Record<string, unknown>, value as Record<string, unknown>)
     } else if (typeof value !== 'undefined') {
       target[key] = value
@@ -91,7 +98,7 @@ function mergeRuleConfigBlock(target: RuleConfigBlock, source?: RuleConfigBlock)
 }
 
 function normalizePathForSkillCheck(filePath: string): string {
-  return filePath.replace(/\\/g, '/')
+  return filePath.replace(/\\/g, '/').replace(/^([a-z]):/, (_match: string, drive: string) => `${drive.toUpperCase()}:`)
 }
 
 const SKILL_SCRIPT_PATH_SEGMENTS = ['.claude/skills/', '.codex/skills/', '.codefuse/skills/', '.skills/']
@@ -124,11 +131,15 @@ class ScriptTaintChecker extends PythonTaintAbstractChecker {
 
   triggerAtStartOfAnalyze(analyzer: AnalyzerLike, scope: unknown, node: unknown, state: unknown, info: unknown): void {
     this.addSourceTagForcheckerRuleConfigContent('PYTHON_INPUT', this.checkerRuleConfigContent)
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !analyzer) return
     const fullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
-    let fullFileEntrypoint: EntryPointLike[] = fullCallGraphFileEntryPoint.getAllFileEntryPointsUsingFileManager(analyzer)
+    let fullFileEntrypoint: EntryPointLike[] =
+      fullCallGraphFileEntryPoint.getAllFileEntryPointsUsingFileManager(analyzer)
     if (this.skillPathOnly) {
       fullFileEntrypoint = fullFileEntrypoint.filter((entryPoint) => this.shouldAnalyzeFile(entryPoint.filePath))
+    }
+    if (!Array.isArray(analyzer.entryPoints)) {
+      analyzer.entryPoints = []
     }
     analyzer.entryPoints.push(...fullFileEntrypoint)
   }
@@ -140,6 +151,7 @@ class ScriptTaintChecker extends PythonTaintAbstractChecker {
     state: unknown,
     info: FunctionCallAfterInfo
   ): void {
+    if (!info) return
     super.triggerAtFunctionCallAfter(analyzer, scope, node, state, info)
     const { fclos, ret } = info
     if (Config.entryPointMode === 'ONLY_CUSTOM' || !fclos || !ret) return
@@ -163,21 +175,17 @@ class ScriptTaintChecker extends PythonTaintAbstractChecker {
     state: unknown,
     info: MemberAccessInfo
   ): void {
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !info?.res || !node) return
     if (!this.shouldAnalyzeNode(node)) return
 
-    // sys.argv
-    if (AstUtil.prettyPrintAST(node) === 'sys.argv') {
-      markTaintSource(info.res, { path: node, kind: 'PYTHON_INPUT' })
-    }
-
-    // os.environ
-    if (AstUtil.prettyPrintAST(node) === 'os.environ') {
+    const prettyNode = AstUtil.prettyPrintAST(node)
+    if (prettyNode === 'sys.argv' || prettyNode === 'os.environ') {
       markTaintSource(info.res, { path: node, kind: 'PYTHON_INPUT' })
     }
   }
 
-  protected shouldAnalyzeNode(node: AstNodeLike): boolean {
+  protected shouldAnalyzeNode(node?: AstNodeLike): boolean {
+    if (!node) return false
     return this.shouldAnalyzeFile(node.loc?.sourcefile || node.sourcefile)
   }
 

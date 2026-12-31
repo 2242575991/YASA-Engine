@@ -39,27 +39,76 @@ export function isAgentUniverseMetadataKey(key: string | undefined): boolean {
   return AU_METADATA_KEYS.has(normalizeKey(key))
 }
 
-function extractLiteralString(node: unknown): string | undefined {
-  const record = asRecord(node)
-  if (record?.type !== 'Literal') return undefined
-  const value = record.value
-  return typeof value === 'string' ? value : undefined
+function extractStringValue(candidate: unknown): string | undefined {
+  const record = asRecord(candidate)
+  if (!record) return undefined
+  if (record.type === 'Literal' && typeof record.value === 'string') {
+    return record.value
+  }
+  if ((record.vtype === 'primitive' || record.literalType === 'string') && typeof record.value === 'string') {
+    return record.value
+  }
+  return undefined
+}
+
+function extractKeywordAstArgKey(argNode: unknown): string | undefined {
+  const record = asRecord(argNode)
+  if (!record) return undefined
+  const kwName =
+    (typeof record.name === 'string' ? record.name : undefined) ??
+    getStringField(record.name, 'name') ??
+    getStringField(record.key, 'name') ??
+    getStringField(record.left, 'name')
+  if (kwName !== 'key') return undefined
+  return extractStringValue(record.value ?? record.right)
 }
 
 function extractGetDataKey(node: unknown, callInfo: unknown): string | undefined {
   const nodeRecord = asRecord(node)
-  const hasAstArguments = Array.isArray(nodeRecord?.arguments) && (nodeRecord!.arguments as unknown[]).length > 0
-  const positionalArg = hasAstArguments ? (nodeRecord!.arguments as unknown[])[0] : undefined
-  const directKey = extractLiteralString(positionalArg)
-  if (directKey) return directKey
-  if (hasAstArguments) return undefined
-  const callArgs = asRecord(callInfo)?.args
-  if (!Array.isArray(callArgs)) return undefined
-  const firstArg = callArgs.find((arg: unknown) => {
-    const record = asRecord(arg)
-    return record?.kind === 'positional' && record?.index === 0
-  })
-  return extractLiteralString(asRecord(firstArg)?.value)
+  if (Array.isArray(nodeRecord?.arguments)) {
+    const astArgs = nodeRecord.arguments as unknown[]
+    if (astArgs.length > 0) {
+      const directKey = extractStringValue(astArgs[0])
+      if (directKey !== undefined) return directKey
+      for (const astArg of astArgs) {
+        const kwKey = extractKeywordAstArgKey(astArg)
+        if (kwKey !== undefined) return kwKey
+      }
+    }
+  }
+
+  const callInfoRecord = asRecord(callInfo)
+  const nestedCallArgs = asRecord(callInfoRecord?.callArgs)?.args
+  const callArgs = Array.isArray(nestedCallArgs)
+    ? nestedCallArgs
+    : Array.isArray(callInfoRecord?.args)
+      ? (callInfoRecord.args as unknown[])
+      : undefined
+
+  if (Array.isArray(callArgs)) {
+    const matchedArg = callArgs.find((arg: unknown) => {
+      const record = asRecord(arg)
+      if (!record) return false
+      if (record.kind === 'keyword') return record.name === 'key'
+      if (record.kind === 'positional' || typeof record.kind === 'undefined') return record.index === 0
+      return false
+    })
+    const argRecord = asRecord(matchedArg)
+    const fromArg = extractStringValue(argRecord?.value) ?? extractStringValue(argRecord?.node)
+    if (fromArg !== undefined) return fromArg
+  }
+
+  const boundParams = asRecord(callInfoRecord?.boundCall)?.params
+  if (Array.isArray(boundParams)) {
+    const keyParam = boundParams.find((param: unknown) => {
+      const record = asRecord(param)
+      return record?.provided !== false && (record?.name === 'key' || record?.index === 0)
+    })
+    const fromBound = extractStringValue(asRecord(keyParam)?.value)
+    if (fromBound !== undefined) return fromBound
+  }
+
+  return undefined
 }
 
 function getMemberAccessPropertyName(node: unknown): string | undefined {
@@ -74,10 +123,11 @@ function getMemberAccessObjectName(node: unknown): string | undefined {
   return getStringField(record.object, 'name')
 }
 
-function containsAuTypeEvidence(value: unknown, depth = 0): boolean {
+function containsAuTypeEvidence(value: unknown, depth = 0, visited: Set<unknown> = new Set()): boolean {
   if (depth > 8) return false
   const record = asRecord(value)
-  if (!record) return false
+  if (!record || visited.has(record)) return false
+  visited.add(record)
   const fields = ['sid', 'qid', 'logicalQid', 'name']
   for (const field of fields) {
     const text = getStringField(record, field)
@@ -94,11 +144,11 @@ function containsAuTypeEvidence(value: unknown, depth = 0): boolean {
     }
   }
   return (
-    containsAuTypeEvidence(record.parent, depth + 1) ||
-    containsAuTypeEvidence(record._this, depth + 1) ||
-    containsAuTypeEvidence(record.object, depth + 1) ||
-    containsAuTypeEvidence(record.rtype, depth + 1) ||
-    containsAuTypeEvidence(record._base, depth + 1)
+    containsAuTypeEvidence(record.parent, depth + 1, visited) ||
+    containsAuTypeEvidence(record._this, depth + 1, visited) ||
+    containsAuTypeEvidence(record.object, depth + 1, visited) ||
+    containsAuTypeEvidence(record.rtype, depth + 1, visited) ||
+    containsAuTypeEvidence(record._base, depth + 1, visited)
   )
 }
 
@@ -109,17 +159,22 @@ function isAgentUniverseEntryPoint(entryPoint: unknown): boolean {
 }
 
 function getEnclosingFunctionName(scope: unknown, fclos: unknown): string | undefined {
-  const candidates: unknown[] = [
-    scope,
-    fclos,
-    asRecord(fclos)?.parent,
-    asRecord(scope)?.parent,
-  ]
-  for (const candidate of candidates) {
-    const ast = asRecord(candidate)?.ast
-    const node = asRecord(ast)?.node ?? asRecord(ast)?.fdef ?? ast
-    const name = getStringField(asRecord(node)?.id, 'name')
-    if (name) return name
+  const roots: unknown[] = [scope, fclos]
+  const visited = new Set<unknown>()
+  for (const root of roots) {
+    let current: unknown = root
+    let hops = 0
+    while (current && hops < 6) {
+      const record = asRecord(current)
+      if (!record || visited.has(record)) break
+      visited.add(record)
+      const ast = asRecord(record.ast)
+      const node = asRecord(ast?.node) ?? asRecord(ast?.fdef) ?? ast
+      const name = getStringField(asRecord(node)?.id, 'name')
+      if (name && AU_LIFECYCLE_METHODS.has(name)) return name
+      current = record.parent
+      hops += 1
+    }
   }
   return undefined
 }
@@ -137,6 +192,7 @@ class AgentUniverseTaintChecker extends PythonTaintAbstractChecker {
   }
 
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    if (!info) return
     super.triggerAtFunctionCallAfter(analyzer, scope, node, state, info)
     const { fclos, ret, callInfo } = info
     if (!ret?.taint) return
