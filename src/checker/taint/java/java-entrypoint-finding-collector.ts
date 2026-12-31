@@ -67,10 +67,7 @@ export class JavaEntrypointFindingCollector<TSignature extends string, TFinding>
    * 入口正常完成时仲裁候补，并在回调返回后清空入口状态。
    * 候补再次走现有全局 dedup；正常签名优先于候补。
    */
-  complete(
-    isNewFinding?: JavaCandidateDeduplicator<TFinding>,
-    emit?: JavaCandidateEmitter<TFinding>,
-  ): void {
+  complete(isNewFinding?: JavaCandidateDeduplicator<TFinding>, emit?: JavaCandidateEmitter<TFinding>): void {
     try {
       const promoter = isNewFinding && emit ? { isNewFinding, emit } : this.promotionAdapter
       if (!promoter) return
@@ -139,7 +136,7 @@ export class JavaEntrypointFindingCollectorRegistry<TSignature extends string, T
   complete(
     logicalEntrypointKey: string,
     isNewFinding?: JavaCandidateDeduplicator<TFinding>,
-    emit?: JavaCandidateEmitter<TFinding>,
+    emit?: JavaCandidateEmitter<TFinding>
   ): void {
     const collector = this.collectors.get(logicalEntrypointKey)
     if (!collector) return
@@ -173,12 +170,17 @@ export class JavaEntrypointFindingCollectorRegistry<TSignature extends string, T
 import type { TaintFinding } from '../../../engine/analyzer/common/common-types'
 
 /** Java/Spring 主循环共享的入口候补 registry；候补实现接入时复用同一实例。 */
-export const javaEntrypointFindingCollectors =
-  new JavaEntrypointFindingCollectorRegistry<string, TaintFinding>()
+export const javaEntrypointFindingCollectors = new JavaEntrypointFindingCollectorRegistry<string, TaintFinding>()
+
+function normalizeLogicalKeyFilePath(rawPath: unknown): string {
+  if (typeof rawPath !== 'string' || rawPath.length === 0) return ''
+  return rawPath.replace(/\\/g, '/').replace(/^([a-z]):/, (_m: string, drive: string) => `${drive.toUpperCase()}:`)
+}
 
 /** 从当前入口对象生成稳定的逻辑入口隔离键。 */
 export function getJavaLogicalEntrypointKey(entryPoint: unknown): string {
   if (!entryPoint || typeof entryPoint !== 'object') return '<unknown-entrypoint>'
+  type LocShape = { sourcefile?: unknown; start?: { line?: unknown }; end?: { line?: unknown } }
   const candidate = entryPoint as {
     filePath?: unknown
     functionName?: unknown
@@ -186,19 +188,23 @@ export function getJavaLogicalEntrypointKey(entryPoint: unknown): string {
     attribute?: unknown
     funcLocStart?: unknown
     funcLocEnd?: unknown
-    entryPointSymVal?: { ast?: { node?: { loc?: { sourcefile?: unknown; start?: { line?: unknown }; end?: { line?: unknown } } } } }
+    entryPointSymVal?: { ast?: { node?: { loc?: LocShape }; fdef?: { loc?: LocShape } } }
   }
-  const loc = candidate.entryPointSymVal?.ast?.node?.loc
+  const loc = candidate.entryPointSymVal?.ast?.node?.loc ?? candidate.entryPointSymVal?.ast?.fdef?.loc
   return [
-    candidate.filePath ?? loc?.sourcefile ?? '',
+    normalizeLogicalKeyFilePath(candidate.filePath ?? loc?.sourcefile ?? ''),
     candidate.functionName ?? '',
     candidate.type ?? '',
     candidate.funcLocStart ?? loc?.start?.line ?? '',
     candidate.funcLocEnd ?? loc?.end?.line ?? '',
     candidate.attribute ?? '',
-  ].map(String).join('|')
+  ]
+    .map(String)
+    .join('|')
 }
 
-export function getJavaEntrypointFindingCollector(logicalEntrypointKey: string): JavaEntrypointFindingCollector<string, TaintFinding> {
+export function getJavaEntrypointFindingCollector(
+  logicalEntrypointKey: string
+): JavaEntrypointFindingCollector<string, TaintFinding> {
   return javaEntrypointFindingCollectors.get(logicalEntrypointKey)
 }
