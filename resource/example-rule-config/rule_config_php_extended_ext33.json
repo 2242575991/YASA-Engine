@@ -1,0 +1,193 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "request.getGet",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getPostGet",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getGetPost",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getVar",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getIPAddress",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "request.getUserAgent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "cubrid_query",
+          "args": ["0"],
+          "attribute": "PhpSqlExpression",
+          "sanitizerIds": [
+            "ext33.php.ctype_cntrl-boolean",
+            "ext33.php.ctype_graph-boolean",
+            "ext33.php.ctype_lower-boolean",
+            "ext33.php.ctype_print-boolean",
+            "ext33.php.ctype_punct-boolean",
+            "ext33.php.ctype_upper-boolean"
+          ]
+        },
+        {
+          "fsig": "odbc_do",
+          "args": ["1"],
+          "attribute": "PhpSqlExpression"
+        },
+        {
+          "fsig": "ssh2_sftp_mkdir",
+          "args": ["1"],
+          "attribute": "PhpFilesystemWrite"
+        },
+        {
+          "fsig": "ssh2_sftp_unlink",
+          "args": ["1"],
+          "attribute": "PhpFilesystemDelete"
+        },
+        {
+          "fsig": "ssh2_sftp_rename",
+          "args": ["1", "2"],
+          "attribute": "PhpFilesystemRename"
+        },
+        {
+          "fsig": "ssh2_sftp_rmdir",
+          "args": ["1"],
+          "attribute": "PhpFilesystemDelete"
+        },
+        {
+          "fsig": "ssh2_sftp_chmod",
+          "args": ["1"],
+          "attribute": "PhpFilesystemPermission"
+        },
+        {
+          "fsig": "ssh2_sftp_readlink",
+          "args": ["1"],
+          "attribute": "PhpFilesystemAccess"
+        },
+        {
+          "fsig": "ssh2_sftp_symlink",
+          "args": ["1", "2"],
+          "attribute": "PhpFilesystemLink"
+        },
+        {
+          "fsig": "ssh2_sftp_stat",
+          "args": ["1"],
+          "attribute": "PhpFilesystemAccess"
+        },
+        {
+          "fsig": "ssh2_sftp_lstat",
+          "args": ["1"],
+          "attribute": "PhpFilesystemAccess"
+        },
+        {
+          "fsig": "ssh2_sftp_realpath",
+          "args": ["1"],
+          "attribute": "PhpFilesystemAccess"
+        },
+        {
+          "fsig": "ssh2_scp_recv",
+          "args": ["1", "2"],
+          "attribute": "PhpFilesystemCopy"
+        },
+        {
+          "fsig": "ssh2_scp_send",
+          "args": ["1", "2"],
+          "attribute": "PhpFilesystemCopy"
+        },
+        {
+          "fsig": "ssh2_tunnel",
+          "args": ["1"],
+          "attribute": "PhpNetworkEndpoint"
+        },
+        {
+          "fsig": "ftp_site",
+          "args": ["1"],
+          "attribute": "PhpServerCommand"
+        },
+        {
+          "fsig": "ftp_mlsd",
+          "args": ["1"],
+          "attribute": "PhpFilesystemRead"
+        },
+        {
+          "fsig": "ftp_raw",
+          "args": ["1"],
+          "attribute": "PhpServerCommand"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "ctype_cntrl",
+          "id": "ext33.php.ctype_cntrl-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "ctype_graph",
+          "id": "ext33.php.ctype_graph-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "ctype_lower",
+          "id": "ext33.php.ctype_lower-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "ctype_print",
+          "id": "ext33.php.ctype_print-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "ctype_punct",
+          "id": "ext33.php.ctype_punct-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "ctype_upper",
+          "id": "ext33.php.ctype_upper-boolean",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]
