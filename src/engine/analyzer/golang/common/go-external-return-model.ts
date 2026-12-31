@@ -1,6 +1,8 @@
 import type { Value } from '../../../../types/analyzer'
 import type { CallExpression, Node } from '../../../../types/uast'
 
+const fs = require('fs') as typeof import('fs')
+const path = require('path') as typeof import('path')
 const FileUtil = require('../../../../util/file-util') as GoModelFileUtil
 const AstUtil = require('../../../../util/ast-util') as { prettyPrintAST: (node: unknown) => string }
 
@@ -59,17 +61,35 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isGoExternalReturnModel(value: unknown): value is GoExternalReturnModel {
-  const model = value as { returnTypes?: unknown; packageAliases?: unknown; importPaths?: unknown; calleeNames?: unknown } | null
-  return Array.isArray(model?.returnTypes) &&
+  const model = value as {
+    returnTypes?: unknown
+    packageAliases?: unknown
+    importPaths?: unknown
+    calleeNames?: unknown
+  } | null
+  return (
+    Array.isArray(model?.returnTypes) &&
     model.returnTypes.every(isGoTypeAstNode) &&
     (model.packageAliases === undefined || isStringArray(model.packageAliases)) &&
     (model.importPaths === undefined || isStringArray(model.importPaths)) &&
     (model.calleeNames === undefined || isStringArray(model.calleeNames))
+  )
 }
 
 function loadGoExternalReturnModels(): Record<string, GoExternalReturnModel> {
-  const modelPath = FileUtil.getAbsolutePath('resource/golang/external-return-models.json')
-  const rawModels = FileUtil.loadJSONfile(modelPath)
+  const candidatePaths = [
+    FileUtil.getAbsolutePath('resource/golang/external-return-models.json'),
+    path.resolve(__dirname, '../../../../../resource/golang/external-return-models.json'),
+  ]
+  let rawModels: unknown = null
+  for (const candidatePath of candidatePaths) {
+    try {
+      if (typeof candidatePath === 'string' && fs.existsSync(candidatePath)) {
+        rawModels = FileUtil.loadJSONfile(candidatePath)
+        if (rawModels && typeof rawModels === 'object' && !Array.isArray(rawModels)) break
+      }
+    } catch (_err) {}
+  }
   if (!rawModels || typeof rawModels !== 'object' || Array.isArray(rawModels)) return {}
 
   const models: Record<string, GoExternalReturnModel> = {}
@@ -98,15 +118,19 @@ export class GoExternalReturnModelResolver {
     return this.find(this.getFclosCandidates(fclos))
   }
 
-  findForCallNode(node: CallExpression): GoExternalReturnModel | null {
+  findForCallNode(node: CallExpression | null | undefined): GoExternalReturnModel | null {
+    if (!node) return null
     return this.find(this.getCallNodeCandidates(node))
   }
 
-  formatCallQid(node: CallExpression, model?: GoExternalReturnModel): string {
-    const rendered = AstUtil.prettyPrintAST(node)
+  formatCallQid(node: CallExpression | null | undefined, model?: GoExternalReturnModel): string {
+    if (!node) return ''
+    const rendered = AstUtil.prettyPrintAST(node) ?? ''
     const canonicalCallee = model?.canonicalCallee
     if (!canonicalCallee || !this.matchesCallNode(node, model)) return rendered
-    const args = Array.isArray(node.arguments) ? node.arguments.map((arg: Node) => AstUtil.prettyPrintAST(arg)).join(', ') : ''
+    const args = Array.isArray(node.arguments)
+      ? node.arguments.map((arg: Node) => AstUtil.prettyPrintAST(arg) ?? '').join(', ')
+      : ''
     return `${canonicalCallee}(${args})`
   }
 
@@ -134,7 +158,8 @@ export class GoExternalReturnModelResolver {
     return Array.from(candidates.values())
   }
 
-  private getCallNodeCandidates(node: CallExpression): GoExternalReturnCallCandidate[] {
+  private getCallNodeCandidates(node: CallExpression | null | undefined): GoExternalReturnCallCandidate[] {
+    if (!node) return []
     const candidates = new Map<string, GoExternalReturnCallCandidate>()
     const addCandidate = (rawKey: unknown): void => {
       const candidate = this.makeCandidate(rawKey)
@@ -142,7 +167,7 @@ export class GoExternalReturnModelResolver {
     }
     const callee = node.callee as GoCallNameNode | null | undefined
     for (const rawKey of [callee?.qid, callee?.sid, callee?.name]) addCandidate(rawKey)
-    const renderedCallee = callee ? this.renderCallNamePath(callee) : AstUtil.prettyPrintAST(node.callee).trim()
+    const renderedCallee = callee ? this.renderCallNamePath(callee) : (AstUtil.prettyPrintAST(node.callee) ?? '').trim()
     addCandidate(renderedCallee)
     if (callee?.type === 'MemberAccess') {
       const propertyName = getMemberName(callee.property)
@@ -162,11 +187,17 @@ export class GoExternalReturnModelResolver {
 
   private normalizeKey(value: unknown): string | null {
     if (typeof value !== 'string') return null
-    const normalized = value
+    let normalized = value
       .replace(/<instance_[^>]*>/g, '')
       .replace(/<global>\.?/g, '')
       .replace(/\.exports$/g, '')
       .trim()
+    let prev = ''
+    while (normalized !== prev) {
+      prev = normalized
+      normalized = normalized.replace(/\(\*+([^()]+)\)/g, '$1').replace(/\(([^()]+)\)(?=\.)/g, '$1')
+    }
+    normalized = normalized.replace(/^\*+/, '').replace(/\.\*+/g, '.').trim()
     return normalized.length > 0 ? normalized : null
   }
 
@@ -185,10 +216,10 @@ export class GoExternalReturnModelResolver {
     if (node.type === 'MemberAccess') {
       const objectPath = this.renderCallNamePath(node.object)
       const propertyName = this.renderCallNamePath(node.property)
-      return objectPath && propertyName ? `${objectPath}.${propertyName}` : objectPath ?? propertyName
+      return objectPath && propertyName ? `${objectPath}.${propertyName}` : (objectPath ?? propertyName)
     }
     const rawName = typeof node.name === 'string' ? node.name : typeof node.value === 'string' ? node.value : node.sid
-    return this.normalizeKey(rawName) ?? AstUtil.prettyPrintAST(node).trim()
+    return this.normalizeKey(rawName) ?? (AstUtil.prettyPrintAST(node) ?? '').trim()
   }
 
   private matches(candidate: GoExternalReturnCallCandidate, modelKey: string, model: GoExternalReturnModel): boolean {
