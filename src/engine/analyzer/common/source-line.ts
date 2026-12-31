@@ -4,11 +4,7 @@ export {}
 const _ = require('lodash')
 const Config = require('../../../config')
 const { prettyPrint } = require('../../../util/ast-util')
-const {
-  buildCrossCallVisitedKey,
-  probeCrossCallVisited,
-  markCrossCallVisited,
-} = require('./cross-call-visited')
+const { buildCrossCallVisitedKey, probeCrossCallVisited, markCrossCallVisited } = require('./cross-call-visited')
 const { buildNewCopiedWithTag, shallowCopyValue } = require('../../../util/clone-util')
 const QidUnifyUtil = require('../../../util/qid-unify-util')
 const VariableUtil = require('../../../util/variable-util')
@@ -112,6 +108,31 @@ function getSourceCodeCache(): Map<string, string[]> {
   return fallbackSourceCodeCache
 }
 
+function extractCleanFileBaseStem(rawPath: string): string {
+  const lastSlash = Math.max(rawPath.lastIndexOf('/'), rawPath.lastIndexOf('\\'))
+  const baseName = lastSlash >= 0 ? rawPath.substring(lastSlash + 1) : rawPath
+  const dotIdx = baseName.lastIndexOf('.')
+  return dotIdx > 0 ? baseName.substring(0, dotIdx) : baseName
+}
+
+function normalizeCacheFileKey(p: string): string {
+  return p
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^([a-z]):/, (_m: string, drive: string) => `${drive.toUpperCase()}:`)
+}
+
+function lookupCachedLines(codeCache: Map<string, string[]>, sourcefile: string): string[] | undefined {
+  const exact = codeCache.get(sourcefile)
+  if (exact) return exact
+  const targetNorm = normalizeCacheFileKey(sourcefile)
+  for (const [key, lines] of codeCache.entries()) {
+    if (normalizeCacheFileKey(key) === targetNorm) {
+      return lines
+    }
+  }
+  return undefined
+}
 
 /**
  *
@@ -130,10 +151,10 @@ function addSrcLineInfo(
   options?: TraceWriteOptions & TraceProvenanceOptions
 ): SourceLineValue | SourceLineValue[] | undefined | null {
   if (!val) return val
-  if (!node.loc) return val
+  if (!node?.loc) return val
   let sig = '<NodeLocUnknown>'
   if (node.loc?.sourcefile && typeof node.loc?.sourcefile === 'string') {
-    sig = `${node.loc?.sourcefile.substring((node.loc?.sourcefile.lastIndexOf('/') || 0) + 1, node.loc?.sourcefile.lastIndexOf('.'))}_${node.loc?.start?.line}_${node.loc?.start?.column}_${node.loc?.end?.line}_${node.loc?.end?.column}`
+    sig = `${extractCleanFileBaseStem(node.loc.sourcefile)}_${node.loc?.start?.line}_${node.loc?.start?.column}_${node.loc?.end?.line}_${node.loc?.end?.column}`
   }
   if (Array.isArray(val)) {
     let arrayHasTag = false
@@ -155,14 +176,14 @@ function addSrcLineInfo(
       const end_line = node.loc.end?.line ?? start_line
       const tline = start_line === end_line ? start_line : _.range(start_line, end_line + 1)
       const traceItem: TraceItem = {
-    file: sourcefile,
-    line: tline,
-    node,
-    tag,
-    affectedNodeName,
-    _callbackEdge: options?.callbackEdge,
-    _callbackClosureOwnerHash: options?.callbackClosureOwnerHash,
-  }
+        file: sourcefile,
+        line: tline,
+        node,
+        tag,
+        affectedNodeName,
+        _callbackEdge: options?.callbackEdge,
+        _callbackClosureOwnerHash: options?.callbackClosureOwnerHash,
+      }
 
       eachVal.taint.dedupLastTrace(sourcefile, node.loc.start?.line, tag, options)
 
@@ -341,7 +362,11 @@ function processFieldAndArguments(
     else visited.buckets.set(bucketKey, [val])
   }
   if (traceItem && val?.taint?.hasTags()) {
-    val.taint.propagateTraceFrom(res.taint, shouldPropagateTraceItemAtStack(traceItem, stack) ? traceItem : undefined, options)
+    val.taint.propagateTraceFrom(
+      res.taint,
+      shouldPropagateTraceItemAtStack(traceItem, stack) ? traceItem : undefined,
+      options
+    )
   }
   if (stack >= 20 || crossCallMemoSkipped) {
     return
@@ -357,7 +382,10 @@ function processFieldAndArguments(
     return
   }
   if (val.taint?.isTaintedRec && val.vtype === 'BVT') {
-    const childValue: Record<string, SourceLineValue> = val.value && typeof val.value === 'object' && !Array.isArray(val.value) ? val.value as Record<string, SourceLineValue> : {}
+    const childValue: Record<string, SourceLineValue> =
+      val.value && typeof val.value === 'object' && !Array.isArray(val.value)
+        ? (val.value as Record<string, SourceLineValue>)
+        : {}
     const childKeys = Object.keys(childValue)
     for (const key of childKeys) {
       const arg = val.getChild?.(key)
@@ -537,6 +565,7 @@ function truncateTraceLine(code: any): any {
  * @param item
  */
 function formatSingleTrace(item: any) {
+  if (!item || typeof item !== 'object') return ''
   let res = ''
   let prev_file: any
   let prev_line: any
@@ -555,7 +584,7 @@ function formatSingleTrace(item: any) {
   if (!fname) {
     let fnode = item.node
     while (fnode) {
-      if (fnode.loc.sourcefile) {
+      if (fnode.loc?.sourcefile) {
         fname = fnode.loc.sourcefile
         break
       }
@@ -577,7 +606,7 @@ function formatSingleTrace(item: any) {
   const isCallTag = item.tag === 'CALL: '
   if (fname) {
     const codeCache = getSourceCodeCache()
-    const flines = codeCache.get(fname)
+    const flines = lookupCachedLines(codeCache, fname)
     let lines = Array.isArray(item.line) ? item.line : [item.line]
     if (isCallTag && lines.length > 10) lines = [lines[0]]
     for (let i = 0; i < lines.length; i++) {
@@ -609,12 +638,14 @@ function formatSingleTrace(item: any) {
  * @param trace
  */
 function formatTraces(trace: any) {
+  if (!Array.isArray(trace) || trace.length === 0) {
+    return ''
+  }
   let res = ''
   for (const item of trace) {
     res += formatSingleTrace(item)
   }
-  res = res.substring(0, res.length - 1)
-  return res
+  return res.endsWith('\n') ? res.substring(0, res.length - 1) : res
 }
 
 /**
@@ -628,7 +659,7 @@ function getCodeByLocation(loc: any) {
 
   if (sourcefile && startLine && endLine) {
     const codeCache = getSourceCodeCache()
-    const lines = codeCache.get(sourcefile)
+    const lines = lookupCachedLines(codeCache, sourcefile)
     if (lines) {
       const startIdx = startLine - 1
       const endIdx = endLine - 1
@@ -646,8 +677,8 @@ function getCodeByLocation(loc: any) {
  */
 function getCodeBySourceFile(sourcefile: string) {
   const codeCache = getSourceCodeCache()
-  if (sourcefile && codeCache.has(sourcefile)) {
-    const lines = codeCache.get(sourcefile)
+  if (sourcefile) {
+    const lines = lookupCachedLines(codeCache, sourcefile)
     if (lines && lines.length > 0) {
       return lines.join('\n')
     }
