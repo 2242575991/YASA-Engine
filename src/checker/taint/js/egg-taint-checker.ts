@@ -21,6 +21,14 @@ const QidUnifyUtil = require('../../../util/qid-unify-util')
 
 const TAINT_TAG_NAME_EGG = 'EGG_INPUT'
 
+function normalizeEggPath(p: unknown): string {
+  if (typeof p !== 'string' || p.length === 0) return ''
+  return p
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^([A-Z]):\//, (_m, d: string) => `${d.toLowerCase()}:/`)
+}
+
 /**
  *
  */
@@ -98,6 +106,7 @@ class EggTaintChecker extends TaintCheckerEgg {
    * @param fileManager
    */
   prepareEntryPoints(analyzer: any, topScope: any, fileManager: any) {
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent
     const prepareEntryPointList: any[] = []
     if (Config.entryPointMode !== 'ONLY_CUSTOM') {
@@ -150,18 +159,30 @@ class EggTaintChecker extends TaintCheckerEgg {
     if (!_.isEmpty(prepareEntryPointList)) {
       for (const entrypoint of prepareEntryPointList) {
         try {
-          let filepath = entrypoint.filePath
-          filepath = filepath.startsWith('/') ? filepath.slice(1) : filepath
+          if (!entrypoint || typeof entrypoint.filePath !== 'string' || !entrypoint.filePath) {
+            continue
+          }
+          const normalizedEpPath = normalizeEggPath(entrypoint.filePath)
+          const filepath = normalizedEpPath.startsWith('/') ? normalizedEpPath.slice(1) : normalizedEpPath
           const arr = Loader.getFilePathProperties(filepath, { caseStyle: 'lower' })
-          // const arr = filepath.split("/").filter(str => str !== "").map(str => str.split(".").shift());
           let fieldT = topScope
-          arr.forEach((path: any) => {
-            fieldT = fieldT?.members?.get(path)
+          arr.forEach((pathPart: any) => {
+            fieldT = fieldT?.members?.get(pathPart)
           })
-          if (!fieldT || fieldT.vtype === 'undefine') {
-            for (const mod of topScope.context.modules.members.keys()) {
-              if (mod.includes(entrypoint.filePath) && topScope.context.modules.members.get(mod)?.ast?.node?.type === 'CompileUnit') {
-                fieldT = topScope.context.modules.members.get(mod)
+          const moduleMembers = topScope?.context?.modules?.members
+          if ((!fieldT || fieldT.vtype === 'undefine') && moduleMembers && typeof moduleMembers.keys === 'function') {
+            const targetNeedle = filepath
+            for (const mod of moduleMembers.keys()) {
+              const normMod = normalizeEggPath(mod)
+              const modVal = moduleMembers.get(mod)
+              if (
+                targetNeedle &&
+                (normMod === targetNeedle ||
+                  normMod.endsWith(`/${targetNeedle}`) ||
+                  normMod.includes(normalizedEpPath)) &&
+                modVal?.ast?.node?.type === 'CompileUnit'
+              ) {
+                fieldT = modVal
                 break
               }
             }
@@ -177,17 +198,15 @@ class EggTaintChecker extends TaintCheckerEgg {
               continue
             }
 
-            // const argValues = []
             const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
             entryPoint.scopeVal = valExport
-            // entryPoint.argValues = argValues
             entryPoint.functionName = entrypoint.functionName
             entryPoint.filePath = entrypoint.filePath
             entryPoint.attribute = entrypoint.attribute
             entryPoint.entryPointSymVal = entryPointSymVal
             this.entryPoints.push(entryPoint)
           } else {
-            if (!fieldT.ast.node || fieldT.ast.node.type !== 'CompileUnit') continue
+            if (!fieldT?.ast?.node || fieldT.ast.node.type !== 'CompileUnit') continue
             const entryPoint = new EntryPoint(Constant.ENGIN_START_FILE_BEGIN)
             entryPoint.scopeVal = fieldT
             entryPoint.argValues = undefined
@@ -292,10 +311,12 @@ class EggTaintChecker extends TaintCheckerEgg {
       return
     }
 
-    let rule = matchSinkAtFuncCall(node, fclos, rules, callInfo)
-    rule = rule.length > 0 ? rule[0] : null
+    const matchedRules = matchSinkAtFuncCall(node, fclos, rules, callInfo)
+    if (!Array.isArray(matchedRules) || matchedRules.length === 0) {
+      return
+    }
 
-    if (rule) {
+    for (const rule of matchedRules) {
       const args = BasicRuleHandler.prepareArgs(callInfo, fclos, rule)
       const sanitizers = SanitizerCheckerEgg.findSanitizerByIds(rule.sanitizerIds)
       const ndResultWithMatchedSanitizerTagsArray = SanitizerCheckerEgg.findTagAndMatchedSanitizer(
@@ -362,10 +383,10 @@ class EggTaintChecker extends TaintCheckerEgg {
       }
       const ruleCallName = paths[paths.length - 1]
       let callName
-      const { callee } = node
+      const callee = node?.callee
       if (!callee) return false
       if (callee.type === 'MemberAccess') {
-        callName = callee.property.name
+        callName = callee.property?.name
       } else {
         // Identifier
         callName = callee.name
@@ -379,9 +400,11 @@ class EggTaintChecker extends TaintCheckerEgg {
         if (lastIndexofCall >= 0) {
           // 补偿获取一次callName
           callName = CallFull.substring(lastIndexofCall + 1)
-          if (ruleCallName !== callName && rule.fsig.includes('.')) {
+          if (ruleCallName !== callName) {
             return false
           }
+        } else if (ruleCallName !== CallFull) {
+          return false
         }
       }
 
@@ -456,29 +479,44 @@ class EggTaintChecker extends TaintCheckerEgg {
    *
    * @param fclos
    */
-  getObj(fclos: any): any {
-    if (typeof fclos?.qid === 'undefined' && typeof fclos?._this === 'undefined') {
-      return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(fclos.sid)
+  getObj(fclos: any, visited: Set<any> = new Set()): any {
+    if (!fclos || typeof fclos !== 'object' || visited.has(fclos)) {
+      return undefined
     }
-    if (typeof fclos?.qid !== 'undefined') {
-      let qid = fclos?.qid?.replace('Egg.Context', 'this.ctx')
-      qid = qid?.replace('Egg.Application', 'this.app')
-      qid = qid?.replace('this.app.service', 'this.ctx.service')
-      qid = qid?.replace('Egg.Request', 'this.ctx.request')
-      if (fclos.ast?.node?.loc?.sourcefile && fclos.ast?.node?.loc?.sourcefile.startsWith(Config.maindirPrefix)) {
-        const prefix = fclos.ast.node.loc.sourcefile.substring(Config.maindirPrefix.length)
+    visited.add(fclos)
+    if (typeof fclos.qid === 'string' && fclos.qid.length > 0) {
+      let qid = fclos.qid.replace('Egg.Context', 'this.ctx')
+      qid = qid.replace('Egg.Application', 'this.app')
+      qid = qid.replace('this.app.service', 'this.ctx.service')
+      qid = qid.replace('Egg.Request', 'this.ctx.request')
+      const sourcefile = normalizeEggPath(fclos.ast?.node?.loc?.sourcefile)
+      const maindirPrefix = normalizeEggPath(Config.maindirPrefix)
+      if (sourcefile && maindirPrefix && sourcefile.startsWith(maindirPrefix)) {
+        const prefix = sourcefile.substring(maindirPrefix.length).replace(/^\/+/, '')
         const lastDotIndex = prefix.lastIndexOf('.')
-        const result = lastDotIndex >= 0 ? prefix.substring(0, lastDotIndex) : prefix
-        if (result) {
-          qid = qid?.substring(prefix.length + 1)
+        const moduleRelNoExt = lastDotIndex >= 0 ? prefix.substring(0, lastDotIndex) : prefix
+        if (moduleRelNoExt) {
+          const dottedRel = moduleRelNoExt.replace(/\//g, '.')
+          for (const candidatePrefix of [prefix, moduleRelNoExt, dottedRel]) {
+            if (candidatePrefix && (qid.startsWith(`${candidatePrefix}.`) || qid.startsWith(`${candidatePrefix}/`))) {
+              qid = qid.substring(candidatePrefix.length + 1)
+              break
+            }
+          }
         }
       }
       return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(qid)
     }
-    if (!(fclos === fclos?._this)) {
-      return this.getObj(fclos._this)
+    if (fclos._this && typeof fclos._this === 'object' && fclos._this !== fclos) {
+      const fromThis = this.getObj(fclos._this, visited)
+      if (typeof fromThis === 'string' && fromThis.length > 0) {
+        return fromThis
+      }
     }
-    return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(fclos.sid)
+    if (typeof fclos.sid === 'string' && fclos.sid.length > 0) {
+      return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(fclos.sid)
+    }
+    return undefined
   }
 }
 
