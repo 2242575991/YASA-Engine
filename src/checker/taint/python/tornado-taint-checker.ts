@@ -108,23 +108,29 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
    * @param state
    * @param val
    */
-  private registerRoutesFromValue(analyzer: any, scope: any, state: any, val: any) {
-    if (!val) return
+  private registerRoutesFromValue(analyzer: any, scope: any, state: any, val: any, visited: Set<any> = new Set()) {
+    if (!val || typeof val !== 'object' || visited.has(val)) return
+    visited.add(val)
     // 1. Handle recording optimization (tornadoRoute)
     if (tornadoRouteMap.has(val)) {
       const handler = tornadoRouteMap.get(val)
       if (handler) {
-        this.finishRoute(analyzer, scope, state, handler)
+        this.finishRoute(analyzer, scope, state, handler, visited)
         return
       }
     }
-    // 2. Handle Union (often represents a flattened tuple)
-    if (val.vtype === 'union' && Array.isArray(val.value)) {
-      const handler = val.value.find((v: any) => v.vtype === 'class' || v.vtype === 'symbol' || v.vtype === 'fclos')
-      if (handler) {
-        this.finishRoute(analyzer, scope, state, handler)
+    // 2. Handle Union (either union of handler classes or flattened tuple)
+    if (val.vtype === 'union') {
+      const container = Array.isArray(val.value)
+        ? val.value
+        : val.value instanceof Set
+          ? Array.from(val.value)
+          : val.value && typeof val.value === 'object'
+            ? Object.values(val.value)
+            : []
+      for (const v of container) {
+        this.registerRoutesFromValue(analyzer, scope, state, v, visited)
       }
-      val.value.forEach((v: any) => this.registerRoutesFromValue(analyzer, scope, state, v))
       return
     }
     // 3. Handle raw tuple (path, handler)
@@ -134,14 +140,19 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
         const pathArg = val.value['0']
         const path = pathArg?.value || pathArg?.ast?.node?.value
         if (typeof path === 'string') {
-          this.finishRoute(analyzer, scope, state, handler)
+          this.finishRoute(analyzer, scope, state, handler, visited)
           return
         }
       }
     }
-    // 4. Handle direct class/symbol (likely a result of recursion or flattened tuple)
-    if (val.vtype === 'class' || val.vtype === 'symbol' || val.vtype === 'fclos') {
-      this.finishRoute(analyzer, scope, state, val)
+    // 4. Handle direct class/symbol/fclos (likely a result of recursion or flattened tuple)
+    if (
+      val.vtype === 'class' ||
+      val.vtype === 'symbol' ||
+      val.vtype === 'fclos' ||
+      val.ast?.node?.type === 'ClassDefinition'
+    ) {
+      this.finishRoute(analyzer, scope, state, val, visited)
       return
     }
     // 5. Handle Collections (List/Object with numeric keys)
@@ -150,7 +161,7 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
       const items = Array.isArray(val.value) ? val.value : Object.values(val.value)
       const isLikelyCollection = Array.isArray(val.value) || Object.keys(val.value).some((k) => /^\d+$/.test(k))
       if (isLikelyCollection) {
-        items.forEach((item: any) => this.registerRoutesFromValue(analyzer, scope, state, item))
+        items.forEach((item: any) => this.registerRoutesFromValue(analyzer, scope, state, item, visited))
       }
     }
   }
@@ -162,26 +173,40 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
    * @param state
    * @param h
    */
-  private finishRoute(analyzer: any, scope: any, state: any, h: any) {
-    if (!h) return
-    if (h.vtype === 'union' && Array.isArray(h.value)) h = h.value[0]
+  private finishRoute(analyzer: any, scope: any, state: any, h: any, visited: Set<any> = new Set()) {
+    if (!h || typeof h !== 'object') return
+    if (h.vtype === 'union') {
+      if (visited.has(h)) return
+      visited.add(h)
+      const branches = Array.isArray(h.value)
+        ? h.value
+        : h.value instanceof Set
+          ? Array.from(h.value)
+          : h.value && typeof h.value === 'object'
+            ? Object.values(h.value)
+            : []
+      for (const branch of branches) {
+        this.finishRoute(analyzer, scope, state, branch, visited)
+      }
+      return
+    }
     // 1. Check for recorded nested routes (Application/Router instances)
     const innerRoutes = tornadoRoutesMap.get(h) || (h.value && tornadoRoutesMap.get(h.value))
     if (innerRoutes) {
-      this.registerRoutesFromValue(analyzer, scope, state, innerRoutes)
+      this.registerRoutesFromValue(analyzer, scope, state, innerRoutes, visited)
       return
     }
     // 2. Handle Class Definition (Handler classes)
     let cls = h
     if (cls.vtype !== 'class' && cls.ast?.node?.type === 'ClassDefinition') {
       try {
-        cls = analyzer.processInstruction(scope, cls.ast.node, state) || this.buildClassSymbol(cls.ast.node)
+        cls = analyzer?.processInstruction?.(scope, cls.ast.node, state) || this.buildClassSymbol(cls.ast.node)
       } catch (e) {
         cls = this.buildClassSymbol(cls.ast.node)
       }
     } else if (cls.vtype === 'symbol' && cls.ast?.cdef) {
       // If it's an instance symbol, get its class definition
-      cls = cls.ast.cdef
+      cls = cls.ast.cdef.type === 'ClassDefinition' ? this.buildClassSymbol(cls.ast.cdef) : cls.ast.cdef
     }
     if (cls && (cls.vtype === 'class' || cls.vtype === 'symbol')) {
       this.registerEntryPoints(analyzer, cls)
@@ -194,20 +219,37 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
    * @param cls
    */
   private registerEntryPoints(analyzer: any, cls: any) {
-    const methods = ['get', 'post', 'put', 'delete', 'patch']
-    // 在 cls.value 或 cls.value.value 中查找方法（Python 类结构）
+    const methods = new Set(['get', 'post', 'put', 'delete', 'patch', 'head', 'options'])
+    const LOCAL_DEF_PREFIX = '<localDef_'
+    if (analyzer && !Array.isArray(analyzer.entryPoints)) {
+      analyzer.entryPoints = []
+    }
+    if (!this.sourceScope || typeof this.sourceScope !== 'object') {
+      this.sourceScope = { complete: false, value: [] }
+    } else if (!Array.isArray(this.sourceScope.value)) {
+      this.sourceScope.value = []
+    }
+    // 在 cls.value 或 cls.value.value 中查找方法（Python 类结构，优先选择 <localDef_xxx> 子类覆盖方法）
     const classValue = cls.value?.value || cls.value || {}
+    if (!classValue || typeof classValue !== 'object') return
     Object.entries(classValue).forEach(([name, fclos]: [string, any]) => {
-      if (methods.includes(name)) {
-        const ep = completeEntryPoint(fclos)
-        if (ep) {
-          ep.funcReceiverType = cls.ast?.node?.id?.name || cls.sid || 'Unknown'
-          // Tornado handler 方法被自定义装饰器包裹时，引擎 executeCallWithDecorators 执行 wrapper
-          // 而非原始方法体，导致 self.request.body 等 source 从未触发。
-          // 标记 skipDecorators 让入口点执行时直接跳过装饰器。
-          if (fclos.decorators?.length > 0) {
-            ep.skipDecorators = true
-          }
+      if (!fclos || typeof fclos !== 'object') return
+      const isLocalDef = name.startsWith(LOCAL_DEF_PREFIX) && name.endsWith('>')
+      const baseName = isLocalDef ? name.slice(LOCAL_DEF_PREFIX.length, -1) : name
+      if (!methods.has(baseName)) return
+      if (!isLocalDef && classValue[`${LOCAL_DEF_PREFIX}${baseName}>`]?.vtype === 'fclos') {
+        return
+      }
+      const ep = completeEntryPoint(fclos)
+      if (ep) {
+        ep.funcReceiverType = cls.ast?.node?.id?.name || cls.ast?.id?.name || cls.sid || 'Unknown'
+        // Tornado handler 方法被自定义装饰器包裹时，引擎 executeCallWithDecorators 执行 wrapper
+        // 而非原始方法体，导致 self.request.body 等 source 从未触发。
+        // 标记 skipDecorators 让入口点执行时直接跳过装饰器。
+        if (fclos.decorators?.length > 0) {
+          ep.skipDecorators = true
+        }
+        if (Array.isArray(analyzer?.entryPoints)) {
           const isDuplicate = analyzer.entryPoints.some(
             (existing: any) =>
               existing.functionName === ep.functionName &&
@@ -217,21 +259,40 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
           if (!isDuplicate) {
             analyzer.entryPoints.push(ep)
           }
-          const actualParams = (fclos.ast?.fdef?.parameters || fclos.ast?.node?.parameters || []) as any[]
-          actualParams.forEach((p: any) => {
-            const pName = p.id?.name || p.name
-            if (pName === 'self') return
-            // Add source scope for all non-self parameters
+        }
+        const actualParams = (fclos.ast?.fdef?.parameters ||
+          fclos.ast?.node?.parameters ||
+          fclos.fdef?.parameters ||
+          []) as any[]
+        if (!Array.isArray(actualParams)) return
+        actualParams.forEach((p: any) => {
+          const pName = p?.id?.name || p?.name
+          if (typeof pName !== 'string' || !pName || pName === 'self') return
+          const scopeFile = extractRelativePath(
+            fclos?.ast?.fdef?.loc?.sourcefile || fclos?.ast?.node?.loc?.sourcefile || ep.filePath,
+            Config.maindir
+          )
+          const locStart = p?.loc?.start?.line
+          const locEnd = p?.loc?.end?.line
+          const alreadyAdded = this.sourceScope.value.some(
+            (s: any) =>
+              s?.path === pName &&
+              s?.scopeFile === scopeFile &&
+              s?.scopeFunc === ep.functionName &&
+              s?.locStart === locStart &&
+              s?.locEnd === locEnd
+          )
+          if (!alreadyAdded) {
             this.sourceScope.value.push({
               path: pName,
               kind: 'PYTHON_INPUT',
-              scopeFile: extractRelativePath(fclos?.ast?.node?.loc?.sourcefile || ep.filePath, Config.maindir),
+              scopeFile,
               scopeFunc: ep.functionName,
-              locStart: p.loc?.start?.line,
-              locEnd: p.loc?.end?.line,
+              locStart,
+              locEnd,
             })
-          })
-        }
+          }
+        })
       }
     })
   }
@@ -242,19 +303,19 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
    */
   private buildClassSymbol(node: any) {
     const value: any = {}
-    node.body?.forEach((m: any) => {
-      if (m.type === 'FunctionDefinition') {
+    node?.body?.forEach((m: any) => {
+      if (m?.type === 'FunctionDefinition') {
         const name = m.id?.name || m.name?.name
         if (name) {
           value[name] = {
             vtype: 'fclos',
             fdef: m,
-            ast: m,
+            ast: { node: m, fdef: m },
           }
         }
       }
     })
-    return { vtype: 'class', value, ast: node }
+    return { vtype: 'class', value, ast: { node, cdef: node } }
   }
 
   /**
@@ -304,9 +365,11 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
     // 反序列化函数透传：orjson.loads / json.loads 等不改变数据的用户输入性质，
     // 若参数已携带 PYTHON_INPUT tag，返回值也应标记
     if (name === 'loads' || name === 'load') {
-      const argsHasInput = argvalues.some(
-        (v: { taint?: { containsTag: (tag: string) => boolean } }) => v?.taint?.containsTag('PYTHON_INPUT'),
-      )
+      const argsHasInput =
+        Array.isArray(argvalues) &&
+        argvalues.some((v: { taint?: { containsTag: (tag: string) => boolean } }) =>
+          v?.taint?.containsTag('PYTHON_INPUT')
+        )
       if (argsHasInput) {
         markTaintSource(ret, { path: node, kind: 'PYTHON_INPUT' })
       }
@@ -346,7 +409,11 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
         return
       }
     }
-    if (value.vtype === 'class' || value.ast?.node?.type === 'ClassDefinition' || value.ast?.cdef?.type === 'ClassDefinition') {
+    if (
+      value.vtype === 'class' ||
+      value.ast?.node?.type === 'ClassDefinition' ||
+      value.ast?.cdef?.type === 'ClassDefinition'
+    ) {
       handlers.add(value)
     }
   }
@@ -360,6 +427,7 @@ class TornadoTaintChecker extends PythonTaintAbstractChecker {
    * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    if (!info?.res) return
     if (isRequestAttributeAccess(node)) {
       markTaintSource(info.res, { path: node, kind: 'PYTHON_INPUT' })
     }

@@ -73,7 +73,8 @@ function getTornadoHandlerClassKey(value: unknown): string | undefined {
   const handler = value as TornadoClassValue
   if (typeof handler.qid !== 'string') return undefined
   const classDefinitions = [handler.ast?.node, handler.ast?.cdef]
-  if (!classDefinitions.some((node) => (node as { type?: unknown } | undefined)?.type === 'ClassDefinition')) return undefined
+  if (!classDefinitions.some((node) => (node as { type?: unknown } | undefined)?.type === 'ClassDefinition'))
+    return undefined
   return handler.qid
 }
 
@@ -104,15 +105,18 @@ export function resetTornadoHandlerApplications(): void {
  */
 export function isTornadoCall(node: any, targetName: string): boolean {
   if (!node || node.type !== 'CallExpression') return false
-  const { callee } = node
+  const callee = node.callee
+  if (!callee || typeof callee !== 'object') return false
   const funcName = callee.property?.name || callee.name
   const objectName = callee.object?.name || callee.object?.property?.name
   if (funcName === targetName || objectName === targetName) {
     return true
   }
   if (['__init__', '_CTOR_'].includes(funcName)) {
+    const visited = new Set<any>()
     let current = callee.object
-    while (current) {
+    while (current && typeof current === 'object' && !visited.has(current)) {
+      visited.add(current)
       const currentName = current.name || current.property?.name
       if (currentName === targetName) return true
       current = current.object || current.callee
@@ -135,7 +139,9 @@ type TornadoFrameworkCallable = {
 function isTornadoApplicationBase(callable: unknown): boolean {
   if (typeof callable !== 'object' || callable === null) return false
   const value = callable as TornadoFrameworkCallable
-  return value.node_module === true && typeof value.qid === 'string' && /(?:^|\.)tornado\.web\.Application$/.test(value.qid)
+  return (
+    value.node_module === true && typeof value.qid === 'string' && /(?:^|\.)tornado\.web\.Application$/.test(value.qid)
+  )
 }
 
 function isLocalTornadoApplicationSubclass(callable: TornadoFrameworkCallable): boolean {
