@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "lakehouseMutationRequest.operation",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "biQueryExecutionRequest.statement",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "etlConnectorChangeRequest.options",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "catalogFederationRequest.binding",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "warehouseUdfRegistrationRequest.definition",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "warehouseExportPipelineRequest.plan",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "lakehouseTransactionGateway.applyMutation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsLakehouseMutation",
+          "sanitizerIds": ["ext32b.js.lakehouse"]
+        },
+        {
+          "fsig": "lakeTableMaintenanceGateway.rewritePartitions",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsLakehouseMutation",
+          "sanitizerIds": ["ext32b.js.lakehouse"]
+        },
+        {
+          "fsig": "lakeSnapshotPublisher.activateSnapshot",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsLakehouseMutation",
+          "sanitizerIds": ["ext32b.js.lakehouse"]
+        },
+        {
+          "fsig": "biQueryEngineGateway.executeStatement",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsBiQueryExecution",
+          "sanitizerIds": ["ext32b.js.query"]
+        },
+        {
+          "fsig": "semanticQueryDispatcher.submitQuery",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsBiQueryExecution",
+          "sanitizerIds": ["ext32b.js.query"]
+        },
+        {
+          "fsig": "biScheduledQueryGateway.replaceStatement",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsBiQueryExecution",
+          "sanitizerIds": ["ext32b.js.query"]
+        },
+        {
+          "fsig": "etlConnectorRegistry.configureAdapter",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEtlConnectorChange",
+          "sanitizerIds": ["ext32b.js.connector"]
+        },
+        {
+          "fsig": "ingestionConnectorGateway.activateOptions",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEtlConnectorChange",
+          "sanitizerIds": ["ext32b.js.connector"]
+        },
+        {
+          "fsig": "etlCredentialBindingGateway.replaceConnection",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEtlConnectorChange",
+          "sanitizerIds": ["ext32b.js.connector"]
+        },
+        {
+          "fsig": "catalogFederationGateway.attachCatalog",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCatalogFederation",
+          "sanitizerIds": ["ext32b.js.federation"]
+        },
+        {
+          "fsig": "federatedNamespacePublisher.replaceBinding",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCatalogFederation",
+          "sanitizerIds": ["ext32b.js.federation"]
+        },
+        {
+          "fsig": "crossCatalogAccessGateway.grantMapping",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsCatalogFederation",
+          "sanitizerIds": ["ext32b.js.federation"]
+        },
+        {
+          "fsig": "warehouseUdfRegistry.registerDefinition",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWarehouseUdfRegistration",
+          "sanitizerIds": ["ext32b.js.udf"]
+        },
+        {
+          "fsig": "warehouseFunctionPublisher.replaceBody",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWarehouseUdfRegistration",
+          "sanitizerIds": ["ext32b.js.udf"]
+        },
+        {
+          "fsig": "udfRuntimeBindingGateway.activateDefinition",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWarehouseUdfRegistration",
+          "sanitizerIds": ["ext32b.js.udf"]
+        },
+        {
+          "fsig": "warehouseExportPipelineGateway.publishPlan",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWarehouseExportPipeline",
+          "sanitizerIds": ["ext32b.js.export"]
+        },
+        {
+          "fsig": "biExtractDeliveryGateway.dispatchExtract",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsWarehouseExportPipeline",
+          "sanitizerIds": ["ext32b.js.export"]
+        },
+        {
+          "fsig": "lakeExportDestinationGateway.replacePlan",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsWarehouseExportPipeline",
+          "sanitizerIds": ["ext32b.js.export"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext32b.js.lakehouse",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.authorizedLakehouseMutation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32b.js.query",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.approvedBiQuery",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32b.js.connector",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.approvedEtlConnector",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32b.js.federation",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.authorizedCatalogFederation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32b.js.udf",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.approvedWarehouseUdf",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32b.js.export",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "datalakeBiPolicy.approvedWarehouseExport",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

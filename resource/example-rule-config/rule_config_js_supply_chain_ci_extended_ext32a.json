@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "packageRegistryRequest.publication",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "artifactPublicationRequest.bundle",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "sbomAttestationRequest.document",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "provenanceSigningRequest.statement",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "releaseHookRequest.action",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "dependencyPromotionRequest.plan",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "packageRegistryPublisher.publishVersion",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsPackageRegistryPublish",
+          "sanitizerIds": ["ext32a.js.registry"]
+        },
+        {
+          "fsig": "packageDistTagGateway.moveTag",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsPackageRegistryPublish",
+          "sanitizerIds": ["ext32a.js.registry"]
+        },
+        {
+          "fsig": "packageAccessPolicyGateway.update",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsPackageRegistryPublish",
+          "sanitizerIds": ["ext32a.js.registry"]
+        },
+        {
+          "fsig": "buildArtifactPublisher.publishBundle",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsArtifactPublication",
+          "sanitizerIds": ["ext32a.js.artifact"]
+        },
+        {
+          "fsig": "artifactPromotionGateway.promoteRelease",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsArtifactPublication",
+          "sanitizerIds": ["ext32a.js.artifact"]
+        },
+        {
+          "fsig": "artifactRetentionGateway.replacePolicy",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsArtifactPublication",
+          "sanitizerIds": ["ext32a.js.artifact"]
+        },
+        {
+          "fsig": "sbomAttestationPublisher.publishDocument",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsSbomAttestation",
+          "sanitizerIds": ["ext32a.js.sbom"]
+        },
+        {
+          "fsig": "componentEvidenceGateway.attachSbom",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsSbomAttestation",
+          "sanitizerIds": ["ext32a.js.sbom"]
+        },
+        {
+          "fsig": "sbomCatalogPublisher.replaceRecord",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsSbomAttestation",
+          "sanitizerIds": ["ext32a.js.sbom"]
+        },
+        {
+          "fsig": "provenanceSigningGateway.signStatement",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProvenanceSigning",
+          "sanitizerIds": ["ext32a.js.provenance"]
+        },
+        {
+          "fsig": "buildIdentitySigner.issueAttestation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProvenanceSigning",
+          "sanitizerIds": ["ext32a.js.provenance"]
+        },
+        {
+          "fsig": "provenanceTransparencyPublisher.submitEntry",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsProvenanceSigning",
+          "sanitizerIds": ["ext32a.js.provenance"]
+        },
+        {
+          "fsig": "releaseHookDispatcher.dispatchAction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsReleaseHook",
+          "sanitizerIds": ["ext32a.js.release"]
+        },
+        {
+          "fsig": "releaseAutomationGateway.scheduleHook",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsReleaseHook",
+          "sanitizerIds": ["ext32a.js.release"]
+        },
+        {
+          "fsig": "releaseWorkflowPublisher.activateStep",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsReleaseHook",
+          "sanitizerIds": ["ext32a.js.release"]
+        },
+        {
+          "fsig": "dependencyMirrorPublisher.syncPackage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDependencyPromotion",
+          "sanitizerIds": ["ext32a.js.dependency"]
+        },
+        {
+          "fsig": "lockfilePromotionGateway.publishLock",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsDependencyPromotion",
+          "sanitizerIds": ["ext32a.js.dependency"]
+        },
+        {
+          "fsig": "dependencyChannelPublisher.activatePlan",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsDependencyPromotion",
+          "sanitizerIds": ["ext32a.js.dependency"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext32a.js.registry",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.authorizedRegistryPublication",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32a.js.artifact",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.approvedArtifactPublication",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32a.js.sbom",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.validatedSbomAttestation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32a.js.provenance",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.authorizedProvenanceStatement",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32a.js.release",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.approvedReleaseHook",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext32a.js.dependency",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "supplyChainCiPolicy.approvedDependencyPlan",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
