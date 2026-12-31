@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_go_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "ReadZoneChangeEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.DNSFeed"
+        },
+        {
+          "fsig": "ReadDNSDelegationEvent",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.DNSFeed"
+        },
+        {
+          "fsig": "ReadAgentPolicyEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.BPFPolicyFeed"
+        },
+        {
+          "fsig": "ReadCNIInvocationEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.CNIInvocationFeed"
+        },
+        {
+          "fsig": "ReadRaftPeerEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.RaftPeerFeed"
+        },
+        {
+          "fsig": "ReadRaftKVEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "*ext39.RaftPeerFeed"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "ApplyCloudDNSChanges",
+          "args": ["0"],
+          "attribute": "GoDNSRecordMutation",
+          "calleeType": "*ext39.DNSController",
+          "sanitizerIds": ["ext39.go.authorized-dns-change"]
+        },
+        {
+          "fsig": "DeleteCloudDNSZone",
+          "args": ["0"],
+          "attribute": "GoDNSZoneDeletion",
+          "calleeType": "*ext39.DNSController"
+        },
+        {
+          "fsig": "PublishDNSDelegation",
+          "args": ["0", "1"],
+          "attribute": "GoDNSDelegation",
+          "calleeType": "*ext39.DNSController"
+        },
+        {
+          "fsig": "SetDNSForwardTarget",
+          "args": ["0"],
+          "attribute": "GoDNSForwardEndpoint",
+          "calleeType": "*ext39.DNSController"
+        },
+        {
+          "fsig": "LoadDNSCredentialFile",
+          "args": ["0"],
+          "attribute": "GoDNSCredentialPath",
+          "calleeType": "*ext39.DNSController",
+          "sanitizerIds": ["ext39.go.confined-dns-credential"]
+        },
+        {
+          "fsig": "LoadAgentBPFObject",
+          "args": ["0"],
+          "attribute": "GoBPFObjectPath",
+          "calleeType": "*ext39.BPFPolicyAgent"
+        },
+        {
+          "fsig": "AttachAgentBPFProgram",
+          "args": ["0"],
+          "attribute": "GoBPFProgramAttachment",
+          "calleeType": "*ext39.BPFPolicyAgent"
+        },
+        {
+          "fsig": "ReplaceAgentPolicyMap",
+          "args": ["0"],
+          "attribute": "GoBPFPolicyMutation",
+          "calleeType": "*ext39.BPFPolicyAgent"
+        },
+        {
+          "fsig": "PinAgentBPFMap",
+          "args": ["0"],
+          "attribute": "GoBPFMapPinPath",
+          "calleeType": "*ext39.BPFPolicyAgent"
+        },
+        {
+          "fsig": "SetAgentPolicyBundle",
+          "args": ["0"],
+          "attribute": "GoBPFPolicyBundle",
+          "calleeType": "*ext39.BPFPolicyAgent",
+          "sanitizerIds": ["ext39.go.authorized-bpf-policy"]
+        },
+        {
+          "fsig": "InvokeCNIPluginBinary",
+          "args": ["0", "1"],
+          "attribute": "GoCNIPluginInvocation",
+          "calleeType": "*ext39.CNIPlugin",
+          "sanitizerIds": ["ext39.go.confined-cni-invocation"]
+        },
+        {
+          "fsig": "WriteCNINetworkConfig",
+          "args": ["0", "1"],
+          "attribute": "GoCNINetworkConfig",
+          "calleeType": "*ext39.CNIPlugin",
+          "sanitizerIds": ["ext39.go.authorized-cni-config"]
+        },
+        {
+          "fsig": "JoinCNINetworkNamespace",
+          "args": ["0"],
+          "attribute": "GoCNINamespacePath",
+          "calleeType": "*ext39.CNIPlugin"
+        },
+        {
+          "fsig": "SetCNIRouteTarget",
+          "args": ["0"],
+          "attribute": "GoCNIRouteTarget",
+          "calleeType": "*ext39.CNIPlugin"
+        },
+        {
+          "fsig": "ProposeRaftKVCommand",
+          "args": ["0"],
+          "attribute": "GoRaftKVMutation",
+          "calleeType": "*ext39.RaftKV",
+          "sanitizerIds": ["ext39.go.authorized-raft-command"]
+        },
+        {
+          "fsig": "RestoreRaftSnapshotFile",
+          "args": ["0"],
+          "attribute": "GoRaftSnapshotPath",
+          "calleeType": "*ext39.RaftKV"
+        },
+        {
+          "fsig": "AddRaftPeerEndpoint",
+          "args": ["0"],
+          "attribute": "GoRaftPeerEndpoint",
+          "calleeType": "*ext39.RaftKV"
+        },
+        {
+          "fsig": "DeleteRaftKVPrefix",
+          "args": ["0"],
+          "attribute": "GoRaftKVDeletion",
+          "calleeType": "*ext39.RaftKV"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "AuthorizeDNSChangeEnvelope",
+          "id": "ext39.go.authorized-dns-change",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        },
+        {
+          "fsig": "ConfineDNSCredentialPath",
+          "id": "ext39.go.confined-dns-credential",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        },
+        {
+          "fsig": "AuthorizeBPFPolicyBundle",
+          "id": "ext39.go.authorized-bpf-policy",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        },
+        {
+          "fsig": "ConfineCNIPluginInvocation",
+          "id": "ext39.go.confined-cni-invocation",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        },
+        {
+          "fsig": "AuthorizeCNINetworkConfig",
+          "id": "ext39.go.authorized-cni-config",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        },
+        {
+          "fsig": "AuthorizeRaftKVCommand",
+          "id": "ext39.go.authorized-raft-command",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "calleeType": "*ext39.ControlPolicy"
+        }
+      ]
+    }
+  }
+]

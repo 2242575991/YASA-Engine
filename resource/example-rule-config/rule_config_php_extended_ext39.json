@@ -1,0 +1,191 @@
+[
+  {
+    "checkerIds": ["taint_flow_php_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "marketplaceRequest.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "marketplaceRequest.getQueryString",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "invoiceRequest.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "supportRequest.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "supportRequest.getQueryString",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "transcodeRequest.getContent",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "marketplaceDb.executeQuery",
+          "args": ["0"],
+          "attribute": "PhpMarketplaceSql",
+          "sanitizerIds": ["ext39.php.authorized-marketplace-sql"]
+        },
+        {
+          "fsig": "marketplaceDb.executeStatement",
+          "args": ["0"],
+          "attribute": "PhpMarketplaceSql"
+        },
+        {
+          "fsig": "marketplacePayoutHttp.request",
+          "args": ["1"],
+          "attribute": "PhpMarketplacePayoutEndpoint",
+          "sanitizerIds": ["ext39.php.allowed-payout-endpoint"]
+        },
+        {
+          "fsig": "marketplaceViews.createTemplate",
+          "args": ["0"],
+          "attribute": "PhpMarketplaceTemplate"
+        },
+        {
+          "fsig": "invoiceDb.fetchAllAssociative",
+          "args": ["0"],
+          "attribute": "PhpInvoiceSql"
+        },
+        {
+          "fsig": "invoicePdf.loadHtml",
+          "args": ["0"],
+          "attribute": "PhpInvoiceHtml",
+          "sanitizerIds": ["ext39.php.approved-invoice-html"]
+        },
+        {
+          "fsig": "invoiceStorage.write",
+          "args": ["0"],
+          "attribute": "PhpInvoiceStoragePath"
+        },
+        {
+          "fsig": "invoiceArchive.addFile",
+          "args": ["0"],
+          "attribute": "PhpInvoiceArchiveInput"
+        },
+        {
+          "fsig": "supportDb.fetchAssociative",
+          "args": ["0"],
+          "attribute": "PhpSupportSql"
+        },
+        {
+          "fsig": "supportViews.createTemplate",
+          "args": ["0"],
+          "attribute": "PhpSupportTemplate"
+        },
+        {
+          "fsig": "supportAttachmentStorage.read",
+          "args": ["0"],
+          "attribute": "PhpSupportAttachmentPath",
+          "sanitizerIds": ["ext39.php.confined-support-attachment"]
+        },
+        {
+          "fsig": "supportAttachmentStorage.copy",
+          "args": ["0", "1"],
+          "attribute": "PhpSupportAttachmentCopy"
+        },
+        {
+          "fsig": "supportResponse.setContent",
+          "args": ["0"],
+          "attribute": "PhpSupportHtmlResponse"
+        },
+        {
+          "fsig": "transcodeRunner.runCommand",
+          "args": ["0"],
+          "attribute": "PhpTranscodeCommand",
+          "sanitizerIds": ["ext39.php.approved-transcode-command"]
+        },
+        {
+          "fsig": "transcodeHttp.request",
+          "args": ["1"],
+          "attribute": "PhpTranscodeMediaEndpoint",
+          "sanitizerIds": ["ext39.php.allowed-media-endpoint"]
+        },
+        {
+          "fsig": "transcodeStorage.delete",
+          "args": ["0"],
+          "attribute": "PhpTranscodeDeletionPath"
+        },
+        {
+          "fsig": "transcodeArchive.extractTo",
+          "args": ["0"],
+          "attribute": "PhpTranscodeExtractionPath"
+        },
+        {
+          "fsig": "transcodeStorage.move",
+          "args": ["0", "1"],
+          "attribute": "PhpTranscodeMove"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "marketplacePolicy.authorizedMarketplaceSql",
+          "id": "ext39.php.authorized-marketplace-sql",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "marketplacePolicy.allowedPayoutEndpoint",
+          "id": "ext39.php.allowed-payout-endpoint",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "invoicePolicy.approvedInvoiceHtml",
+          "id": "ext39.php.approved-invoice-html",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "supportPolicy.confinedAttachmentPath",
+          "id": "ext39.php.confined-support-attachment",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "transcodePolicy.approvedTranscodeCommand",
+          "id": "ext39.php.approved-transcode-command",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        },
+        {
+          "fsig": "transcodePolicy.allowedMediaEndpoint",
+          "id": "ext39.php.allowed-media-endpoint",
+          "args": ["0"],
+          "argNum": 1,
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL"
+        }
+      ]
+    }
+  }
+]
