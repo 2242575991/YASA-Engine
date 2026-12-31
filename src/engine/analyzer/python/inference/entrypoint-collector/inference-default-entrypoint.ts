@@ -1,8 +1,26 @@
 const { extractRelativePath } = require('../../../../../util/file-util')
 const EntryPoint = require('../../../common/entrypoint/entrypoint')
 const Constant = require('../../../../../util/constant')
-const { entryPointAndSourceAtSameTime } = require('../../../../../config')
+const config = require('../../../../../config')
 const { findSourceOfFuncParam } = require('../../common/entrypoint-collector/python-entrypoint-source')
+
+function unwrapClassBody(classObj: any): any[] {
+  if (!classObj?.body) return []
+  if (Array.isArray(classObj.body)) return classObj.body
+  if (Array.isArray(classObj.body.body)) return classObj.body.body
+  return []
+}
+
+function matchesSuperClassName(supers: any, targetName: string): boolean {
+  if (!Array.isArray(supers)) return false
+  for (const superCls of supers) {
+    if (!superCls) continue
+    if (superCls.name === targetName || superCls.property?.name === targetName) {
+      return true
+    }
+  }
+  return false
+}
 
 /**
  *
@@ -13,53 +31,45 @@ const { findSourceOfFuncParam } = require('../../common/entrypoint-collector/pyt
 function findInferenceAiStudioTplEntryPointAndSource(filenameAstObj: Record<string, any>, dir: string) {
   const inferenceAiStudioTplEntryPointArray: any[] = []
   const inferenceAiStudioTplEntryPointSourceArray: any[] = []
+  if (!filenameAstObj || typeof filenameAstObj !== 'object') {
+    return { inferenceAiStudioTplEntryPointArray, inferenceAiStudioTplEntryPointSourceArray }
+  }
 
-  const paramIndexArray: number[] = []
-  paramIndexArray.push(0)
+  const paramIndexArray: number[] = [0]
 
-  for (const filename in filenameAstObj) {
+  for (const filename of Object.keys(filenameAstObj)) {
     const body = filenameAstObj[filename]?.body
-    if (!body) {
+    if (!Array.isArray(body)) {
       continue
     }
     for (const obj of body) {
-      if (obj.type !== 'ClassDefinition' || !obj.body) {
+      if (!obj || obj.type !== 'ClassDefinition' || !obj.body) {
         continue
       }
 
-      let classMatch = false
-      if (obj.id?.name === 'UserHandler') {
-        classMatch = true
-      } else if (obj.supers) {
-        for (const superCls of obj.supers) {
-          if (superCls.name === 'MayaBaseHandler') {
-            classMatch = true
-            break
-          }
-        }
-      }
+      const classMatch = obj.id?.name === 'UserHandler' || matchesSuperClassName(obj.supers, 'MayaBaseHandler')
       if (!classMatch) {
         continue
       }
 
-      for (const bodyObj of obj.body) {
-        if (bodyObj.type !== 'FunctionDefinition') {
+      const classMembers = unwrapClassBody(obj)
+      for (const bodyObj of classMembers) {
+        if (bodyObj?.type !== 'FunctionDefinition') {
           continue
         }
         if (bodyObj.id?.name === 'predict_np') {
-          const shortFileName = extractRelativePath(filename, dir)
+          const shortFileName = extractRelativePath(filename, dir) || filename
           const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
           entryPoint.filePath = shortFileName
           entryPoint.functionName = 'predict_np'
           entryPoint.attribute = 'inference'
-          // 携带函数定义行号，用于精确匹配 overloaded 同名函数
           entryPoint.funcLocStart = bodyObj.loc?.start?.line as number | undefined
           entryPoint.funcLocEnd = bodyObj.loc?.end?.line as number | undefined
           inferenceAiStudioTplEntryPointArray.push(entryPoint)
 
-          if (entryPointAndSourceAtSameTime) {
+          if (config.entryPointAndSourceAtSameTime) {
             const paramSourceArray = findSourceOfFuncParam(filename, 'predict_np', bodyObj, paramIndexArray)
-            if (paramSourceArray) {
+            if (Array.isArray(paramSourceArray) && paramSourceArray.length > 0) {
               inferenceAiStudioTplEntryPointSourceArray.push(...paramSourceArray)
             }
           }
@@ -79,46 +89,45 @@ function findInferenceAiStudioTplEntryPointAndSource(filenameAstObj: Record<stri
 function findInferenceTritonEntryPointAndSource(filenameAstObj: Record<string, any>, dir: string) {
   const inferenceTritonEntryPointArray: any[] = []
   const inferenceTritonEntryPointSourceArray: any[] = []
+  if (!filenameAstObj || typeof filenameAstObj !== 'object') {
+    return { inferenceTritonEntryPointArray, inferenceTritonEntryPointSourceArray }
+  }
 
-  const paramIndexArray: number[] = []
-  paramIndexArray.push(0)
+  const paramIndexArray: number[] = [0]
 
-  for (const filename in filenameAstObj) {
+  for (const filename of Object.keys(filenameAstObj)) {
     const body = filenameAstObj[filename]?.body
-    if (!body) {
+    if (!Array.isArray(body)) {
       continue
     }
     for (const obj of body) {
-      if (obj.type !== 'ClassDefinition' || !obj.body) {
+      if (!obj || obj.type !== 'ClassDefinition' || !obj.body) {
         continue
       }
 
-      let classMatch = false
-      if (obj.id?.name === 'TritonPythonModel') {
-        classMatch = true
-      }
+      const classMatch = obj.id?.name === 'TritonPythonModel' || matchesSuperClassName(obj.supers, 'TritonPythonModel')
       if (!classMatch) {
         continue
       }
 
-      for (const bodyObj of obj.body) {
-        if (bodyObj.type !== 'FunctionDefinition') {
+      const classMembers = unwrapClassBody(obj)
+      for (const bodyObj of classMembers) {
+        if (bodyObj?.type !== 'FunctionDefinition') {
           continue
         }
         if (bodyObj.id?.name === 'execute') {
-          const shortFileName = extractRelativePath(filename, dir)
+          const shortFileName = extractRelativePath(filename, dir) || filename
           const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
           entryPoint.filePath = shortFileName
           entryPoint.functionName = 'execute'
           entryPoint.attribute = 'inference'
-          // 携带函数定义行号，用于精确匹配 overloaded 同名函数
           entryPoint.funcLocStart = bodyObj.loc?.start?.line as number | undefined
           entryPoint.funcLocEnd = bodyObj.loc?.end?.line as number | undefined
           inferenceTritonEntryPointArray.push(entryPoint)
 
-          if (entryPointAndSourceAtSameTime) {
+          if (config.entryPointAndSourceAtSameTime) {
             const paramSourceArray = findSourceOfFuncParam(filename, 'execute', bodyObj, paramIndexArray)
-            if (paramSourceArray) {
+            if (Array.isArray(paramSourceArray) && paramSourceArray.length > 0) {
               inferenceTritonEntryPointSourceArray.push(...paramSourceArray)
             }
           }
