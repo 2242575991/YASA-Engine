@@ -4,6 +4,34 @@ const _ = require('lodash')
 const { AstUtil: AstUtilConverter } = require('../checker-kit')
 const logger = require('../../../util/logger')(__filename)
 
+const LOCATION_TAIL_REGEX = /^(.*):(-?\d+):(-?\d+):(-?\d+):(-?\d+)$/
+
+function normalizePathForMatch(p: string): string {
+  return p.replace(/\\/g, '/').replace(/^([a-z]):/, (_m: string, drive: string) => `${drive.toUpperCase()}:`)
+}
+
+function pathEndsWith(fullPath: string, suffixPath: string): boolean {
+  if (typeof fullPath !== 'string' || typeof suffixPath !== 'string' || suffixPath.length === 0) {
+    return false
+  }
+  const normFull = normalizePathForMatch(fullPath)
+  const normSuffix = normalizePathForMatch(suffixPath)
+  if (normFull === normSuffix) {
+    return true
+  }
+  if (normSuffix.startsWith('/')) {
+    return normFull.endsWith(normSuffix)
+  }
+  return normFull.endsWith(`/${normSuffix}`) || normFull.endsWith(normSuffix)
+}
+
+function extractLocationFile(location: string): string {
+  if (typeof location !== 'string') return ''
+  const match = LOCATION_TAIL_REGEX.exec(location)
+  if (match) return match[1]
+  return location.split(':')[0] ?? ''
+}
+
 /**
  *
  */
@@ -55,16 +83,22 @@ class SourceLocation {
  * @param ref
  */
 function comparePositions(pos1: SourceLocation, pos2: SourceLocation, ref: SourceLocation): number {
+  const p1StartCol = pos1?.start?.column ?? 0
+  const p1EndCol = pos1?.end?.column ?? 0
+  const p2StartCol = pos2?.start?.column ?? 0
+  const p2EndCol = pos2?.end?.column ?? 0
+  const refStartCol = ref?.start?.column ?? 0
+  const refEndCol = ref?.end?.column ?? 0
   const pos1Dist =
-    Math.abs(pos1.start.line - ref.start.line) +
-    Math.abs(pos1.end.line - ref.end.line) +
-    Math.abs(pos1.start.column - ref.start.column) +
-    Math.abs(pos1.end.column - ref.end.column)
+    Math.abs((pos1?.start?.line ?? 0) - (ref?.start?.line ?? 0)) +
+    Math.abs((pos1?.end?.line ?? 0) - (ref?.end?.line ?? 0)) +
+    Math.abs(p1StartCol - refStartCol) +
+    Math.abs(p1EndCol - refEndCol)
   const pos2Dist =
-    Math.abs(pos2.start.line - ref.start.line) +
-    Math.abs(pos2.end.line - ref.end.line) +
-    Math.abs(pos2.start.column - ref.start.column) +
-    Math.abs(pos2.end.column - ref.end.column)
+    Math.abs((pos2?.start?.line ?? 0) - (ref?.start?.line ?? 0)) +
+    Math.abs((pos2?.end?.line ?? 0) - (ref?.end?.line ?? 0)) +
+    Math.abs(p2StartCol - refStartCol) +
+    Math.abs(p2EndCol - refEndCol)
   if (pos1Dist < pos2Dist) {
     return -1
   }
@@ -78,10 +112,15 @@ function comparePositions(pos1: SourceLocation, pos2: SourceLocation, ref: Sourc
  *
  * @param node
  * @param path
+ * @param visited
  */
-function buildPath(node: any, path: any[] = []): any[] {
-  if (node.parent) {
-    return buildPath(node.parent, [node].concat(path))
+function buildPath(node: any, path: any[] = [], visited: Set<any> = new Set()): any[] {
+  if (!node || typeof node !== 'object' || visited.has(node)) {
+    return path
+  }
+  visited.add(node)
+  if (node.parent && !visited.has(node.parent)) {
+    return buildPath(node.parent, [node].concat(path), visited)
   }
   return path
 }
@@ -95,6 +134,7 @@ function buildPath(node: any, path: any[] = []): any[] {
  * @param collectedNodes
  * @param level
  * @param parent
+ * @param visited
  */
 function traverseAndCollectNodes(
   node: any,
@@ -102,11 +142,20 @@ function traverseAndCollectNodes(
   targetEndLine: number,
   collectedNodes: any[],
   level: number = 0,
-  parent: any = null
+  parent: any = null,
+  visited: Set<any> = new Set()
 ): void {
-  if (!node) return
+  void parent
+  if (!node || typeof node !== 'object' || visited.has(node)) return
+  visited.add(node)
   const currentNodePath = buildPath(node)
-  if (node.loc && node.loc.start?.line <= targetEndLine && node.loc.end?.line >= targetStartLine) {
+  if (
+    node.loc &&
+    typeof node.loc.start?.line === 'number' &&
+    typeof node.loc.end?.line === 'number' &&
+    node.loc.start.line <= targetEndLine &&
+    node.loc.end.line >= targetStartLine
+  ) {
     collectedNodes.push({ node, level, path: currentNodePath })
   }
   for (const key in node) {
@@ -129,14 +178,14 @@ function traverseAndCollectNodes(
       ].indexOf(key) !== -1
     )
       continue
-    if (node.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(node, key)) {
       const child = node[key]
       if (Array.isArray(child)) {
         child.forEach((c: any) =>
-          traverseAndCollectNodes(c, targetStartLine, targetEndLine, collectedNodes, level + 1, node)
+          traverseAndCollectNodes(c, targetStartLine, targetEndLine, collectedNodes, level + 1, node, visited)
         )
       } else if (child && typeof child === 'object') {
-        traverseAndCollectNodes(child, targetStartLine, targetEndLine, collectedNodes, level + 1, node)
+        traverseAndCollectNodes(child, targetStartLine, targetEndLine, collectedNodes, level + 1, node, visited)
       }
     }
   }
@@ -162,13 +211,18 @@ function isDirectParent(childPath: any[], potentialParentPath: any[]): boolean {
  * @param flag
  */
 function findClosestNode(ast: any, loc: any, flag: string): any {
+  if (!ast || !loc) {
+    return null
+  }
   const targetStartLine = loc.start?.line
   const targetEndLine = loc.end?.line
+  if (typeof targetStartLine !== 'number' || typeof targetEndLine !== 'number') {
+    return null
+  }
   let closestNode: any = null
-  let closestNodeLevel = -1
   const collectedNodes: any[] = []
   traverseAndCollectNodes(ast, targetStartLine, targetEndLine, collectedNodes)
-  collectedNodes.forEach(({ node, level, path }) => {
+  collectedNodes.forEach(({ node, path }) => {
     if (
       !closestNode ||
       comparePositions(node.loc, closestNode.loc, loc) < 0 ||
@@ -182,9 +236,12 @@ function findClosestNode(ast: any, loc: any, flag: string): any {
         ))
     ) {
       closestNode = node
-      closestNodeLevel = level
     }
   })
+  if (!closestNode) {
+    return null
+  }
+  closestNode._meta = closestNode._meta || {}
   if (flag === 'source') {
     closestNode._meta.isSource = true
     closestNode._meta.sourcePos = `${loc.filename}:${loc.start?.line}:${loc.start?.column}:${loc.end?.line}:${loc.end?.column}`
@@ -195,13 +252,6 @@ function findClosestNode(ast: any, loc: any, flag: string): any {
   return closestNode
 }
 
-// function convertToUAST (ast, startline, startcolumn, endline, endcolumn, flag) {
-//   const sourceLoc = new SourceLocation(startline, startcolumn, endline,
-//     endcolumn)
-//   let result = findClosestNode(ast, sourceLoc, flag)
-//   return result
-// }
-
 // location = filename:startLine:startcolomn:endline:endcolumn
 /**
  *
@@ -211,6 +261,9 @@ function findClosestNode(ast: any, loc: any, flag: string): any {
  */
 function convertToUAST(ast: any, location: string, flag: string): any {
   const sourceLoc = convertToSourceLocation(location)
+  if (!sourceLoc) {
+    return null
+  }
   return findClosestNode(ast, sourceLoc, flag)
 }
 
@@ -219,11 +272,20 @@ function convertToUAST(ast: any, location: string, flag: string): any {
  * @param location
  */
 function convertToSourceLocation(location: string): SourceLocation | null {
-  const locs = location.split(':')
-  if (locs.length !== 5) {
+  if (typeof location !== 'string') {
     return null
   }
-  return new SourceLocation(locs[0], parseInt(locs[1]), parseInt(locs[2]), parseInt(locs[3]), parseInt(locs[4]))
+  const match = LOCATION_TAIL_REGEX.exec(location)
+  if (!match) {
+    return null
+  }
+  return new SourceLocation(
+    match[1],
+    parseInt(match[2], 10),
+    parseInt(match[3], 10),
+    parseInt(match[4], 10),
+    parseInt(match[5], 10)
+  )
 }
 
 /**
@@ -233,28 +295,36 @@ function convertToSourceLocation(location: string): SourceLocation | null {
  * @param filename
  */
 function introduceFlowConfig(options: any, ast: any, filename: string): void {
-  if (!options || !options.FlowConfig) {
+  if (!options?.FlowConfig || typeof filename !== 'string') {
     return
   }
 
-  // 考虑绝对路径和相对路径,采用endswith判断
-  if (options?.FlowConfig?.source && options?.FlowConfig?.sink) {
+  // 考虑绝对路径和相对路径,采用跨平台分隔符归一化的endswith判断
+  if (Array.isArray(options.FlowConfig.source) && Array.isArray(options.FlowConfig.sink)) {
     for (const sourceLoc of options.FlowConfig.source) {
-      const sourcepos = sourceLoc.split(':')
-      const sourcefile = sourcepos[0]
-      if (filename.endsWith(sourcefile)) {
+      const sourcefile = extractLocationFile(sourceLoc)
+      if (pathEndsWith(filename, sourcefile)) {
         convertToUAST(ast, sourceLoc, 'source')
       }
     }
 
     for (const sinkLoc of options.FlowConfig.sink) {
-      const sinkpos = sinkLoc.split(':')
-      const sinkfile = sinkpos[0]
-      if (filename.endsWith(sinkfile)) {
+      const sinkfile = extractLocationFile(sinkLoc)
+      if (pathEndsWith(filename, sinkfile)) {
         convertToUAST(ast, sinkLoc, 'sink')
       }
     }
   }
+}
+
+function getSourceFileList(sourcefiles: unknown): string[] {
+  if (Array.isArray(sourcefiles)) {
+    return sourcefiles.filter((item): item is string => typeof item === 'string' && item.length > 0)
+  }
+  if (sourcefiles && typeof sourcefiles === 'object') {
+    return Object.keys(sourcefiles as Record<string, unknown>).filter((k) => k.length > 0)
+  }
+  return []
 }
 
 // filemanager = {filename : scope(filescope).uuid }
@@ -266,42 +336,52 @@ function introduceFlowConfig(options: any, ast: any, filename: string): void {
  * @param analyzer
  */
 function calcEntryPointAndRun(options: any, fileManager: any, analyzer: any): void {
-  if (!options || !options.FlowConfig) {
+  if (!options?.FlowConfig || !fileManager || typeof fileManager !== 'object' || !analyzer) {
     return
   }
 
-  for (const filename in fileManager) {
-    for (const sourcefile in options.FlowConfig.sourcefiles) {
-      if (filename.endsWith(sourcefile)) {
+  const sourceFiles = getSourceFileList(options.FlowConfig.sourcefiles)
+  if (sourceFiles.length === 0) {
+    return
+  }
+
+  for (const filename of Object.keys(fileManager)) {
+    for (const sourcefile of sourceFiles) {
+      if (pathEndsWith(filename, sourcefile)) {
         const fileEntry = fileManager[filename]
         const fileUuid = typeof fileEntry === 'string' ? fileEntry : fileEntry?.uuid
-        const filescope = analyzer.symbolTable.get(fileUuid)
+        const filescope = fileUuid ? analyzer.symbolTable?.get?.(fileUuid) : undefined
+        if (!filescope) continue
         let entryPoints = AstUtilConverter.satisfy(
           filescope,
-          (n: any) => n.vtype === 'fclos' && n.ast.node,
+          (n: any) => n?.vtype === 'fclos' && Boolean(n?.ast?.node || n?.ast?.fdef),
           null,
           null,
           true
         )
         if (_.isEmpty(entryPoints)) {
           logger.info('entryPoint is not found')
-          return
+          continue
         }
         if (Array.isArray(entryPoints)) {
-          entryPoints = _.uniqBy(entryPoints, (value: any) => value.ast.fdef)
+          entryPoints = _.uniqBy(entryPoints, (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value)
         } else {
           entryPoints = [entryPoints]
         }
         const state = analyzer.initState(filescope)
         entryPoints.forEach((main: any) => {
-          const nd = AstUtilConverter.satisfy(main.ast?.node, (n: any) => n?._meta?.isSource === true)
+          const fnAst = main?.ast?.node ?? main?.ast?.fdef
+          const nd = AstUtilConverter.satisfy(fnAst, (n: any) => n?._meta?.isSource === true)
           if (nd) {
             const argValues: any[] = []
-            for (const key in main?.ast?.node?.parameters) {
-              argValues.push(analyzer.processInstruction(filescope, main.ast.node.parameters[key], state))
+            const params = fnAst?.parameters || []
+            for (const key of Object.keys(params)) {
+              argValues.push(analyzer.processInstruction(filescope, params[key], state))
             }
-            logger.info(`entryPoint ${main?.ast?.node?.loc?.sourcefile}:${main.id}`)
-            analyzer.executeCall(main.ast?.node, main, state, filescope, { callArgs: { args: argValues.map((v, i) => ({ index: i, value: v, kind: 'positional' as const })) } })
+            logger.info(`entryPoint ${fnAst?.loc?.sourcefile}:${main.id}`)
+            analyzer.executeCall(fnAst, main, state, filescope, {
+              callArgs: { args: argValues.map((v, i) => ({ index: i, value: v, kind: 'positional' as const })) },
+            })
           }
         })
       }
