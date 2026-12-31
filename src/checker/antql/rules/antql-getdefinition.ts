@@ -22,7 +22,7 @@ class AntQLGetDefinition extends Checker {
 
   alreadyExecutedEntries: Map<string, any>
 
-  input!: string
+  input: string
 
   /**
    *
@@ -31,10 +31,11 @@ class AntQLGetDefinition extends Checker {
   constructor(mng: any) {
     super(mng, 'antql_getdefinition')
     this.mng = mng
-    this.kit = mng.kit
+    this.kit = mng?.kit
     this.status = false
     this.symbolMap = new Map()
     this.alreadyExecutedEntries = new Map()
+    this.input = ''
   }
 
   /**
@@ -45,12 +46,13 @@ class AntQLGetDefinition extends Checker {
   }
 
   /**
-   * 处理输入，0 = functioncall
+   * 处理输入
    * @param args
    */
   handleInput(args: string[]): void {
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
       logger.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
@@ -59,9 +61,6 @@ class AntQLGetDefinition extends Checker {
 
   /**
    * 处理输出
-   * @param success
-   * @param message
-   * @param body
    */
   handleOutput(): void {
     this.status = false
@@ -76,12 +75,15 @@ class AntQLGetDefinition extends Checker {
    * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (!this.status) {
+    void scope
+    void node
+    void state
+    void info
+    if (!this.status || !analyzer || !this.input) {
       return
     }
     analyzer.entryPoints = []
     const fullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
-    // fullCallGraphFileEntryPoint.makeFullCallGraph(analyzer)
     const fullCallGraphEntrypoint = fullCallGraphFileEntryPoint.getEntryPointsUsingCallGraphByLoc(
       LocationUtil.convertQLLocationStringListToUastLocation([this.input], Config.prefixPath),
       analyzer.ainfo?.callgraph,
@@ -95,22 +97,24 @@ class AntQLGetDefinition extends Checker {
   /**
    *
    * @param analyzer
-   * @param node
-   * @param res
    * @param scope
+   * @param node
    * @param state
    * @param info
    */
   triggerAtEndOfNode(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void analyzer
+    void scope
+    void state
     if (!this?.input || !this.status) {
       return
     }
     const qlLocationString = LocationUtil.findUastLocationInList(node?.loc, [this.input], Config.prefixPath)
     if (qlLocationString) {
       const finding: Finding = {
-        output: QidUnifyUtil.qidUnifyForQL(info.val),
+        output: QidUnifyUtil.qidUnifyForQL(info?.val),
       }
-      this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+      this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
     }
   }
 }

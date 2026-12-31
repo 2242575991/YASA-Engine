@@ -1,9 +1,19 @@
 import type { Finding } from '../../../engine/analyzer/common/common-types'
 
 const LocationUtil = require('../util/location-util')
+const QidUnifyUtil = require('../../../util/qid-unify-util')
 const Checker = require('../../common/checker')
 const Config = require('../../../config')
 const InteractiveOutputStrategy = require('../../common/output/interactive-output-strategy')
+
+function normalizeClassId(symbol: any): string | undefined {
+  const rawQid =
+    typeof symbol?.qid === 'string' && symbol.qid.length > 0 ? symbol.qid : QidUnifyUtil.qidUnifyForQL(symbol)
+  if (typeof rawQid !== 'string' || rawQid.length === 0) {
+    return undefined
+  }
+  return rawQid.replace(/^\//, '').replace(/\//g, '.').replace('syslib_from.', '')
+}
 
 /**
  *
@@ -21,9 +31,9 @@ class AntqlGetSubClass extends Checker {
 
   baseToSubClassMap: Map<string, string[]>
 
-  input!: string
+  input: string
 
-  indirect!: boolean
+  indirect: boolean
 
   /**
    *
@@ -35,8 +45,10 @@ class AntqlGetSubClass extends Checker {
     this.status = false
     this.output = []
     this.symbolMap = new Map()
-    this.classToBaseMap = new Map() // 记录继承链
+    this.classToBaseMap = new Map()
     this.baseToSubClassMap = new Map()
+    this.input = ''
+    this.indirect = false
   }
 
   /**
@@ -47,16 +59,13 @@ class AntqlGetSubClass extends Checker {
   }
 
   /**
-   * 处理输入，0 = functioncall
+   * 处理输入
    * @param args
    */
   handleInput(args: string[]): void {
-    // {
-    //    command:"getsubclass"
-    //    arguments:["flask.views.View"]
-    // }
-    if (args.length !== 2) {
+    if (!Array.isArray(args) || args.length !== 2 || typeof args[0] !== 'string') {
       console.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
@@ -66,11 +75,11 @@ class AntqlGetSubClass extends Checker {
   }
 
   /**
-   * 获取所有子类（直接+间接），返回全限定名数组
+   * 获取所有子类（直接+间接），返回全限定名列表字符串
    * @param baseClassName
-   * @returns {any[]}
    */
   getAllSubClasses(baseClassName: string): string {
+    if (!baseClassName) return ''
     const result = new Set<string>()
     const visited = new Set<string>()
 
@@ -100,48 +109,48 @@ class AntqlGetSubClass extends Checker {
     const finding: Finding = {
       output: '',
     }
-    if (this.indirect) {
-      finding.output = this.getAllSubClasses(this.input)
-    } else if (this.baseToSubClassMap.has(this.input)) {
-      finding.output = this.baseToSubClassMap.get(this.input)?.join(',')
+    if (this.input) {
+      if (this.indirect) {
+        finding.output = this.getAllSubClasses(this.input)
+      } else if (this.baseToSubClassMap.has(this.input)) {
+        finding.output = this.baseToSubClassMap.get(this.input)?.join(',') ?? ''
+      }
     }
-    this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+    this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
   }
 
   /**
    *
    * @param analyzer
-   * @param node
    * @param scope
+   * @param node
    * @param state
    * @param info
    */
   triggerAtEndOfNode(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void analyzer
+    void scope
+    void state
     if (node?.type === 'ClassDefinition') {
-      // 获取基类
       const superSymbol = info?.val?.super
       if (superSymbol) {
-        let superClassId = superSymbol?.qid
-        let classId = info?.val?.qid
-        // 将"/"替换成"."
-        superClassId = superClassId?.replace(/^\//, '').replace(/\//g, '.')
-        superClassId = superClassId?.replace('syslib_from.', '')
-        classId = classId?.replace(/^\//, '').replace(/\//g, '.')
+        const superClassId = normalizeClassId(superSymbol)
+        const classId = normalizeClassId(info?.val)
+        if (!superClassId || !classId) {
+          return
+        }
 
         const nodeLoc = LocationUtil.convertUastLocationToString(node.loc, Config.prefixPath)
-
-        // 记录class和基类，key为全限定名
         this.classToBaseMap.set(classId, superClassId)
 
-        // 记录基类和class，key为全限定名
         if (!this.baseToSubClassMap.has(superClassId)) {
           this.baseToSubClassMap.set(superClassId, [])
         }
-        if (!this.baseToSubClassMap.get(superClassId)!.includes(classId)) {
-          this.baseToSubClassMap.get(superClassId)!.push(classId)
+        const subs = this.baseToSubClassMap.get(superClassId)!
+        if (!subs.includes(classId)) {
+          subs.push(classId)
         }
 
-        // 记录每个class的位置信息
         this.symbolMap.set(classId, nodeLoc)
       }
     }

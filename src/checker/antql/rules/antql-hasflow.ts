@@ -15,7 +15,7 @@ const InteractiveOutputStrategy = require('../../common/output/interactive-outpu
 const TaintName = 'ANTQL'
 
 /**
- *x
+ *
  */
 class AntQLHasFlow extends TaintChecker {
   mng: any
@@ -28,15 +28,15 @@ class AntQLHasFlow extends TaintChecker {
 
   alreadyExecutedEntries: Map<string, any>
 
-  sourceLocs!: string[]
+  sourceLocs: string[]
 
-  sinkLocs!: string[]
+  sinkLocs: string[]
 
-  sourceSymbol!: Record<string, any>
+  sourceSymbol: Record<string, any>
 
-  sourceTag!: Record<string, string>
+  sourceTag: Record<string, string>
 
-  sinkSymbol!: Record<string, any>
+  sinkSymbol: Record<string, any>
 
   /**
    *
@@ -45,10 +45,15 @@ class AntQLHasFlow extends TaintChecker {
   constructor(mng: any) {
     super(mng, 'antql_hasflow')
     this.mng = mng
-    this.kit = mng.kit
+    this.kit = mng?.kit
     this.status = false
     this.output = {}
     this.alreadyExecutedEntries = new Map()
+    this.sourceLocs = []
+    this.sinkLocs = []
+    this.sourceSymbol = {}
+    this.sourceTag = {}
+    this.sinkSymbol = {}
   }
 
   /**
@@ -63,25 +68,23 @@ class AntQLHasFlow extends TaintChecker {
    * @param args
    */
   handleInput(args: any[]): void {
-    if (!Array.isArray(args) || args.length !== 2) {
+    if (!Array.isArray(args) || args.length !== 2 || typeof args[0] !== 'string' || typeof args[1] !== 'string') {
+      this.status = false
       return
     }
-    this.sourceLocs = args[0].split(',')
-    this.sinkLocs = args[1].split(',')
+    this.sourceLocs = args[0].split(',').filter(Boolean)
+    this.sinkLocs = args[1].split(',').filter(Boolean)
 
-    // 初始化，记录所有的source符号值
     this.sourceSymbol = {}
     for (const sourceLoc of this.sourceLocs) {
       this.sourceSymbol[sourceLoc] = ''
     }
 
-    // 初始化，记录最新的污点值
     this.sourceTag = {}
     for (const sourceLoc of this.sourceLocs) {
       this.sourceTag[sourceLoc] = ''
     }
 
-    // 初始化，记录sink的符号值
     this.sinkSymbol = {}
     for (const sinkLoc of this.sinkLocs) {
       this.sinkSymbol[sinkLoc] = ''
@@ -92,13 +95,13 @@ class AntQLHasFlow extends TaintChecker {
 
   /**
    * 清除每个entrypoint的缓存信息
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtSymbolInterpretOfEntryPointBefore(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void analyzer
+    void scope
+    void node
+    void state
+    void info
     if (this.status) {
       this.refreshCtx()
     }
@@ -108,12 +111,14 @@ class AntQLHasFlow extends TaintChecker {
    *
    */
   refreshCtx(): void {
-    for (const sourceLoc in this.sourceSymbol) {
+    if (!this.sourceSymbol) return
+    for (const sourceLoc of Object.keys(this.sourceSymbol)) {
       const symbol = this.sourceSymbol[sourceLoc]
-      if (symbol !== '') {
-        symbol.taint.clear()
-        symbol.value = {}
-        // symbol.misc_ = {}
+      if (symbol && symbol !== '') {
+        symbol.taint?.clear?.()
+        if (typeof symbol === 'object') {
+          symbol.value = {}
+        }
       }
       this.sourceSymbol[sourceLoc] = ''
       this.sourceTag[sourceLoc] = ''
@@ -122,30 +127,28 @@ class AntQLHasFlow extends TaintChecker {
 
   /**
    * 处理输出
-   * @param success
-   * @param message
-   * @param body
    */
-  handleOutput(success: any, message: any, body: any): void {
+  handleOutput(success?: any, message?: any, body?: any): void {
+    void success
+    void message
+    void body
     this.status = false
     this.refreshCtx()
   }
 
   /**
    * 通过callgraph获取entrypoint
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (!this.status) {
+    void scope
+    void node
+    void state
+    void info
+    if (!this.status || !analyzer) {
       return
     }
     analyzer.entryPoints = []
     const fullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
-    // fullCallGraphFileEntryPoint.makeFullCallGraph(analyzer)
     const fullCallGraphEntrypoint = fullCallGraphFileEntryPoint.getEntryPointsUsingCallGraphByLoc(
       LocationUtil.convertQLLocationStringListToUastLocation(this.sourceLocs, Config.prefixPath),
       analyzer.ainfo?.callgraph,
@@ -159,14 +162,10 @@ class AntQLHasFlow extends TaintChecker {
 
   /**
    *
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtEndOfNode(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (!this.status) {
+    void analyzer
+    if (!this.status || !info) {
       return
     }
     this.checkIsSource(node, info.val, scope, state)
@@ -175,25 +174,25 @@ class AntQLHasFlow extends TaintChecker {
 
   /**
    *
-   * @param unit
-   * @param root0
-   * @param root0.node
-   * @param root0.kind
    */
   markTaintSource(unit: any, { node, kind }: { node: any; kind: string }): void {
+    if (!unit?.taint) return
     SourceUtil.setTaint(unit, kind)
-    const existingTrace = unit.taint.getFirstTrace()
+    const existingTrace = unit.taint.getFirstTrace?.()
     if (
       existingTrace &&
       Array.isArray(existingTrace) &&
       (existingTrace[0]?.tag !== 'SOURCE: ' ||
         (typeof existingTrace[0]?.str === 'string' && !existingTrace[0].str.includes('SOURCE: ')))
     ) {
-      unit.taint.clearTrace()
+      unit.taint.clearTrace?.()
     } else {
       const startLine = node?.loc?.start?.line
       const endLine = node?.loc?.end?.line
-      const tline = startLine === endLine ? startLine : _.range(startLine, endLine + 1)
+      const tline =
+        typeof startLine === 'number' && typeof endLine === 'number' && startLine !== endLine
+          ? _.range(startLine, endLine + 1)
+          : startLine
       const trace = {
         file: node?.loc?.sourcefile,
         line: tline,
@@ -202,57 +201,40 @@ class AntQLHasFlow extends TaintChecker {
         affectedNodeName: AstUtil.prettyPrint(node),
       }
 
-      unit.taint.addTraceToAllTags(trace)
+      unit.taint.addTraceToAllTags?.(trace)
     }
   }
 
   /**
    * 判断source
-   * @param node
-   * @param res
-   * @param scope
-   * @param info
    */
   checkIsSource(node: any, res: any, scope: any, info: any): void {
-    let isSourceFlag = false
+    void scope
+    void info
+    if (!res?.taint) return
     const nodeLoc = LocationUtil.findUastLocationInList(node?.loc, this.sourceLocs, Config.prefixPath)
-    // if (this.sourceLocs && this.sourceLocs.includes(nodeLoc)){
-    //   isSourceFlag = true
-    // }
-    if (nodeLoc) {
-      isSourceFlag = true
-    }
+    if (nodeLoc && this.sourceSymbol[nodeLoc] === '') {
+      const sourceTag = `${TaintName}_${Uuid.v4()}`
+      this.markTaintSource(res, { node, kind: sourceTag })
 
-    if (isSourceFlag) {
-      if (this.sourceSymbol[nodeLoc] === '') {
-        const sourceTag = `${TaintName}_${Uuid.v4()}`
-        this.markTaintSource(res, { node, kind: sourceTag })
-
-        this.sourceSymbol[nodeLoc] = res
-        this.sourceTag[nodeLoc] = sourceTag
-      }
+      this.sourceSymbol[nodeLoc] = res
+      this.sourceTag[nodeLoc] = sourceTag
     }
   }
 
   /**
    * 判断taint
-   * @param node
-   * @param res
-   * @param scope
-   * @param info
    */
   checkIsSink(node: any, res: any, scope: any, info: any): void {
-    let isSinkFlag = false
+    void scope
+    if (!res) return
     const nodeLoc = LocationUtil.findUastLocationInList(node?.loc, this.sinkLocs, Config.prefixPath)
     if (nodeLoc) {
-      isSinkFlag = true
-    }
-
-    if (isSinkFlag) {
-      const fclos = info?.callstack[info.callstack.length - 1 > 0 ? info.callstack.length - 1 : 0]
-      for (const sourceLoc in this.sourceTag) {
+      const callstack = Array.isArray(info?.callstack) ? info.callstack : []
+      const fclos = callstack.length > 0 ? callstack[callstack.length - 1] : undefined
+      for (const sourceLoc of Object.keys(this.sourceTag)) {
         const tag = this.sourceTag[sourceLoc]
-        if (tag === '') {
+        if (!tag) {
           continue
         }
         const sourceNodes = AstUtil.findTag(res, tag, true)
@@ -268,12 +250,6 @@ class AntQLHasFlow extends TaintChecker {
 
   /**
    *
-   * @param currentNode
-   * @param currentNodeLoc
-   * @param sourceNode
-   * @param sourceLoc
-   * @param fclos
-   * @param tag
    */
   addQLFinding(
     currentNode: any,
@@ -284,21 +260,20 @@ class AntQLHasFlow extends TaintChecker {
     tag: string
   ): any {
     const finding = BasicRuleHandler.getFinding(this.getCheckerId(), this.desc, currentNode)
-    // const finding = this.mng.newFinding(this.getCheckerId(), currentNode, currentNode.loc, sourceNode, fclos.id)
-    if (finding && sourceNode.taint?.isTaintedRec) {
+    if (finding && sourceNode?.taint?.isTaintedRec) {
       const sourceTrace = FindingUtil.getTrace(sourceNode, tag)
-      if (sourceTrace.length > 0) {
+      if (Array.isArray(sourceTrace) && sourceTrace.length > 0) {
         let flag = false
         let calcTrace: any[] = []
 
-        for (const index in sourceTrace) {
-          const trace = sourceTrace[index]
+        for (let i = 0; i < sourceTrace.length; i++) {
+          const trace = sourceTrace[i]
           if (trace?.tag !== 'SOURCE: ') {
             continue
           }
           if (LocationUtil.findUastLocationInList(trace?.node?.loc, [sourceLoc], Config.prefixPath)) {
             flag = true
-            calcTrace = sourceTrace.slice(index, sourceTrace.length)
+            calcTrace = sourceTrace.slice(i, sourceTrace.length)
             break
           }
         }
@@ -310,23 +285,20 @@ class AntQLHasFlow extends TaintChecker {
         const cliFinding: any = {
           output: attribute,
         }
-        this.resultManager.newFinding(cliFinding, InteractiveOutputStrategy.outputStrategyId)
-        // sarif结果中记录sourceLoc 和 sinkLoc，用于合并sarif结果
+        this.resultManager?.newFinding(cliFinding, InteractiveOutputStrategy.outputStrategyId)
         finding.desc = sourceLoc
         finding.sinkInfo = {
           sinkRes: attribute,
         }
         finding.issuecause = attribute
         finding.trace = calcTrace
-        // finding.sinkInfo.sinkRes = attribute
         const trace = SourceLine.getNodeTrace(fclos, currentNode)
         trace.tag = 'SINK: '
-        trace.affectedNodeName = AstUtil.prettyPrint(currentNode?.callee)
+        trace.affectedNodeName = AstUtil.prettyPrint(currentNode?.callee || currentNode)
         finding.trace.push(trace)
-        // finding.entrypoint = _.pickBy(_.clone(entryPointConfig.getCurrentEntryPoint()), (value) => !_.isObject(value))
       }
       if (!TaintOutputStrategy.isNewFinding(this.resultManager, finding)) return
-      this.resultManager.newFinding(finding, TaintOutputStrategy.outputStrategyId)
+      this.resultManager?.newFinding(finding, TaintOutputStrategy.outputStrategyId)
       return finding
     }
   }

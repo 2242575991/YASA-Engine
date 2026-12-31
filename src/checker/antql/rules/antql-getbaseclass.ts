@@ -44,16 +44,13 @@ class AntqlGetBaseClass extends Checker {
   }
 
   /**
-   * 处理输入，0 = functioncall
+   * 处理输入，0 = className
    * @param args
    */
   handleInput(args: string[]): void {
-    // {
-    //    command:"getsubclass"
-    //    arguments:["flask.views.View"]
-    // }
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
       console.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
@@ -65,36 +62,36 @@ class AntqlGetBaseClass extends Checker {
    */
   handleOutput(): void {
     this.status = false
-    const result = this.classToBaseMap.get(this.input)
+    const result = this.classToBaseMap.get(this.input) ?? ''
     const finding: Finding = {
       output: result,
     }
-    this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+    this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
   }
 
   /**
    * 更新基类的类型，记录全类名
    * @param analyzer
-   * @param node
-   * @param res
    * @param scope
+   * @param node
    * @param state
    * @param info
    */
   triggerAtEndOfNode(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void analyzer
+    void scope
+    void state
     if (node?.type === 'ClassDefinition') {
-      // 获取基类
       const superSymbol = info?.val?.super
       if (superSymbol && (superSymbol?.vtype === 'object' || superSymbol?.vtype === 'class')) {
         const superClassId = QidUnifyUtil.qidUnifyForQL(superSymbol)
         const classId = QidUnifyUtil.qidUnifyForQL(info?.val)
+        if (!classId || !superClassId) {
+          return
+        }
 
         const nodeLoc = LocationUtil.convertUastLocationToString(node.loc, Config.prefixPath)
-
-        // 记录class和基类，key为全限定名
         this.classToBaseMap.set(classId, superClassId)
-
-        // 记录每个class的位置信息
         this.symbolMap.set(classId, nodeLoc)
       }
     }

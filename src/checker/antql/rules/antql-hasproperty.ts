@@ -10,6 +10,17 @@ const logger = require('../../../util/logger')(__filename)
 const Checker = require('../../common/checker')
 const InteractiveOutputStrategy = require('../../common/output/interactive-output-strategy')
 
+function selectNonWildcardKeyword(pattern: string): string | undefined {
+  const tokens = pattern.split('.')
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const token = tokens[i]?.trim()
+    if (token && token !== '*' && token !== '**' && !token.includes('*')) {
+      return token
+    }
+  }
+  return undefined
+}
+
 /**
  *
  */
@@ -26,7 +37,7 @@ class AntQLHasProperty extends Checker {
 
   alreadyExecutedEntries: Map<string, boolean>
 
-  input!: string
+  input: string
 
   /**
    *
@@ -35,11 +46,12 @@ class AntQLHasProperty extends Checker {
   constructor(mng: any) {
     super(mng, 'antql_hasproperty')
     this.mng = mng
-    this.kit = mng.kit
+    this.kit = mng?.kit
     this.status = false
     this.output = []
     this.antQLSymbolMap = new Map()
     this.alreadyExecutedEntries = new Map()
+    this.input = ''
   }
 
   /**
@@ -50,17 +62,19 @@ class AntQLHasProperty extends Checker {
   }
 
   /**
-   * 处理输入，0 = functioncall
+   * 处理输入
    * @param args
    */
   handleInput(args: string[]): void {
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
       logger.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
     this.output = []
     this.status = true
+    this.alreadyExecutedEntries = new Map()
   }
 
   /**
@@ -70,44 +84,44 @@ class AntQLHasProperty extends Checker {
     const finding: Finding = {
       output: '',
     }
-    if (this.input.includes('*') || this.input.includes('**')) {
-      const output: string[] = []
-      const qidList = Array.from(this.antQLSymbolMap.keys())
-      for (const qid of qidList) {
-        if (SymbolUtil.matchPattern(qid, this.input)) {
-          const locations = this.antQLSymbolMap.get(qid)
-          if (locations) {
-            output.push(...locations)
+    if (typeof this.input === 'string' && this.input.length > 0) {
+      if (this.input.includes('*') || this.input.includes('**')) {
+        const output: string[] = []
+        const qidList = Array.from(this.antQLSymbolMap.keys())
+        for (const qid of qidList) {
+          if (SymbolUtil.matchPattern(qid, this.input)) {
+            const locations = this.antQLSymbolMap.get(qid)
+            if (locations) {
+              output.push(...locations)
+            }
           }
         }
+        finding.output = output.join(',')
+      } else if (this.antQLSymbolMap.has(this.input)) {
+        const locations = this.antQLSymbolMap.get(this.input)
+        finding.output = locations ? locations.join(',') : ''
       }
-      finding.output = output.join(',')
-    } else if (this.antQLSymbolMap.has(this.input)) {
-      const locations = this.antQLSymbolMap.get(this.input)
-      finding.output = locations ? locations.join(',') : ''
     }
     this.status = false
-    this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+    this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
   }
 
   /**
    * 通过callgraph获取entrypoint
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (!this.status) {
+    void scope
+    void node
+    void state
+    void info
+    if (!this.status || !analyzer || !this.input) {
       return
     }
     analyzer.entryPoints = []
     const fullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
 
-    const keywordArr = this.input.split('.')
-    if (keywordArr.length >= 1) {
-      const keyword = keywordArr[keywordArr.length - 1]
+    const keyword = selectNonWildcardKeyword(this.input)
+    if (keyword) {
       const fullCallGraphEntrypoint = fullCallGraphFileEntryPoint.getEntryPointsUsingCallGraphByKeyWords(
         [keyword],
         analyzer.ainfo?.callgraph,
@@ -115,7 +129,6 @@ class AntQLHasProperty extends Checker {
         analyzer
       )
       const uniqueEntries = EntrypointUtil.mergeEntryPoints(fullCallGraphEntrypoint, analyzer.entryPoints)
-      // analyzer.entryPoints = Array.from(uniqueEntries.values())
 
       const prepareEntryPoints: EntryPoint[] = []
       for (const key of uniqueEntries.keys()) {
@@ -133,28 +146,23 @@ class AntQLHasProperty extends Checker {
 
   /**
    *
-   * @param analyzer
-   * @param node
-   * @param scope
-   * @param state
-   * @param info
    */
   triggerAtEndOfNode(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (node?.type === 'Identifier' || node?.type === 'MemberAccess') {
+    void analyzer
+    void state
+    if ((node?.type === 'Identifier' || node?.type === 'MemberAccess') && info) {
       this.checkIsIdentifier(node, info.val, scope, info)
     }
   }
 
   /**
    *
-   * @param node
-   * @param res
-   * @param scope
-   * @param info
    */
   private checkIsIdentifier(node: any, res: any, scope: any, info: any): void {
+    void scope
+    void info
     const checkQid = QidUnifyUtil.qidUnifyForQL(res)
-    if (checkQid) {
+    if (checkQid && node) {
       const nodeLoc = LocationUtil.convertUastLocationToString(node.loc, Config.prefixPath)
       if (!this.antQLSymbolMap.has(checkQid)) {
         this.antQLSymbolMap.set(checkQid, [])

@@ -9,6 +9,17 @@ const QidUnifyUtil = require('../../../util/qid-unify-util')
 const Checker = require('../../common/checker')
 const InteractiveOutputStrategy = require('../../common/output/interactive-output-strategy')
 
+function selectNonWildcardKeyword(pattern: string): string | undefined {
+  const tokens = pattern.split('.')
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const token = tokens[i]?.trim()
+    if (token && token !== '*' && token !== '**' && !token.includes('*')) {
+      return token
+    }
+  }
+  return undefined
+}
+
 /**
  *
  */
@@ -23,9 +34,9 @@ class AntQLHasFunctionCall extends Checker {
 
   antQLSymbolMap: Map<string, string[]>
 
-  input!: string
+  input: string
 
-  alreadyExecutedEntries!: Map<string, boolean>
+  alreadyExecutedEntries: Map<string, boolean>
 
   /**
    *
@@ -34,10 +45,12 @@ class AntQLHasFunctionCall extends Checker {
   constructor(mng: any) {
     super(mng, 'antql_hasfunctioncall')
     this.mng = mng
-    this.kit = mng.kit
+    this.kit = mng?.kit
     this.status = false
     this.output = []
     this.antQLSymbolMap = new Map()
+    this.input = ''
+    this.alreadyExecutedEntries = new Map()
   }
 
   /**
@@ -52,15 +65,11 @@ class AntQLHasFunctionCall extends Checker {
    * @param args
    */
   handleInput(args: string[]): void {
-    // {
-    //    command:"hasfunctioncall"
-    //    arguments:["mysql.createConnection.query"]
-    // }
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
+      this.status = false
       return
     }
     this.input = args[0]
-    this.status = false
     this.output = []
     this.status = true
     this.alreadyExecutedEntries = new Map()
@@ -76,43 +85,43 @@ class AntQLHasFunctionCall extends Checker {
       output: '',
     }
 
-    if (this.input.includes('*') || this.input.includes('**')) {
-      const qidList = Array.from(this.antQLSymbolMap.keys())
-      const output: string[] = []
-      for (const qid of qidList) {
-        if (SymbolUtil.matchPattern(qid, this.input)) {
-          const locations = this.antQLSymbolMap.get(qid)
-          if (locations) {
-            output.push(...locations)
+    if (typeof this.input === 'string' && this.input.length > 0) {
+      if (this.input.includes('*') || this.input.includes('**')) {
+        const qidList = Array.from(this.antQLSymbolMap.keys())
+        const output: string[] = []
+        for (const qid of qidList) {
+          if (SymbolUtil.matchPattern(qid, this.input)) {
+            const locations = this.antQLSymbolMap.get(qid)
+            if (locations) {
+              output.push(...locations)
+            }
           }
         }
+        finding.output = output.join(',')
+      } else if (this.antQLSymbolMap.has(this.input)) {
+        const locations = this.antQLSymbolMap.get(this.input)
+        finding.output = locations ? locations.join(',') : ''
       }
-      finding.output = output.join(',')
-    } else if (this.antQLSymbolMap.has(this.input)) {
-      const locations = this.antQLSymbolMap.get(this.input)
-      finding.output = locations ? locations.join(',') : ''
     }
-    this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+    this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
   }
 
   /**
    * 通过callgraph及source点获取entrypoint
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (!this.status) {
+    void scope
+    void node
+    void state
+    void info
+    if (!this.status || !analyzer || !this.input) {
       return
     }
     analyzer.entryPoints = []
     const fullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
 
-    const keywordArr = this.input.split('.')
-    if (keywordArr.length >= 1) {
-      const keyword = keywordArr[keywordArr.length - 1]
+    const keyword = selectNonWildcardKeyword(this.input)
+    if (keyword) {
       const fullCallGraphEntrypoint = fullCallGraphFileEntryPoint.getEntryPointsUsingCallGraphByKeyWords(
         [keyword],
         analyzer.ainfo?.callgraph,
@@ -136,17 +145,16 @@ class AntQLHasFunctionCall extends Checker {
 
   /**
    *
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void analyzer
+    void scope
+    void state
+    if (!info) return
     const { fclos } = info
     const checkQid = QidUnifyUtil.qidUnifyForQL(fclos)
 
-    if (checkQid) {
+    if (checkQid && node) {
       const nodeLoc = LocationUtil.convertUastLocationToString(node.loc, Config.prefixPath)
       if (!this.antQLSymbolMap.has(checkQid)) {
         this.antQLSymbolMap.set(checkQid, [])
