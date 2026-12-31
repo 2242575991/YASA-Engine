@@ -9,7 +9,6 @@ const PythonEntrypointSource = require('./python-entrypoint-source')
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const EntryPointClass = require('../../../common/entrypoint/entrypoint')
 
-const { entryPointAndSourceAtSameTime } = config
 const { findSourceOfFuncParam } = PythonEntrypointSource
 
 interface ASTObject {
@@ -84,11 +83,48 @@ function extractNameOverride(deco: any): string | null {
   }
   for (const arg of deco.arguments) {
     if (!arg || arg.type !== 'VariableDeclaration' || arg.id?.type !== 'Identifier') continue
-    if (arg.id.name === 'name_override' && arg.init?.type === 'Literal' && typeof arg.init.value === 'string') {
+    if (
+      arg.id.name === 'name_override' &&
+      (arg.init?.type === 'Literal' || arg.init?.type === 'StringLiteral') &&
+      typeof arg.init.value === 'string'
+    ) {
       return arg.init.value
     }
   }
   return null
+}
+
+function resolveRelativeToolFilePath(filename: string, dir: string): string {
+  if (!dir) return filename
+  const direct = extractRelativePath(filename, dir)
+  if (direct) return direct
+  const normFile = filename.replace(/\\/g, '/')
+  const normDir = dir.replace(/\\/g, '/').replace(/\/+$/, '')
+  if (normDir && normFile.startsWith(`${normDir}/`)) {
+    return normFile.slice(normDir.length)
+  }
+  return filename
+}
+
+function collectFunctionDefinitions(node: any, out: any[], visited: Set<any> = new Set()): void {
+  if (!node || typeof node !== 'object' || visited.has(node)) return
+  visited.add(node)
+  if (Array.isArray(node)) {
+    for (const item of node) collectFunctionDefinitions(item, out, visited)
+    return
+  }
+  if (node.type === 'FunctionDefinition') {
+    out.push(node)
+    if (node.body) collectFunctionDefinitions(node.body, out, visited)
+    return
+  }
+  if (node.type === 'ClassDefinition' || node.type === 'ScopedStatement' || node.type === 'CompileUnit') {
+    if (node.body) collectFunctionDefinitions(node.body, out, visited)
+    return
+  }
+  if (Array.isArray(node.body)) {
+    collectFunctionDefinitions(node.body, out, visited)
+  }
 }
 
 /**
@@ -118,13 +154,15 @@ function findFunctionToolEntryPointAndSource(
     const fileObj = filenameAstObj[filename]
     if (!fileObj?.body) continue
 
-    const { body } = fileObj
-    const relativeFile = filename.startsWith(dir) ? extractRelativePath(filename, dir) : filename
+    const relativeFile = resolveRelativeToolFilePath(filename, dir)
     if (!relativeFile) continue
 
-    for (const obj of body) {
+    const funcDefs: any[] = []
+    collectFunctionDefinitions(fileObj.body, funcDefs)
+
+    for (const obj of funcDefs) {
       if (!obj || typeof obj !== 'object') continue
-      if (obj.type !== 'FunctionDefinition' || !obj._meta?.decorators || !obj.id?.name) continue
+      if (obj.type !== 'FunctionDefinition' || !Array.isArray(obj._meta?.decorators) || !obj.id?.name) continue
 
       const funcName = obj.id.name
       const { decorators } = obj._meta
@@ -146,13 +184,16 @@ function findFunctionToolEntryPointAndSource(
       // entrypoint 匹配依赖 AST 函数名（fclos 索引按 node.id.name 构建）
       // name_override 是 OpenAI Agents SDK 对 LLM 暴露的工具名，不改变 Python 函数名
       entryPoint.functionName = funcName
+      if (nameOverride) {
+        ;(entryPoint as any).toolName = nameOverride
+      }
       entryPoint.attribute = 'FunctionTool'
       entryPoint.funcLocStart = obj.loc?.start?.line as number | undefined
       entryPoint.funcLocEnd = obj.loc?.end?.line as number | undefined
 
       functionToolEntryPointArray.push(entryPoint)
 
-      if (entryPointAndSourceAtSameTime) {
+      if (config.entryPointAndSourceAtSameTime) {
         // 被装饰函数的所有参数标为 TaintSource
         // name_override 存在时 scopeFunc 仍用真实函数名（与 AST 定义对应）
         const paramSources = findSourceOfFuncParam(filename, funcName, obj, undefined)

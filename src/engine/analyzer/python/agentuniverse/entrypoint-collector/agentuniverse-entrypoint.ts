@@ -12,7 +12,16 @@ const AU_AGENT_LIFECYCLE_METHODS = ['customized_execute', 'execute', 'parse_inpu
 const AU_TOOL_LIFECYCLE_METHODS = ['execute', 'parse_input']
 
 type AuClassKind = 'agent' | 'tool'
-type AstNodeType = 'VariableDeclaration' | 'ImportExpression' | 'ClassDefinition' | 'FunctionDefinition' | 'Identifier' | 'Literal' | 'MemberAccess'
+type AstNodeType =
+  | 'VariableDeclaration'
+  | 'ImportExpression'
+  | 'ClassDefinition'
+  | 'FunctionDefinition'
+  | 'ScopedStatement'
+  | 'Identifier'
+  | 'Literal'
+  | 'StringLiteral'
+  | 'MemberAccess'
 
 interface AstLocPosition {
   line?: number
@@ -51,7 +60,7 @@ interface AstClassDefinition {
   type?: AstNodeType
   id?: AstIdentifier
   supers?: AstExpression[]
-  body?: AstNode[]
+  body?: AstNode[] | { type?: AstNodeType; body?: AstNode[] }
 }
 
 interface AstMemberAccess {
@@ -64,7 +73,15 @@ type AstExpression = AstIdentifier | AstMemberAccess
 type AstNode = AstVariableDeclaration | AstClassDefinition | AstFunctionDefinition | AstIdentifier | AstMemberAccess
 
 interface PythonAstFile {
-  body?: AstNode[]
+  body?: AstNode[] | { type?: AstNodeType; body?: AstNode[] }
+}
+
+function getBodyStatements(body: AstNode[] | { type?: AstNodeType; body?: AstNode[] } | undefined): AstNode[] {
+  if (Array.isArray(body)) return body
+  if (body && typeof body === 'object' && body.type === 'ScopedStatement' && Array.isArray(body.body)) {
+    return body.body
+  }
+  return []
 }
 
 function isVariableDeclaration(node: AstNode): node is AstVariableDeclaration {
@@ -112,18 +129,26 @@ interface MutableEntryPoint {
 }
 
 function normalizeModuleName(value: string): string {
-  return value.replace(/^\.+/, '').replace(/^\/+/, '').replace(/\.py$/, '').replace(/[\\/]/g, '.')
+  return value
+    .replace(/^[.\\/]+/, '')
+    .replace(/\.py$/, '')
+    .replace(/[\\/]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
 }
 
 function moduleNameFromFilename(filename: string, dir: string): string {
-  const relative = extractRelativePath(filename, dir) || path.relative(dir, filename)
+  const normFile = filename.replace(/\\/g, '/')
+  const normDir = dir ? dir.replace(/\\/g, '/').replace(/\/+$/, '') : ''
+  const relative =
+    extractRelativePath(filename, dir) ||
+    (normDir && normFile.startsWith(`${normDir}/`) ? normFile.slice(normDir.length + 1) : path.relative(dir, filename))
   const withoutExt = normalizeModuleName(relative.replace(/\.py$/, ''))
   return withoutExt.endsWith('.__init__') ? withoutExt.slice(0, -'.__init__'.length) : withoutExt
 }
 
 function extractLiteralString(node: AstIdentifier | null | undefined): string | null {
   if (!node) return null
-  if (node.type === 'Literal' && typeof node.value === 'string') return node.value
+  if ((node.type === 'Literal' || node.type === 'StringLiteral') && typeof node.value === 'string') return node.value
   if (node.type === 'Identifier' && typeof node.name === 'string') return node.name
   return null
 }
@@ -131,7 +156,9 @@ function extractLiteralString(node: AstIdentifier | null | undefined): string | 
 function extractImportedName(imported: AstIdentifier | null | undefined): string | null {
   if (!imported) return null
   if (imported.type === 'Identifier' && typeof imported.name === 'string') return imported.name
-  if (imported.type === 'Literal' && typeof imported.value === 'string') return imported.value
+  if ((imported.type === 'Literal' || imported.type === 'StringLiteral') && typeof imported.value === 'string') {
+    return imported.value
+  }
   return null
 }
 
@@ -151,7 +178,12 @@ function collectAuImportedBases(body: AstNode[]): Set<string> {
       if (importedName === 'AgentTemplate' || importedName === 'BaseAgent' || importedName === 'Tool') {
         result.add(localName)
       }
-      if ((fromValue.includes('agent_template') || fromValue.includes('base_agent') || fromValue.includes('action.tool.tool')) && importedName) {
+      if (
+        (fromValue.includes('agent_template') ||
+          fromValue.includes('base_agent') ||
+          fromValue.includes('action.tool.tool')) &&
+        importedName
+      ) {
         result.add(localName)
       }
     }
@@ -159,14 +191,16 @@ function collectAuImportedBases(body: AstNode[]): Set<string> {
   return result
 }
 
-function hasAuImport(body: AstNode[] | undefined): boolean {
-  if (!Array.isArray(body)) return false
-  for (const node of body) {
-    if (!isVariableDeclaration(node) || node.init?.type !== 'ImportExpression') continue
+function hasAuImport(body: AstNode[] | { type?: AstNodeType; body?: AstNode[] } | undefined): boolean {
+  const stmts = getBodyStatements(body)
+  if (stmts.length === 0) return false
+  for (const node of stmts) {
+    if (!node || !isVariableDeclaration(node) || node.init?.type !== 'ImportExpression') continue
     const fromValue = extractLiteralString(node.init.from)
     const importedName = extractImportedName(node.init.imported)
     if (!fromValue && importedName && AU_DEPENDENCY_NAMES.some((name) => importedName === name)) return true
-    if (fromValue && AU_DEPENDENCY_NAMES.some((name) => fromValue === name || fromValue.startsWith(`${name}.`))) return true
+    if (fromValue && AU_DEPENDENCY_NAMES.some((name) => fromValue === name || fromValue.startsWith(`${name}.`)))
+      return true
   }
   return false
 }
@@ -186,14 +220,16 @@ function getNameFromExpression(node: AstExpression | undefined): string | null {
 function collectClassInfo(filenameAstObj: Record<string, PythonAstFile>, dir: string): Map<string, ClassInfo> {
   const classIndex = new Map<string, ClassInfo>()
   for (const filename in filenameAstObj) {
-    const body = filenameAstObj[filename]?.body
-    if (!Array.isArray(body)) continue
+    const body = getBodyStatements(filenameAstObj[filename]?.body)
+    if (body.length === 0) continue
     const moduleName = moduleNameFromFilename(filename, dir)
     const auImportedBases = collectAuImportedBases(body)
     for (const node of body) {
-      if (!isClassDefinition(node) || !node.id?.name) continue
+      if (!node || !isClassDefinition(node) || !node.id?.name) continue
       const bases = Array.isArray(node.supers)
-        ? node.supers.map((base: AstExpression) => getNameFromExpression(base)).filter((base: string | null): base is string => Boolean(base))
+        ? node.supers
+            .map((base: AstExpression) => getNameFromExpression(base))
+            .filter((base: string | null): base is string => Boolean(base))
         : []
       classIndex.set(`${moduleName}.${node.id.name}`, {
         className: node.id.name,
@@ -248,20 +284,24 @@ function classifyAuClass(info: ClassInfo, classIndex: Map<string, ClassInfo>): A
 }
 
 function findMethod(classNode: AstClassDefinition, methodName: string): AstFunctionDefinition | null {
-  if (!Array.isArray(classNode.body)) return null
-  for (const member of classNode.body) {
-    if (isFunctionDefinition(member) && member.id?.name === methodName) return member
+  const members = getBodyStatements(classNode.body)
+  for (const member of members) {
+    if (member && isFunctionDefinition(member) && member.id?.name === methodName) return member
   }
   return null
 }
 
 function hasAuDependency(dir: string): boolean {
-  const dependencyFiles = fg.sync(['**/requirements*.txt', '**/pyproject.toml', '**/setup.py', '**/setup.cfg', '**/Pipfile', '**/poetry.lock'], {
-    cwd: dir,
-    absolute: true,
-    dot: true,
-    ignore: ['**/node_modules/**', '**/.git/**', '**/dist/**', '**/build/**'],
-  }) as string[]
+  if (!dir || !fs.existsSync(dir)) return false
+  const dependencyFiles = fg.sync(
+    ['**/requirements*.txt', '**/pyproject.toml', '**/setup.py', '**/setup.cfg', '**/Pipfile', '**/poetry.lock'],
+    {
+      cwd: dir,
+      absolute: true,
+      dot: true,
+      ignore: ['**/node_modules/**', '**/.git/**', '**/dist/**', '**/build/**'],
+    }
+  ) as string[]
   for (const file of dependencyFiles) {
     try {
       const content = fs.readFileSync(file, 'utf8').toLowerCase()
@@ -296,7 +336,10 @@ function collectBindingsFromJsonValue(value: unknown): ConfigBinding[] {
 }
 
 function stripYamlScalar(value: string): string {
-  return value.replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '')
+  return value
+    .replace(/\s+#.*$/, '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
 }
 
 function parseYamlConfigBindings(content: string): ConfigBinding[] {
@@ -347,6 +390,7 @@ function parseConfigBindings(content: string): ConfigBinding[] {
 }
 
 function collectConfigBindings(dir: string): ConfigBinding[] {
+  if (!dir || !fs.existsSync(dir)) return []
   const configFiles = fg.sync(['**/*.yaml', '**/*.yml', '**/*.json'], {
     cwd: dir,
     absolute: true,
@@ -364,9 +408,18 @@ function collectConfigBindings(dir: string): ConfigBinding[] {
   return bindings
 }
 
-function createEntryPoint(filename: string, dir: string, functionName: string, methodNode: AstFunctionDefinition): unknown {
+function createEntryPoint(
+  filename: string,
+  dir: string,
+  functionName: string,
+  methodNode: AstFunctionDefinition
+): unknown {
   const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL) as MutableEntryPoint
-  entryPoint.filePath = extractRelativePath(filename, dir)
+  const normFile = filename.replace(/\\/g, '/')
+  const normDir = dir ? dir.replace(/\\/g, '/').replace(/\/+$/, '') : ''
+  entryPoint.filePath =
+    extractRelativePath(filename, dir) ||
+    (normDir && normFile.startsWith(`${normDir}/`) ? normFile.slice(normDir.length) : filename)
   entryPoint.functionName = functionName
   entryPoint.attribute = 'AgentUniverse'
   entryPoint.framework = 'agentuniverse'
@@ -375,7 +428,10 @@ function createEntryPoint(filename: string, dir: string, functionName: string, m
   return entryPoint
 }
 
-function findAgentUniverseEntryPointAndSource(filenameAstObj: Record<string, PythonAstFile>, dir: string): AuCollectorResult {
+function findAgentUniverseEntryPointAndSource(
+  filenameAstObj: Record<string, PythonAstFile>,
+  dir: string
+): AuCollectorResult {
   const agentUniverseEntryPointArray: unknown[] = []
   const agentUniverseEntryPointSourceArray: unknown[] = []
   const classIndex = collectClassInfo(filenameAstObj, dir)
@@ -415,4 +471,8 @@ function findAgentUniverseEntryPointAndSource(filenameAstObj: Record<string, Pyt
 export = {
   findAgentUniverseEntryPointAndSource,
   parseConfigBindings,
+  _testOnly: {
+    normalizeModuleName,
+    moduleNameFromFilename,
+  },
 }
