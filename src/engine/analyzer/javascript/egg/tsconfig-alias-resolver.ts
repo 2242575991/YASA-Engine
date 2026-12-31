@@ -36,7 +36,8 @@ export class TypeScriptAliasResolver {
       useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
       getCurrentDirectory: () => resolvedProjectRoot,
       fileExists: (candidate) => this.isWithinProject(resolvedProjectRoot, candidate) && ts.sys.fileExists(candidate),
-      readFile: (candidate) => (this.isWithinProject(resolvedProjectRoot, candidate) ? ts.sys.readFile(candidate) : undefined),
+      readFile: (candidate) =>
+        this.isWithinProject(resolvedProjectRoot, candidate) ? ts.sys.readFile(candidate) : undefined,
       readDirectory: (candidate, extensions, excludes, includes, depth) =>
         this.isWithinProject(resolvedProjectRoot, candidate)
           ? ts.sys
@@ -62,11 +63,21 @@ export class TypeScriptAliasResolver {
   }
 
   resolveScannedModulePath(specifier: unknown, modules: ModuleIndex): string | undefined {
-    if (typeof specifier !== 'string' || !this.isBareSpecifier(specifier)) return undefined
+    if (
+      typeof specifier !== 'string' ||
+      !this.isBareSpecifier(specifier) ||
+      !modules ||
+      typeof modules.get !== 'function'
+    ) {
+      return undefined
+    }
 
     for (const candidate of this.resolveCandidates(specifier)) {
-      const module = modules.get(candidate)
-      if (module !== undefined) return candidate
+      if (modules.get(candidate) !== undefined) return candidate
+      const posixCandidate = candidate.replace(/\\/g, '/')
+      if (posixCandidate !== candidate && modules.get(posixCandidate) !== undefined) {
+        return posixCandidate
+      }
     }
     return undefined
   }
@@ -129,6 +140,7 @@ export class TypeScriptAliasResolver {
     if (wildcardIndex === -1) return pattern === specifier ? '' : undefined
     const prefix = pattern.slice(0, wildcardIndex)
     const suffix = pattern.slice(wildcardIndex + 1)
+    if (specifier.length < prefix.length + suffix.length) return undefined
     if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) return undefined
     return specifier.slice(prefix.length, specifier.length - suffix.length)
   }
@@ -142,7 +154,9 @@ export class TypeScriptAliasResolver {
     const resolvedCandidate = path.resolve(candidate)
     const relative = path.relative(resolvedProjectRoot, resolvedCandidate)
     // COSEC: 配置与别名候选只允许位于项目根内，避免 paths/extends 触发越界读取。
-    if (!(relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative)))) {
+    if (
+      !(relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative)))
+    ) {
       return false
     }
     if (!fs.existsSync(resolvedCandidate)) return true
@@ -152,7 +166,10 @@ export class TypeScriptAliasResolver {
       const realCandidate = fs.realpathSync(resolvedCandidate)
       const realRelative = path.relative(realProjectRoot, realCandidate)
       // COSEC: 已存在路径必须再按真实路径校验，拒绝项目目录中的符号链接逃逸。
-      return realRelative === '' || (!realRelative.startsWith(`..${path.sep}`) && realRelative !== '..' && !path.isAbsolute(realRelative))
+      return (
+        realRelative === '' ||
+        (!realRelative.startsWith(`..${path.sep}`) && realRelative !== '..' && !path.isAbsolute(realRelative))
+      )
     } catch {
       return false
     }
