@@ -1,0 +1,219 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "readIso20022Envelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.BankingIngress"
+        },
+        {
+          "fsig": "readBankingAccountSelector",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.BankingIngress"
+        },
+        {
+          "fsig": "readGatewayRouteTarget",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.GatewayIngress"
+        },
+        {
+          "fsig": "readIamTenantSelector",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.IamIngress"
+        },
+        {
+          "fsig": "readIamPolicyDocument",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.IamIngress"
+        },
+        {
+          "fsig": "readSbomUploadLocation",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.SbomIngress"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "parseIso20022Envelope",
+          "args": ["1"],
+          "attribute": "JavaIso20022XML",
+          "calleeType": "org.example.securityadapters.BankingBoundary"
+        },
+        {
+          "fsig": "executeLedgerStatement",
+          "args": ["1"],
+          "attribute": "JavaLedgerSQL",
+          "calleeType": "org.example.securityadapters.BankingBoundary"
+        },
+        {
+          "fsig": "postSettlementInstruction",
+          "args": ["1"],
+          "attribute": "JavaSettlementAuthorization",
+          "calleeType": "org.example.securityadapters.BankingBoundary"
+        },
+        {
+          "fsig": "selectBankingBackend",
+          "args": ["1"],
+          "attribute": "JavaBankingBackendSSRF",
+          "calleeType": "org.example.securityadapters.BankingBoundary",
+          "sanitizerIds": ["ext37.java.banking-backend"]
+        },
+        {
+          "fsig": "writeSettlementArchive",
+          "args": ["1"],
+          "attribute": "JavaSettlementArchivePath",
+          "calleeType": "org.example.securityadapters.BankingBoundary",
+          "sanitizerIds": ["ext37.java.settlement-path"]
+        },
+        {
+          "fsig": "forwardGatewayRequest",
+          "args": ["1"],
+          "attribute": "JavaGatewayForwardSSRF",
+          "calleeType": "org.example.securityadapters.GatewayBoundary"
+        },
+        {
+          "fsig": "compileGatewayExpression",
+          "args": ["1"],
+          "attribute": "JavaGatewayExpression",
+          "calleeType": "org.example.securityadapters.GatewayBoundary"
+        },
+        {
+          "fsig": "renderGatewayErrorText",
+          "args": ["1"],
+          "attribute": "JavaGatewayErrorHTMLText",
+          "calleeType": "org.example.securityadapters.GatewayBoundary",
+          "sanitizerIds": ["ext37.java.gateway-error-text"]
+        },
+        {
+          "fsig": "loadGatewayKeyStore",
+          "args": ["1"],
+          "attribute": "JavaGatewayKeyStorePath",
+          "calleeType": "org.example.securityadapters.GatewayBoundary"
+        },
+        {
+          "fsig": "applyTenantAuthorizationPolicy",
+          "args": ["1"],
+          "attribute": "JavaTenantPolicyAuthorization",
+          "calleeType": "org.example.securityadapters.IamBoundary",
+          "sanitizerIds": ["ext37.java.tenant-policy"]
+        },
+        {
+          "fsig": "assignTenantRoleBinding",
+          "args": ["1"],
+          "attribute": "JavaTenantRoleAuthorization",
+          "calleeType": "org.example.securityadapters.IamBoundary"
+        },
+        {
+          "fsig": "dispatchTenantAdminQuery",
+          "args": ["1"],
+          "attribute": "JavaTenantAdminQuery",
+          "calleeType": "org.example.securityadapters.IamBoundary"
+        },
+        {
+          "fsig": "setTenantMetadataEndpoint",
+          "args": ["1"],
+          "attribute": "JavaTenantMetadataSSRF",
+          "calleeType": "org.example.securityadapters.IamBoundary"
+        },
+        {
+          "fsig": "exportTenantAuditFile",
+          "args": ["1"],
+          "attribute": "JavaTenantAuditPath",
+          "calleeType": "org.example.securityadapters.IamBoundary"
+        },
+        {
+          "fsig": "resolveSbomRepositoryUrl",
+          "args": ["1"],
+          "attribute": "JavaSbomRepositorySSRF",
+          "calleeType": "org.example.securityadapters.SbomBoundary",
+          "sanitizerIds": ["ext37.java.sbom-repository-url"]
+        },
+        {
+          "fsig": "readSbomArchiveEntry",
+          "args": ["1"],
+          "attribute": "JavaSbomArchiveEntryPath",
+          "calleeType": "org.example.securityadapters.SbomBoundary",
+          "sanitizerIds": ["ext37.java.sbom-archive-path"]
+        },
+        {
+          "fsig": "executeSbomBuildHook",
+          "args": ["1"],
+          "attribute": "JavaSbomBuildCommand",
+          "calleeType": "org.example.securityadapters.SbomBoundary"
+        },
+        {
+          "fsig": "writeSbomExportDocument",
+          "args": ["1"],
+          "attribute": "JavaSbomExportPath",
+          "calleeType": "org.example.securityadapters.SbomBoundary"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "allowBankingBackend",
+        "id": "ext37.java.banking-backend",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.BankingPolicy"
+      },
+      {
+        "fsig": "resolveSettlementArchivePath",
+        "id": "ext37.java.settlement-path",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.BankingPolicy"
+      },
+      {
+        "fsig": "encodeGatewayErrorText",
+        "id": "ext37.java.gateway-error-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.GatewayPolicy"
+      },
+      {
+        "fsig": "authorizeTenantPolicy",
+        "id": "ext37.java.tenant-policy",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.IamPolicy"
+      },
+      {
+        "fsig": "allowSbomRepositoryUrl",
+        "id": "ext37.java.sbom-repository-url",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.SbomPolicy"
+      },
+      {
+        "fsig": "resolveSbomArchivePath",
+        "id": "ext37.java.sbom-archive-path",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.SbomPolicy"
+      }
+    ]
+  }
+]

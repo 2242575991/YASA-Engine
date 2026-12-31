@@ -1,0 +1,191 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "security_adapters.vector_ingress.read_collection_selector",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.vector_ingress.read_filter_expression",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.eval_ingress.read_eval_snippet",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.fhir_ingress.read_bundle_payload",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.scheduler_ingress.read_worker_command",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.scheduler_ingress.read_result_location",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "security_adapters.vector_connector.dispatch_vector_query",
+          "args": ["1"],
+          "attribute": "PythonVectorFilterExpression"
+        },
+        {
+          "fsig": "security_adapters.vector_connector.set_vector_endpoint",
+          "args": ["1"],
+          "attribute": "PythonVectorEndpointSSRF"
+        },
+        {
+          "fsig": "security_adapters.vector_connector.delete_vector_collection",
+          "args": ["1"],
+          "attribute": "PythonVectorTenantAuthorization",
+          "sanitizerIds": ["ext37.python.vector-collection"]
+        },
+        {
+          "fsig": "security_adapters.vector_connector.write_vector_snapshot",
+          "args": ["1"],
+          "attribute": "PythonVectorSnapshotPath"
+        },
+        {
+          "fsig": "security_adapters.eval_sandbox.execute_eval_program",
+          "args": ["1"],
+          "attribute": "PythonEvalProgramExecution",
+          "sanitizerIds": ["ext37.python.eval-program"]
+        },
+        {
+          "fsig": "security_adapters.eval_sandbox.spawn_eval_process",
+          "args": ["1"],
+          "attribute": "PythonEvalProcessCommand"
+        },
+        {
+          "fsig": "security_adapters.eval_sandbox.fetch_eval_artifact",
+          "args": ["1"],
+          "attribute": "PythonEvalArtifactSSRF",
+          "sanitizerIds": ["ext37.python.eval-artifact-url"]
+        },
+        {
+          "fsig": "security_adapters.eval_sandbox.load_eval_fixture",
+          "args": ["1"],
+          "attribute": "PythonEvalFixturePath"
+        },
+        {
+          "fsig": "security_adapters.fhir_pipeline.submit_fhir_search",
+          "args": ["1"],
+          "attribute": "PythonFHIRSearchExpression"
+        },
+        {
+          "fsig": "security_adapters.fhir_pipeline.select_fhir_base_url",
+          "args": ["1"],
+          "attribute": "PythonFHIRBaseURLSSRF"
+        },
+        {
+          "fsig": "security_adapters.fhir_pipeline.write_fhir_attachment",
+          "args": ["1"],
+          "attribute": "PythonFHIRAttachmentPath",
+          "sanitizerIds": ["ext37.python.fhir-attachment-path"]
+        },
+        {
+          "fsig": "security_adapters.fhir_pipeline.render_fhir_narrative",
+          "args": ["1"],
+          "attribute": "PythonFHIRNarrativeHTMLText",
+          "sanitizerIds": ["ext37.python.fhir-narrative-text"]
+        },
+        {
+          "fsig": "security_adapters.fhir_pipeline.dispatch_fhir_transform",
+          "args": ["1"],
+          "attribute": "PythonFHIRTransformExecution"
+        },
+        {
+          "fsig": "security_adapters.scheduler_dispatch.schedule_worker_shell",
+          "args": ["1"],
+          "attribute": "PythonSchedulerShellCommand",
+          "sanitizerIds": ["ext37.python.worker-command"]
+        },
+        {
+          "fsig": "security_adapters.scheduler_dispatch.set_scheduler_endpoint",
+          "args": ["1"],
+          "attribute": "PythonSchedulerEndpointSSRF"
+        },
+        {
+          "fsig": "security_adapters.scheduler_dispatch.restore_scheduler_state",
+          "args": ["1"],
+          "attribute": "PythonSchedulerStatePath"
+        },
+        {
+          "fsig": "security_adapters.scheduler_dispatch.write_scheduler_result",
+          "args": ["1"],
+          "attribute": "PythonSchedulerResultPath"
+        },
+        {
+          "fsig": "security_adapters.scheduler_dispatch.dispatch_scheduler_expression",
+          "args": ["1"],
+          "attribute": "PythonSchedulerExpressionExecution"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "security_adapters.vector_policy.allow_vector_collection",
+          "id": "ext37.python.vector-collection",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.eval_policy.allow_eval_program",
+          "id": "ext37.python.eval-program",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.eval_policy.authorize_eval_artifact_url",
+          "id": "ext37.python.eval-artifact-url",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.fhir_policy.resolve_fhir_attachment_path",
+          "id": "ext37.python.fhir-attachment-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.fhir_policy.encode_fhir_narrative_text",
+          "id": "ext37.python.fhir-narrative-text",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.scheduler_policy.allow_worker_command",
+          "id": "ext37.python.worker-command",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
