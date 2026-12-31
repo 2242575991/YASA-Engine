@@ -148,7 +148,10 @@ function logDiagnostics(
    */
   function formatDateIfPresent(dateValue: Date | number | null | undefined): string | null {
     if (dateValue !== null && dateValue !== undefined) {
-      return formatDateTime(dateValue)
+      const dateObj = dateValue instanceof Date ? dateValue : new Date(dateValue)
+      if (!Number.isNaN(dateObj.getTime())) {
+        return formatDateTime(dateObj)
+      }
     }
     return null
   }
@@ -202,26 +205,42 @@ function logDiagnostics(
   }
 }
 
+function toSafeIsoString(ts: Date | number | null | undefined): string | null {
+  if (ts === null || ts === undefined) return null
+  const dateObj = ts instanceof Date ? ts : new Date(ts)
+  return Number.isNaN(dateObj.getTime()) ? null : dateObj.toISOString()
+}
+
 /**
  * 获取项目名称（从项目路径获取最后一个文件夹名，单文件用文件名）
  * @param projectPath - 项目路径
  * @returns {string} 项目名称
  */
 function getProjectName(projectPath: string | null | undefined): string {
-  if (!projectPath) {
+  if (!projectPath || typeof projectPath !== 'string') {
     return 'unknown'
   }
+  const hasTrailingSlash = /[\\/]+$/.test(projectPath)
   const normalizedPath = projectPath.replace(/\\/g, '/')
   const parts = normalizedPath.split('/').filter((p) => p)
   if (parts.length === 0) {
     return 'unknown'
   }
   const lastPart = parts[parts.length - 1]
+  if (hasTrailingSlash) {
+    return lastPart
+  }
+  try {
+    if (fs.existsSync(projectPath) && fs.statSync(projectPath).isDirectory()) {
+      return lastPart
+    }
+  } catch (_e) {
+    // 忽略 stat 异常，按路径启发式兜底
+  }
   // 如果是文件，返回文件名（不含扩展名）
-  if (lastPart.includes('.')) {
+  if (lastPart.includes('.') && !lastPart.startsWith('.')) {
     return path.basename(lastPart, path.extname(lastPart))
   }
-  // 如果是目录，返回目录名
   return lastPart
 }
 
@@ -263,7 +282,7 @@ function getStringMetric(source: unknown, key: string): string {
 }
 
 function getCallSummarySessionStats(analyzer: unknown): unknown[] {
-  const analyzerRecord = analyzer && typeof analyzer === 'object' ? analyzer as Record<string, unknown> : {}
+  const analyzerRecord = analyzer && typeof analyzer === 'object' ? (analyzer as Record<string, unknown>) : {}
   const sessions = analyzerRecord.callSummarySessions
   if (!Array.isArray(sessions)) return []
   return sessions.map((session) => {
@@ -400,8 +419,8 @@ function generateScanSummary(
     cgAlgorithm: cgAlgo,
     dumpAllCG,
     dumpAST,
-    scanStartTime: startTime ? new Date(startTime).toISOString() : null,
-    scanEndTime: endTime ? new Date(endTime).toISOString() : null,
+    scanStartTime: toSafeIsoString(startTime),
+    scanEndTime: toSafeIsoString(endTime),
     findingCount: analysisData?.findingCount || 0,
     language: analysisData?.language || Config.language || 'unknown',
     fileCount: analysisData?.fileCount || 0,
@@ -470,16 +489,11 @@ function calculateTimes(
  */
 function logScanInit(performanceTracker: any): void {
   const projectPath =
-    Config.sourcePath ||
-    (Config.single && Config.maindir ? Config.maindir : null) ||
-    Config.maindir ||
-    process.cwd()
+    Config.sourcePath || (Config.single && Config.maindir ? Config.maindir : null) || Config.maindir || process.cwd()
   const projectName = getProjectName(projectPath)
   const yasaVersion = YASA_VERSION && typeof YASA_VERSION === 'string' ? YASA_VERSION : 'unknown'
   const { finalStartTime } = calculateTimes(performanceTracker)
-  const scanStartTime = finalStartTime
-    ? new Date(finalStartTime instanceof Date ? finalStartTime.getTime() : finalStartTime).toISOString()
-    : new Date().toISOString()
+  const scanStartTime = toSafeIsoString(finalStartTime) ?? new Date().toISOString()
   const language = Config.language || 'unknown'
 
   logDiagnostics('scan_init', {
@@ -609,4 +623,6 @@ module.exports = {
   logDiagnostics,
   logScanSummary,
   logScanInit,
+  getProjectName,
+  generateScanSummary,
 }

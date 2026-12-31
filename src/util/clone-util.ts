@@ -122,7 +122,10 @@ function buildNewValueInstance(
   options?: { skipTagTraceMap?: boolean; qidSuffix?: string; forceVtype?: string }
 ): any {
   const isArrayKey = (key: string | number): boolean => typeof key === 'number' || /^\d+$/.test(key)
-  const ensureWritableValueContainer = (parentObj: CloneParent | undefined, key: string | number): WritableValueContainer | undefined => {
+  const ensureWritableValueContainer = (
+    parentObj: CloneParent | undefined,
+    key: string | number
+  ): WritableValueContainer | undefined => {
     if (!parentObj || typeof parentObj !== 'object') {
       return undefined
     }
@@ -169,7 +172,7 @@ function buildNewValueInstance(
     node?.loc?.end?.line &&
     node?.loc?.end?.column
   ) {
-    const filename = node.loc.sourcefile.split('/').pop()
+    const filename = node.loc.sourcefile.split(/[\\/]/).pop() || 'unknown'
     sig = `${filename.substring(0, filename.lastIndexOf('.') > 0 ? filename.lastIndexOf('.') : filename.length)}_${node.loc?.start?.line}_${node.loc?.start?.column}_${node.loc?.end?.line}_${node.loc?.end?.column}_${++_instanceCounter}`
   } else if (
     node?.callee?.loc &&
@@ -179,7 +182,7 @@ function buildNewValueInstance(
     node?.callee?.loc?.end?.line &&
     node?.callee?.loc?.end?.column
   ) {
-    const filename = node.callee.loc.sourcefile.split('/').pop()
+    const filename = node.callee.loc.sourcefile.split(/[\\/]/).pop() || 'unknown'
     sig = `${filename.substring(0, filename.lastIndexOf('.') > 0 ? filename.lastIndexOf('.') : filename.length)}_${node.callee.loc?.start?.line}_${node.callee.loc?.start?.column}_${node.callee.loc?.end?.line}_${node.callee.loc?.end?.column}_${++_instanceCounter}`
   } else {
     sig = `<astloc_seq_${++_instanceCounter}>`
@@ -193,7 +196,10 @@ function buildNewValueInstance(
   opts._sid = `${originalObj.sid}<instance_${sig}${dedupSuffix}_endtag>`
   opts._qid = `${originalObj.qid}<instance_${sig}${dedupSuffix}_endtag>${qidSuffix}`
   opts._skipRegister = false
-  const CtorClass = (!forceVtype || forceVtype === 'object') ? ObjectValue : (INSTANCE_CTOR_MAP[originalObj.constructor?.name] || ObjectValue)
+  const CtorClass =
+    !forceVtype || forceVtype === 'object'
+      ? ObjectValue
+      : INSTANCE_CTOR_MAP[originalObj.constructor?.name] || ObjectValue
   const obj = new CtorClass(opts)
   obj.reset()
 
@@ -299,9 +305,10 @@ function buildNewValueInstance(
         const fieldHolder = newVal as CloneFieldHolder
         const fieldRawTarget = fieldHolder._field?.[RAW_TARGET]
         // ValueRefMap proxy 的 RAW_TARGET 为空 {}，需回退到 proxy 本身（走 ownKeys trap）
-        const fieldTarget: WritableValueContainer | undefined = fieldRawTarget && Object.keys(fieldRawTarget).length > 0
-          ? fieldRawTarget as WritableValueContainer
-          : fieldHolder._field
+        const fieldTarget: WritableValueContainer | undefined =
+          fieldRawTarget && Object.keys(fieldRawTarget).length > 0
+            ? (fieldRawTarget as WritableValueContainer)
+            : fieldHolder._field
         if (fieldTarget !== newVal.value) {
           ensureWritableValueContainer(newVal, Array.isArray(fieldTarget) ? 0 : '')
         }
@@ -312,7 +319,7 @@ function buildNewValueInstance(
             const element = fieldTarget[i]
             // 如果是 UUID，从符号表中获取实际对象并递归处理
             if (typeof element === 'string' && element.startsWith('symuuid_')) {
-              const unit = (analyzer as AnalyzerWithSymbolTable).symbolTable.get(element)
+              const unit = (analyzer as AnalyzerWithSymbolTable | undefined)?.symbolTable?.get?.(element)
               if (unit) {
                 addInstanceTagRecursive(unit, newVal, i, depth + 1)
               }
@@ -328,7 +335,7 @@ function buildNewValueInstance(
               const fieldValue = fieldTarget[fieldKey]
               // 如果是 UUID，从符号表中获取实际对象并递归处理
               if (typeof fieldValue === 'string' && fieldValue.startsWith('symuuid_')) {
-                const unit = (analyzer as AnalyzerWithSymbolTable).symbolTable.get(fieldValue)
+                const unit = (analyzer as AnalyzerWithSymbolTable | undefined)?.symbolTable?.get?.(fieldValue)
                 if (unit) {
                   addInstanceTagRecursive(unit, newVal, fieldKey, depth + 1)
                 }
@@ -400,7 +407,7 @@ function normalizeCloneReadablePart(value: unknown): string {
 }
 
 function countCloneTokens(value: unknown): number {
-  return typeof value === 'string' ? value.match(/<cloned_[^>]*_endtag>/g)?.length ?? 0 : 0
+  return typeof value === 'string' ? (value.match(/<cloned_[^>]*_endtag>/g)?.length ?? 0) : 0
 }
 
 function cloneReadableRecord(value: unknown): Record<string, unknown> {
@@ -437,6 +444,9 @@ function buildCloneReadableTag(value: unknown, reason: string, depth: number): s
 }
 
 function lodashCloneWithTag(value: any, reason?: string) {
+  if (!value || typeof value !== 'object') {
+    return value
+  }
   const newVal = typeof value?.cloneAlias === 'function' ? value.cloneAlias() : _.clone(value)
   if (newVal.qid) {
     const timestamp = Date.now().toString().slice(-8)
@@ -448,7 +458,10 @@ function lodashCloneWithTag(value: any, reason?: string) {
     const parentDepth = typeof value?._cloneDepth === 'number' ? value._cloneDepth : countCloneTokens(parentQid)
     const cloneReason = reason || readCloneValueName(value)
     const cloneDepth = parentDepth + 1
-    newVal._qid += copiedTag
+    newVal._qid = `${parentQid || newVal.qid}${copiedTag}`
+    if (!Object.getOwnPropertyDescriptor(Object.getPrototypeOf(newVal) || {}, 'qid')?.get) {
+      newVal.qid = newVal._qid
+    }
     newVal._logicalQid = undefined
     newVal._cloneTag = copiedTag
     newVal._cloneReadableTag = buildCloneReadableTag(value, cloneReason, cloneDepth)
@@ -456,7 +469,9 @@ function lodashCloneWithTag(value: any, reason?: string) {
     newVal._cloneDepth = cloneDepth
     newVal._cloneParentQid = parentQid
     newVal.uuid = null
-    newVal.calculateAndRegisterUUID()
+    if (typeof newVal.calculateAndRegisterUUID === 'function') {
+      newVal.calculateAndRegisterUUID()
+    }
   }
   return newVal
 }

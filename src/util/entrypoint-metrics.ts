@@ -61,6 +61,11 @@ interface EntryPointShape {
         loc?: SourceLocationShape
         parameters?: unknown
       }
+      fdef?: {
+        id?: { name?: unknown }
+        loc?: SourceLocationShape
+        parameters?: unknown
+      }
     }
   }
 }
@@ -96,19 +101,23 @@ function buildLocKey(loc: SourceLocationShape | undefined): string | undefined {
 }
 
 function buildEntryPointKey(type: EntryPointMetricType, ep: EntryPointShape): string {
-  const file = stringValue(ep.filePath) || stringValue(ep.entryPointSymVal?.ast?.node?.loc?.sourcefile) || '<unknown>'
+  const file =
+    stringValue(ep.filePath) ||
+    stringValue(ep.entryPointSymVal?.ast?.node?.loc?.sourcefile) ||
+    stringValue(ep.entryPointSymVal?.ast?.fdef?.loc?.sourcefile) ||
+    '<unknown>'
   const fn =
     stringValue(ep.functionName) ||
     stringValue(ep.entryPointSymVal?.ast?.node?.id?.name) ||
+    stringValue(ep.entryPointSymVal?.ast?.fdef?.id?.name) ||
     stringValue(ep.entryPointSymVal?.qid) ||
     '<module>'
   const attr = stringValue(ep.attribute)
-  const locKey = buildLocKey(ep.entryPointSymVal?.ast?.node?.loc)
+  const locKey = buildLocKey(ep.entryPointSymVal?.ast?.node?.loc ?? ep.entryPointSymVal?.ast?.fdef?.loc)
   const qid = stringValue(ep.entryPointSymVal?.qid)
   const identity = locKey || qid || `${file}:${fn}`
   return attr ? `${type}:${identity}:${attr}` : `${type}:${identity}`
 }
-
 
 interface NormalizedLocation {
   sourcefile: string
@@ -175,7 +184,10 @@ function asOptionalRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
 }
 
-function extractCallableResult(record: Record<string, unknown>, methodName: string): Record<string, unknown> | undefined {
+function extractCallableResult(
+  record: Record<string, unknown>,
+  methodName: string
+): Record<string, unknown> | undefined {
   const method = record[methodName]
   if (typeof method !== 'function') return undefined
   try {
@@ -226,7 +238,10 @@ function collectParam0Candidates(
   ]
 }
 
-function buildParam0Shape(entryPointRecord: Record<string, unknown>, entryPointSymVal: Record<string, unknown>): string {
+function buildParam0Shape(
+  entryPointRecord: Record<string, unknown>,
+  entryPointSymVal: Record<string, unknown>
+): string {
   for (const candidate of collectParam0Candidates(entryPointRecord, entryPointSymVal)) {
     const shape = buildParam0ValueShape(candidate)
     if (shape) return shape
@@ -249,9 +264,9 @@ export function getEntryPointMetricType(entryPoint: unknown, fileBeginType: unkn
   return asRecord(entryPoint).type === fileBeginType ? 'file' : 'function'
 }
 
-function summarizeEntryPointFile(filePath: unknown): string {
+export function summarizeEntryPointFile(filePath: unknown): string {
   if (typeof filePath !== 'string' || filePath.length === 0) return '<unknown>'
-  const baseName = filePath.split(/[\/]/).pop() || filePath
+  const baseName = filePath.split(/[\\/]/).pop() || filePath
   return baseName.replace(/\.[^.]+$/, '')
 }
 
@@ -261,8 +276,9 @@ export function describeEntryPointForLog(entryPoint: unknown): string {
   if (typeof entryPointRecord.functionName !== 'string' || entryPointRecord.functionName.length === 0) {
     return `[${filePath}]`
   }
+  const lastSepIndex = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'))
   const extensionIndex = filePath.lastIndexOf('.')
-  const fileWithoutExtension = extensionIndex >= 0 ? filePath.substring(0, extensionIndex) : filePath
+  const fileWithoutExtension = extensionIndex > lastSepIndex ? filePath.substring(0, extensionIndex) : filePath
   return `[${fileWithoutExtension}.${entryPointRecord.functionName}]`
 }
 
