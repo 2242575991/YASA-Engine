@@ -8,7 +8,9 @@ const { findMcpEntryPointAndSource } = require('../../mcp/entrypoint-collector/m
 const { findHttpServerEntryPointAndSource } = require('../../httpserver/entrypoint-collector/httpserver-entrypoint')
 const { findTornadoEntryPointAndSource } = require('../../tornado/entrypoint-collector/tornado-entrypoint')
 const { findGradioEntryPointAndSource } = require('../../gradio/entrypoint-collector/gradio-default-entrypoint')
-const { findAgentUniverseEntryPointAndSource } = require('../../agentuniverse/entrypoint-collector/agentuniverse-entrypoint')
+const {
+  findAgentUniverseEntryPointAndSource,
+} = require('../../agentuniverse/entrypoint-collector/agentuniverse-entrypoint')
 const { findFunctionToolEntryPointAndSource } = require('./function-tool-entrypoint')
 const BasicRuleHandler = require('../../../../../checker/common/rules-basic-handler')
 const { loadPythonDefaultRule } = require('../../../../../checker/taint/python/python-taint-abstract-checker')
@@ -40,8 +42,8 @@ function findPythonFcEntryPointAndSource(dir: string, fileManager: FileManager, 
     }
   }
 
-
-  const { flaskEntryPointArray, flaskEntryPointSourceArray, flaskLifespanGlobalAssignments } = findFlaskEntryPointAndSource(filenameAstObj, dir)
+  const { flaskEntryPointArray, flaskEntryPointSourceArray, flaskLifespanGlobalAssignments } =
+    findFlaskEntryPointAndSource(filenameAstObj, dir)
   if (flaskEntryPointArray) {
     pyFcEntryPointArray.push(...flaskEntryPointArray)
   }
@@ -54,7 +56,11 @@ function findPythonFcEntryPointAndSource(dir: string, fileManager: FileManager, 
     lifespanGlobalAssignments.push(...flaskLifespanGlobalAssignments)
   }
 
-  const { fastApiEntryPointArray, fastApiEntryPointSourceArray, lifespanGlobalAssignments: fastApiLifespanAssignments } = findFastApiEntryPointAndSource(filenameAstObj, dir)
+  const {
+    fastApiEntryPointArray,
+    fastApiEntryPointSourceArray,
+    lifespanGlobalAssignments: fastApiLifespanAssignments,
+  } = findFastApiEntryPointAndSource(filenameAstObj, dir)
   if (fastApiEntryPointArray) {
     pyFcEntryPointArray.push(...fastApiEntryPointArray)
   }
@@ -102,7 +108,7 @@ function findPythonFcEntryPointAndSource(dir: string, fileManager: FileManager, 
     pyFcEntryPointSourceArray.push(...httpServerEntryPointSourceArray)
   }
 
-const { tornadoEntryPointArray, tornadoEntryPointSourceArray } = findTornadoEntryPointAndSource(filenameAstObj, dir)
+  const { tornadoEntryPointArray, tornadoEntryPointSourceArray } = findTornadoEntryPointAndSource(filenameAstObj, dir)
   if (tornadoEntryPointArray) {
     pyFcEntryPointArray.push(...tornadoEntryPointArray)
   }
@@ -118,7 +124,10 @@ const { tornadoEntryPointArray, tornadoEntryPointSourceArray } = findTornadoEntr
     pyFcEntryPointSourceArray.push(...gradioEntryPointSourceArray)
   }
 
-  const { agentUniverseEntryPointArray, agentUniverseEntryPointSourceArray } = findAgentUniverseEntryPointAndSource(filenameAstObj, dir)
+  const { agentUniverseEntryPointArray, agentUniverseEntryPointSourceArray } = findAgentUniverseEntryPointAndSource(
+    filenameAstObj,
+    dir
+  )
   if (agentUniverseEntryPointArray) {
     pyFcEntryPointArray.push(...agentUniverseEntryPointArray)
   }
@@ -127,7 +136,10 @@ const { tornadoEntryPointArray, tornadoEntryPointSourceArray } = findTornadoEntr
   }
 
   // 通用装饰器入口点 collector：识别 @function_tool / @tool / @mcp.tool / @app.tool
-  const { functionToolEntryPointArray, functionToolEntryPointSourceArray } = findFunctionToolEntryPointAndSource(filenameAstObj, dir)
+  const { functionToolEntryPointArray, functionToolEntryPointSourceArray } = findFunctionToolEntryPointAndSource(
+    filenameAstObj,
+    dir
+  )
   if (functionToolEntryPointArray) {
     pyFcEntryPointArray.push(...functionToolEntryPointArray)
   }
@@ -173,6 +185,9 @@ function getSourceNameList(): string[] {
     return sourceNameList
   }
   for (const source of sourceList) {
+    if (!source || typeof source.path !== 'string' || source.path.length === 0) {
+      continue
+    }
     if (sourceNameList.includes(source.path)) {
       continue
     }
@@ -181,11 +196,18 @@ function getSourceNameList(): string[] {
   return sourceNameList
 }
 
+function normalizePythonLookupFileKey(filePath: string | null | undefined): string {
+  if (filePath === null) return '@@NULL@@'
+  if (filePath === undefined) return '@@UNDEFINED@@'
+  if (filePath === '') return ''
+  return filePath.replace(/\\/g, '/').replace(/^\/+/, '/')
+}
+
 /**
  * 构建 fclos 索引
  * 遍历 moduleManager 一次，建立 (filePath, functionName) -> fclos[] 的映射
  * 用于加速后续的 entrypoint 查找
- * 
+ *
  * @param moduleManager 模块管理器
  * @param dir 基础目录
  * @param extractRelativePath 路径提取函数
@@ -210,22 +232,15 @@ function buildFclosIndex(
 
   if (Array.isArray(allFclos)) {
     for (const fclos of allFclos) {
-      const sourcefile = extractRelativePath(fclos?.ast?.node?.loc?.sourcefile, dir)
-      const funcName = fclos?.ast?.node?.id?.name
-      
-      // 构建复合 key，需要区分 null, undefined, 空字符串和正常字符串
-      let fileKey
-      if (sourcefile === null) {
-        fileKey = '@@NULL@@'
-      } else if (sourcefile === undefined) {
-        fileKey = '@@UNDEFINED@@'
-      } else {
-        fileKey = sourcefile  // 保留空字符串和正常字符串
-      }
-      
-      const funcKey = funcName === null ? '@@NULL@@' : (funcName === undefined ? '@@UNDEFINED@@' : funcName)
+      const astNode = fclos?.ast?.node || fclos?.ast?.fdef
+      const rawSource = astNode?.loc?.sourcefile
+      const sourcefile = rawSource != null ? extractRelativePath(rawSource, dir) : rawSource
+      const funcName = astNode?.id?.name ?? fclos?.sid
+
+      const fileKey = normalizePythonLookupFileKey(sourcefile)
+      const funcKey = funcName === null ? '@@NULL@@' : funcName === undefined ? '@@UNDEFINED@@' : funcName
       const compositeKey = `${fileKey}::${funcKey}`
-      
+
       if (!fclosIndex.has(compositeKey)) {
         fclosIndex.set(compositeKey, [])
       }
@@ -238,7 +253,7 @@ function buildFclosIndex(
 
 /**
  * 从索引中查找 fclos
- * 
+ *
  * @param fclosIndex fclos 索引
  * @param filePath 文件路径
  * @param functionName 函数名
@@ -249,19 +264,10 @@ function lookupFclos(
   filePath: string | null | undefined,
   functionName: string
 ): any[] | undefined {
-  // 与 buildFclosIndex 保持完全一致的 key 构建逻辑
-  let fileKey
-  if (filePath === null) {
-    fileKey = '@@NULL@@'
-  } else if (filePath === undefined) {
-    fileKey = '@@UNDEFINED@@'
-  } else {
-    fileKey = filePath  // 保留空字符串和正常字符串
-  }
-  
-  const funcKey = functionName === null ? '@@NULL@@' : (functionName === undefined ? '@@UNDEFINED@@' : functionName)
+  const fileKey = normalizePythonLookupFileKey(filePath)
+  const funcKey = functionName === null ? '@@NULL@@' : functionName === undefined ? '@@UNDEFINED@@' : functionName
   const compositeKey = `${fileKey}::${funcKey}`
-  
+
   return fclosIndex.get(compositeKey)
 }
 

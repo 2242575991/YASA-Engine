@@ -9,21 +9,49 @@ const { UndefinedValue } = require('../../../util/value-util').ValueUtil
 const _ = require('lodash')
 
 const GRADIO_EVENT_METHODS = new Set([
-  'click', 'submit', 'change', 'input', 'select', 'upload',
+  'click',
+  'submit',
+  'change',
+  'input',
+  'select',
+  'upload',
+  'release',
+  'blur',
+  'focus',
+  'clear',
+  'load',
 ])
 
 const GRADIO_COMPONENT_TYPES = new Set([
-  'Textbox', 'Number', 'Slider', 'Checkbox', 'CheckboxGroup',
-  'Radio', 'Dropdown', 'Image', 'Video', 'Audio', 'File',
-  'DataFrame', 'JSON', 'HTML', 'Markdown', 'Code', 'Button',
-  'Chatbot', 'Gallery', 'Label', 'Plot', 'HighlightedText',
+  'Textbox',
+  'Number',
+  'Slider',
+  'Checkbox',
+  'CheckboxGroup',
+  'Radio',
+  'Dropdown',
+  'Image',
+  'Video',
+  'Audio',
+  'File',
+  'DataFrame',
+  'JSON',
+  'HTML',
+  'Markdown',
+  'Code',
+  'Button',
+  'Chatbot',
+  'Gallery',
+  'Label',
+  'Plot',
+  'HighlightedText',
 ])
 
 type UnknownRecord = Record<string, unknown>
 type GradioComponentCarrier = Value & { __yasaGradioComponent?: boolean }
 
 function asRecord(value: unknown): UnknownRecord | undefined {
-  return value && typeof value === 'object' ? value as UnknownRecord : undefined
+  return value && typeof value === 'object' ? (value as UnknownRecord) : undefined
 }
 
 function getStringField(value: unknown, field: string): string | undefined {
@@ -86,13 +114,17 @@ function isGradioComponentConstructor(context: PythonFrameworkCallContext): bool
 function extractListElements(listValue: unknown): unknown[] {
   const record = asRecord(listValue)
   if (!record) return []
+  if (isGradioComponentValue(listValue)) {
+    return [listValue]
+  }
   const rawValue = record.value
   const valueRecord = asRecord(rawValue)
   if (valueRecord && !Array.isArray(rawValue)) {
     const rawLength = record.length
-    const len = typeof rawLength === 'number'
-      ? rawLength
-      : Object.keys(valueRecord).filter((key: string) => /^\d+$/.test(key)).length
+    const len =
+      typeof rawLength === 'number'
+        ? rawLength
+        : Object.keys(valueRecord).filter((key: string) => /^\d+$/.test(key)).length
     const result: unknown[] = []
     for (let i = 0; i < len; i++) {
       result.push(valueRecord[i] ?? new UndefinedValue())
@@ -105,10 +137,14 @@ function extractListElements(listValue: unknown): unknown[] {
   const members = record.members
   if (members instanceof Map && members.size > 0) {
     const numericKeys = [...members.keys()]
-      .filter((key: unknown): key is string => typeof key === 'string' && /^\d+$/.test(key))
-      .sort((a: string, b: string) => Number(a) - Number(b))
+      .filter(
+        (key: unknown): key is string | number =>
+          (typeof key === 'string' && /^\d+$/.test(key)) ||
+          (typeof key === 'number' && Number.isInteger(key) && key >= 0)
+      )
+      .sort((a: string | number, b: string | number) => Number(a) - Number(b))
     if (numericKeys.length > 0) {
-      return numericKeys.map((key: string) => members.get(key))
+      return numericKeys.map((key: string | number) => members.get(key))
     }
   }
   return []
@@ -137,14 +173,16 @@ function markGradioComponentSource(context: PythonFrameworkCallContext): void {
   if (res.taint.hasTraces()) return
   const startLine = node.loc?.start?.line
   const endLine = node.loc?.end?.line
-  const tline = startLine === endLine ? startLine : (startLine && endLine ? _.range(startLine, endLine + 1) : startLine)
-  res.taint.setAllTraces([{
-    file: getSourceFileFromLoc(node.loc),
-    line: tline,
-    node: normalizeTraceNode(node),
-    tag: 'SOURCE: ',
-    affectedNodeName: AstUtil.prettyPrint(node),
-  }])
+  const tline = startLine === endLine ? startLine : startLine && endLine ? _.range(startLine, endLine + 1) : startLine
+  res.taint.setAllTraces([
+    {
+      file: getSourceFileFromLoc(node.loc),
+      line: tline,
+      node: normalizeTraceNode(node),
+      tag: 'SOURCE: ',
+      affectedNodeName: AstUtil.prettyPrint(node),
+    },
+  ])
 }
 
 function handleGradioEventBinding(context: PythonFrameworkCallContext): void {
@@ -161,11 +199,13 @@ function handleGradioEventBinding(context: PythonFrameworkCallContext): void {
 
   let gradioCallback: Value | undefined
   let gradioInputValues: unknown[] = []
+  let foundInputsKeyword = false
   if (callInfo.callArgs?.args) {
     for (const arg of callInfo.callArgs.args) {
       if (arg.kind === 'keyword' && arg.name === 'fn') {
         gradioCallback = arg.value
       } else if (arg.kind === 'keyword' && arg.name === 'inputs') {
+        foundInputsKeyword = true
         gradioInputValues = extractListElements(arg.value)
       }
     }
@@ -173,7 +213,7 @@ function handleGradioEventBinding(context: PythonFrameworkCallContext): void {
   if (!gradioCallback && argvalues.length >= 1) {
     gradioCallback = argvalues[0]
   }
-  if (gradioInputValues.length === 0 && argvalues.length >= 2) {
+  if (!foundInputsKeyword && gradioInputValues.length === 0 && argvalues.length >= 2) {
     gradioInputValues = extractListElements(argvalues[1])
   }
   if (!gradioCallback || typeof gradioCallback !== 'object' || !('vtype' in gradioCallback)) return
@@ -203,14 +243,17 @@ function handleGradioEventBinding(context: PythonFrameworkCallContext): void {
       const end = asRecord(loc?.end)
       const startLine = typeof start?.line === 'number' ? start.line : undefined
       const endLine = typeof end?.line === 'number' ? end.line : undefined
-      const tline = startLine === endLine ? startLine : (startLine && endLine ? _.range(startLine, endLine + 1) : startLine)
-      clonedVal.taint.setAllTraces([{
-        file: getSourceFileFromLoc(loc),
-        line: tline,
-        node: normalizeTraceNode(traceNode),
-        tag: 'SOURCE: ',
-        affectedNodeName: AstUtil.prettyPrint(traceNode),
-      }])
+      const tline =
+        startLine === endLine ? startLine : startLine && endLine ? _.range(startLine, endLine + 1) : startLine
+      clonedVal.taint.setAllTraces([
+        {
+          file: getSourceFileFromLoc(loc),
+          line: tline,
+          node: normalizeTraceNode(traceNode),
+          tag: 'SOURCE: ',
+          affectedNodeName: AstUtil.prettyPrint(traceNode),
+        },
+      ])
     } else {
       clonedInputValues.push(inputVal as Value)
     }
