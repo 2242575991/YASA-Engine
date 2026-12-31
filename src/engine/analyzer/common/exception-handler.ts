@@ -7,10 +7,17 @@ interface ErrorStats {
   otherErrors: number
 }
 
+const VALID_ERROR_CATEGORIES = new Set<keyof ErrorStats>(['parseErrors', 'nodeErrors', 'checkerErrors', 'otherErrors'])
+const MAX_STORED_ERRORS = 10000
+
 let errorStats: ErrorStats = { parseErrors: 0, nodeErrors: 0, checkerErrors: 0, otherErrors: 0 }
 
 function incrementErrorStat(category: keyof ErrorStats): void {
-  errorStats[category]++
+  if (VALID_ERROR_CATEGORIES.has(category)) {
+    errorStats[category]++
+  } else {
+    errorStats.otherErrors++
+  }
 }
 
 function getErrorStats(): ErrorStats {
@@ -21,7 +28,12 @@ function clearErrorStats(): void {
   errorStats = { parseErrors: 0, nodeErrors: 0, checkerErrors: 0, otherErrors: 0 }
 }
 
-let totalErrors: any[]
+let totalErrors: any[] = []
+
+function getTotalErrors(): any[] {
+  return Array.isArray(totalErrors) ? [...totalErrors] : []
+}
+
 /**
  *
  * @param {Error} error
@@ -39,7 +51,9 @@ function handleException(error: any, infoMsg: any, errorMsg: any): void {
     logger.error(error)
   }
   totalErrors = totalErrors || []
-  totalErrors.push({ errorMsg, error })
+  if (totalErrors.length < MAX_STORED_ERRORS) {
+    totalErrors.push({ errorMsg, error })
+  }
 }
 
 /**
@@ -60,11 +74,12 @@ function outputTotalErrorsExceptionHandler(): void {
       logger.info(error.error)
     }
   }
-  // 输出分类错误统计
   const stats = getErrorStats()
   const totalCount = stats.parseErrors + stats.nodeErrors + stats.checkerErrors + stats.otherErrors
   if (totalCount > 0) {
-    logger.info(`Error statistics: parse=${stats.parseErrors}, node=${stats.nodeErrors}, checker=${stats.checkerErrors}, other=${stats.otherErrors}, total=${totalCount}`)
+    logger.info(
+      `Error statistics: parse=${stats.parseErrors}, node=${stats.nodeErrors}, checker=${stats.checkerErrors}, other=${stats.otherErrors}, total=${totalCount}`
+    )
   }
 }
 
@@ -74,4 +89,5 @@ export {
   outputTotalErrorsExceptionHandler as outputTotalErrors,
   incrementErrorStat,
   getErrorStats,
+  getTotalErrors,
 }

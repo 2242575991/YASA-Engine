@@ -5,7 +5,7 @@ const FindingUtil = require('../../../util/finding-util')
  */
 export interface IResultManager {
   findings: Record<string, any[]>
-  /** 跨入口 dedop 用的轻量 finding 记录（已 snapshot，无 AST 重引用） */
+  /** 跨入口 dedup 用的轻量 finding 记录（已 snapshot，无 AST 重引用） */
   dedupIndex: Record<string, any[]>
   /** 累积的 SARIF results（按 strategyId 存储已序列化的 SARIF 报告） */
   sarifResultsAccumulator: Record<string, any>
@@ -60,6 +60,9 @@ class ResultManager implements IResultManager {
    * @param outputStrategyId output Strategy Id
    */
   newFinding(finding: Record<string, any>, outputStrategyId?: string): void {
+    if (!finding || typeof finding !== 'object') {
+      return
+    }
     if (finding.node) {
       FindingUtil.addFinding(this.findings, finding, outputStrategyId, finding.node.loc)
     } else {

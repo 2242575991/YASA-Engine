@@ -11,6 +11,7 @@ interface StrategyClass {
   new (): IOutputStrategy
   outputStrategyId?: string
   prototype: any
+  name?: string
 }
 
 /**
@@ -34,11 +35,17 @@ class OutputStrategyAutoRegister {
    */
   autoRegisterAllStrategies(): StrategyRegistry {
     try {
-      // 查找所有的JS文件（排除自身和基类）
       const jsFiles = glob.sync('**/*.{js,ts}', {
         cwd: this.strategiesDirectory,
         absolute: true,
-        ignore: ['**/node_modules/**', '**/OutputStrategyAutoRegister.{js,ts}', '**/OutputStrategy.{js,ts}'],
+        ignore: [
+          '**/node_modules/**',
+          '**/*.d.ts',
+          '**/OutputStrategyAutoRegister.{js,ts}',
+          '**/OutputStrategy.{js,ts}',
+          '**/output-strategy-auto-register.{js,ts}',
+          '**/output-strategy.{js,ts}',
+        ],
       })
 
       const registeredIds: string[] = []
@@ -65,55 +72,67 @@ class OutputStrategyAutoRegister {
    * @param filePath
    */
   registerStrategyFromFile(filePath: string): string | null {
+    if (!filePath || typeof filePath !== 'string' || filePath.endsWith('.d.ts')) {
+      return null
+    }
     try {
-      // 清除require缓存，确保每次都是最新版本
-      delete require.cache[require.resolve(filePath)]
+      const resolvedPath = require.resolve(filePath)
+      delete require.cache[resolvedPath]
 
-      // 动态导入策略类
-      const StrategyModule = require(filePath)
-
-      if (!StrategyModule) {
+      const rawModule = require(resolvedPath)
+      if (!rawModule) {
         return null
       }
 
-      // 检查是否继承自OutputStrategy
-      if (!this.isSubclassOfOutputStrategy(StrategyModule)) {
+      const StrategyModule: StrategyClass | null =
+        typeof rawModule === 'function' ? (rawModule as StrategyClass) : this.findStrategyClass(rawModule)
+
+      if (!StrategyModule || !this.isSubclassOfOutputStrategy(StrategyModule)) {
         return null
       }
 
-      // 检查是否有outputStrategyId静态属性
-      if (!StrategyModule.hasOwnProperty('outputStrategyId')) {
+      if (!Object.prototype.hasOwnProperty.call(StrategyModule, 'outputStrategyId')) {
         return null
       }
 
       const strategyId = StrategyModule.outputStrategyId
-
       if (!strategyId || typeof strategyId !== 'string') {
         return null
       }
 
-      // 创建策略实例并注册
       const strategyInstance = new StrategyModule()
       this.registerStrategy(strategyId, strategyInstance)
 
       return strategyId
     } catch (error: any) {
-      logger.error(`Error registering strategy from ${path.basename(filePath)}:`, error.message)
+      logger.error(`Error registering strategy from ${path.basename(filePath)}:`, error?.message)
       return null
     }
   }
 
   /**
-   * 从模块中查找策略类
+   * 从模块导出对象中查找继承自 OutputStrategy 的策略类
    * @param moduleExports
    */
   findStrategyClass(moduleExports: Record<string, any>): StrategyClass | null {
-    // 优先检查默认导出
-    if (moduleExports.default && typeof moduleExports.default === 'function') {
+    if (!moduleExports || typeof moduleExports !== 'object') {
+      return null
+    }
+
+    if (typeof moduleExports.default === 'function' && this.isSubclassOfOutputStrategy(moduleExports.default)) {
       return moduleExports.default as StrategyClass
     }
 
-    // 查找所有导出的类
+    for (const exportItem of Object.values(moduleExports)) {
+      if (typeof exportItem === 'function' && this.isSubclassOfOutputStrategy(exportItem as StrategyClass)) {
+        return exportItem as StrategyClass
+      }
+    }
+
+    if (typeof moduleExports.default === 'function') {
+      return moduleExports.default as StrategyClass
+    }
+
     const exportedClasses = Object.values(moduleExports).filter(
       (exportItem: any) => typeof exportItem === 'function' && /^[A-Z]/.test(exportItem.name)
     )
@@ -122,14 +141,20 @@ class OutputStrategyAutoRegister {
   }
 
   /**
-   * 检查类是否继承自OutputStrategy
+   * 检查类是否继承自 OutputStrategy（排除基类自身）
    * @param StrategyClass
    */
   isSubclassOfOutputStrategy(StrategyClass: StrategyClass): boolean {
-    let currentProto = StrategyClass.prototype
+    if (typeof StrategyClass !== 'function' || !StrategyClass.prototype) {
+      return false
+    }
+    if (StrategyClass.name === 'OutputStrategy') {
+      return false
+    }
 
-    while (currentProto !== null) {
-      if (currentProto.constructor.name === 'OutputStrategy') {
+    let currentProto = Object.getPrototypeOf(StrategyClass.prototype)
+    while (currentProto) {
+      if (currentProto.constructor?.name === 'OutputStrategy') {
         return true
       }
       currentProto = Object.getPrototypeOf(currentProto)
