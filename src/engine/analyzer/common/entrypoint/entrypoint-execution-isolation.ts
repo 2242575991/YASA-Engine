@@ -6,6 +6,7 @@ type EntryPointKind = 'function' | 'file' | 'preprocess' | 'unsupported'
 type ErrorDisposition = 'handled' | 'rethrow'
 
 interface ExecutionStateSnapshot {
+  hadPcond: boolean
   pcond: State['pcond']
   callsites?: State['callsites']
 }
@@ -56,25 +57,30 @@ function resetCallsiteStack(): void {
 function snapshotExecutionState(state: State | undefined): ExecutionStateSnapshot | undefined {
   if (!state) return undefined
   return {
-    pcond: state.pcond.slice(0),
-    callsites: state.callsites?.slice(0),
+    hadPcond: Object.prototype.hasOwnProperty.call(state, 'pcond'),
+    pcond: Array.isArray(state.pcond) ? state.pcond.slice(0) : state.pcond,
+    callsites: Array.isArray(state.callsites) ? state.callsites.slice(0) : undefined,
   }
 }
 
 function restoreExecutionState(state: State | undefined, snapshot: ExecutionStateSnapshot | undefined): void {
   if (!state || !snapshot) return
-  state.pcond = snapshot.pcond
+  if (snapshot.hadPcond) {
+    state.pcond = Array.isArray(snapshot.pcond) ? snapshot.pcond.slice(0) : snapshot.pcond
+  } else {
+    delete (state as { pcond?: unknown }).pcond
+  }
   if (snapshot.callsites) {
-    state.callsites = snapshot.callsites
+    state.callsites = snapshot.callsites.slice(0)
   } else {
     delete state.callsites
   }
 }
 
-export function executeIsolatedEntryPoint<
-  TEntryPoint,
-  TContext extends EntryPointExecutionContext<TEntryPoint>,
->(context: TContext, adapter: EntryPointExecutionAdapter<TEntryPoint, TContext>): void {
+export function executeIsolatedEntryPoint<TEntryPoint, TContext extends EntryPointExecutionContext<TEntryPoint>>(
+  context: TContext,
+  adapter: EntryPointExecutionAdapter<TEntryPoint, TContext>
+): void {
   const executionStateSnapshot = snapshotExecutionState(context.executionState)
   const mod = getCurrentEntryPointModule()
   // executor 内路径走 context-local callsite stack；fresh context 进入 ALS scope，

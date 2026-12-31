@@ -4,32 +4,39 @@
  */
 
 // SimpleLRU 从 dataflow-edge-stats 中复制，避免循环依赖
-class SimpleLRU<K, V> {
+export class SimpleLRU<K, V> {
   private map = new Map<K, V>()
+  private readonly max: number
 
-  constructor(private max: number) {}
+  constructor(max: number) {
+    this.max = Number.isFinite(max) && max > 0 ? Math.floor(max) : 0
+  }
 
   get(k: K): V | undefined {
+    if (!this.map.has(k)) return undefined
     const v = this.map.get(k)
-    if (v !== undefined) {
-      this.map.delete(k)
-      this.map.set(k, v)
-    }
+    this.map.delete(k)
+    this.map.set(k, v as V)
     return v
   }
 
   set(k: K, v: V): void {
+    if (this.max <= 0) return
     if (this.map.has(k)) {
       this.map.delete(k)
     } else if (this.map.size >= this.max) {
-      const oldest = this.map.keys().next().value as K | undefined
-      if (oldest !== undefined) this.map.delete(oldest)
+      const oldestIter = this.map.keys().next()
+      if (!oldestIter.done) this.map.delete(oldestIter.value)
     }
     this.map.set(k, v)
   }
 
-  get size(): number { return this.map.size }
-  clear(): void { this.map.clear() }
+  get size(): number {
+    return this.map.size
+  }
+  clear(): void {
+    this.map.clear()
+  }
 }
 
 type EdgeEpDedupSet = Set<number>
@@ -49,7 +56,9 @@ export class DataflowWriterContext {
   nextEdgeTypeId = 1
 
   // 边缓冲
-  edgeBuffer: Array<[number, number, string, number | null, number | null, string | null, string | null, string | null]> = []
+  edgeBuffer: Array<
+    [number, number, string, number | null, number | null, string | null, string | null, string | null]
+  > = []
 
   // EP 映射
   epIdCache = new Map<string, number>()
@@ -78,6 +87,12 @@ export class DataflowWriterContext {
  */
 export function getCurrentWriterContext(): DataflowWriterContext | undefined {
   // 延迟 require 避免循环依赖
-  const { getCurrentExecutorWriterContext } = require('./entrypoint/entrypoint-executor')
-  return getCurrentExecutorWriterContext()
+  try {
+    const mod = require('./entrypoint/entrypoint-executor')
+    return typeof mod?.getCurrentExecutorWriterContext === 'function'
+      ? mod.getCurrentExecutorWriterContext()
+      : undefined
+  } catch (_e) {
+    return undefined
+  }
 }
