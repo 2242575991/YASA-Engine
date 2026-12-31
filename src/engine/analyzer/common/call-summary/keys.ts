@@ -1,7 +1,12 @@
 import { createHash } from 'crypto'
 import type { State, Value } from '../../../../types/analyzer'
 import { DEFAULT_CALL_SUMMARY_RISK_CONTEXT } from './types'
-import type { BuildCallSummaryKeyOptions, CallSummaryLayerKey, CallSummaryLayerLevel, CallSummaryRiskContext } from './types'
+import type {
+  BuildCallSummaryKeyOptions,
+  CallSummaryLayerKey,
+  CallSummaryLayerLevel,
+  CallSummaryRiskContext,
+} from './types'
 
 const MAX_INLINE_CALL_SUMMARY_KEY_BYTES = 64
 
@@ -21,15 +26,17 @@ export function buildCallSummaryRiskContext(
   return {
     callKind: normalizeRiskContextField(context?.callKind ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.callKind),
     receiverShape: normalizeRiskContextField(context?.receiverShape ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.receiverShape),
-    argEffectShape: normalizeRiskContextField(context?.argEffectShape ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.argEffectShape),
+    argEffectShape: normalizeRiskContextField(
+      context?.argEffectShape ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.argEffectShape
+    ),
     resultUse: normalizeRiskContextField(context?.resultUse ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.resultUse),
-    sideEffectRisk: normalizeRiskContextField(context?.sideEffectRisk ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.sideEffectRisk),
+    sideEffectRisk: normalizeRiskContextField(
+      context?.sideEffectRisk ?? DEFAULT_CALL_SUMMARY_RISK_CONTEXT.sideEffectRisk
+    ),
   }
 }
 
-export function serializeCallSummaryRiskContext(
-  context: Partial<CallSummaryRiskContext> | string | undefined
-): string {
+export function serializeCallSummaryRiskContext(context: Partial<CallSummaryRiskContext> | string | undefined): string {
   const normalized = buildCallSummaryRiskContext(context)
   return [
     `callKind=${normalized.callKind}`,
@@ -39,7 +46,6 @@ export function serializeCallSummaryRiskContext(
     `sideEffectRisk=${normalized.sideEffectRisk}`,
   ].join(';')
 }
-
 
 function buildCallSummarySha256(parts: readonly string[]): string {
   const hash = createHash('sha256')
@@ -52,7 +58,7 @@ function buildCallSummarySha256(parts: readonly string[]): string {
 
 function estimateRawKeyBytes(parts: readonly string[]): number {
   const separators = Math.max(parts.length - 1, 0)
-  return parts.reduce((total, part) => total + part.length, separators)
+  return parts.reduce((total, part) => total + Buffer.byteLength(part, 'utf8'), separators)
 }
 
 function buildLayerKey(parts: readonly string[]): CallSummaryLayerKey {
@@ -62,7 +68,7 @@ function buildLayerKey(parts: readonly string[]): CallSummaryLayerKey {
   return {
     key,
     rawBytes,
-    storedBytes: key.length,
+    storedBytes: Buffer.byteLength(key, 'utf8'),
   }
 }
 
@@ -87,19 +93,18 @@ function readStringField(value: unknown, field: string): string {
 function isTaintedValue(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false
   const record = value as {
-    readonly _taint?: { readonly isTaintedRec?: boolean }
-    readonly taint?: { readonly isTaintedRec?: boolean }
+    readonly _taint?: { readonly isTaintedRec?: boolean; readonly isTainted?: boolean }
+    readonly taint?: { readonly isTaintedRec?: boolean; readonly isTainted?: boolean }
   }
-  return Boolean(record._taint?.isTaintedRec || record.taint?.isTaintedRec)
+  return Boolean(
+    record._taint?.isTaintedRec || record._taint?.isTainted || record.taint?.isTaintedRec || record.taint?.isTainted
+  )
 }
 
 export function buildCallSummaryTargetKey(
   options: Pick<BuildCallSummaryKeyOptions, 'callerQid' | 'callee'>
 ): CallSummaryLayerKey {
-  return buildLayerKey([
-    options.callerQid ?? '',
-    readStringField(options.callee, 'qid'),
-  ])
+  return buildLayerKey([options.callerQid ?? '', readStringField(options.callee, 'qid')])
 }
 
 export function buildCallSummaryArgKey(
@@ -107,14 +112,12 @@ export function buildCallSummaryArgKey(
 ): CallSummaryLayerKey {
   const parts: string[] = [String(callArgs.length)]
   for (const callArg of callArgs) {
-    parts.push(readStringField(callArg.node, 'type') || '?')
+    parts.push(readStringField(callArg?.node, 'type') || '?')
   }
   return buildLayerKey(parts)
 }
 
-function buildCallSummaryArgTaintBits(
-  callArgs: readonly { readonly value?: unknown }[]
-): string {
+function buildCallSummaryArgTaintBits(callArgs: readonly { readonly value?: unknown }[]): string {
   if (callArgs.length === 0) return '0'
   return callArgs.map((arg) => (isTaintedValue(arg.value) ? '1' : '0')).join('')
 }
@@ -203,7 +206,13 @@ function hasReadableSourceShape(value: unknown): boolean {
   if (!record) return false
   for (const field of CALL_SUMMARY_VALUE_SHAPE_STRING_FIELDS) {
     const lowerField = field.toLowerCase()
-    if ((lowerField.includes('source') || lowerField.includes('path') || lowerField.includes('property') || field === 'affectedNodeName') && readStringField(record, field)) {
+    if (
+      (lowerField.includes('source') ||
+        lowerField.includes('path') ||
+        lowerField.includes('property') ||
+        field === 'affectedNodeName') &&
+      readStringField(record, field)
+    ) {
       return true
     }
   }
@@ -224,7 +233,13 @@ function shouldIncludeValueShape(value: unknown): boolean {
   return Boolean(readStringField(value, 'qid') || readStringField(value, 'sid'))
 }
 
-function collectValueShapeParts(value: unknown, prefix: string, depth: number, visited: WeakSet<object>, parts: string[]): void {
+function collectValueShapeParts(
+  value: unknown,
+  prefix: string,
+  depth: number,
+  visited: WeakSet<object>,
+  parts: string[]
+): void {
   const record = asRecord(value)
   if (!record || visited.has(record) || depth > 2) return
   visited.add(record)
@@ -273,13 +288,21 @@ function buildCallSummaryPcondHash(pcond: State['pcond'] | undefined): string {
   if (!Array.isArray(pcond) || pcond.length === 0) return '0'
   const parts: string[] = []
   for (const item of pcond) {
+    if (item == null) {
+      parts.push('null')
+      continue
+    }
+    if (typeof item === 'string') {
+      parts.push(item)
+      continue
+    }
     const node = item as {
       readonly type?: string
       readonly loc?: { readonly start?: { readonly line?: number; readonly column?: number } }
     }
     const line = node.loc?.start?.line ?? 0
     const column = node.loc?.start?.column ?? 0
-    parts.push(typeof item === 'string' ? item : `${node.type ?? ''}@${line}:${column}`)
+    parts.push(`${node.type ?? ''}@${line}:${column}`)
   }
   return buildCallSummarySha256(parts)
 }

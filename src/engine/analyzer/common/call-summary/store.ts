@@ -19,9 +19,7 @@ interface CallSummaryRiskSlot {
 export class CallSummaryLayeredStore {
   private readonly l1 = new Map<string, Map<string, Map<string, CallSummaryRiskSlot>>>()
 
-  observeTargetLayer(
-    options: Pick<BuildCallSummaryKeyOptions, 'callerQid' | 'callee'>
-  ): CallSummaryLayerResult {
+  observeTargetLayer(options: Pick<BuildCallSummaryKeyOptions, 'callerQid' | 'callee'>): CallSummaryLayerResult {
     const targetKey = buildCallSummaryTargetKey(options)
     const result = this.observeTarget(targetKey)
     return {
@@ -166,10 +164,16 @@ export class CallSummaryLayeredStore {
   }
 
   private observeShape(targetKey: CallSummaryLayerKey, shapeKey: CallSummaryLayerKey): CallSummaryObserveResult {
-    const l2 = this.l1.get(targetKey.key)
+    let l2 = this.l1.get(targetKey.key)
     if (!l2) {
-      this.l1.set(targetKey.key, new Map<string, Map<string, CallSummaryRiskSlot>>())
-      return { hit: false, estimatedKeyBytes: targetKey.rawBytes, storedKeyBytes: targetKey.storedBytes }
+      l2 = new Map<string, Map<string, CallSummaryRiskSlot>>()
+      l2.set(shapeKey.key, new Map<string, CallSummaryRiskSlot>())
+      this.l1.set(targetKey.key, l2)
+      return {
+        hit: false,
+        estimatedKeyBytes: targetKey.rawBytes + shapeKey.rawBytes,
+        storedKeyBytes: targetKey.storedBytes + shapeKey.storedBytes,
+      }
     }
     if (l2.has(shapeKey.key)) return { hit: true, estimatedKeyBytes: 0, storedKeyBytes: 0 }
     l2.set(shapeKey.key, new Map<string, CallSummaryRiskSlot>())
@@ -181,12 +185,29 @@ export class CallSummaryLayeredStore {
     shapeKey: CallSummaryLayerKey,
     riskKey: CallSummaryLayerKey
   ): CallSummaryObserveResult {
-    const l2 = this.l1.get(targetKey.key)
-    const l3 = l2?.get(shapeKey.key)
-    if (!l2 || !l3) return { hit: false, estimatedKeyBytes: 0, storedKeyBytes: 0 }
+    let estimatedKeyBytes = 0
+    let storedKeyBytes = 0
+    let l2 = this.l1.get(targetKey.key)
+    if (!l2) {
+      l2 = new Map<string, Map<string, CallSummaryRiskSlot>>()
+      this.l1.set(targetKey.key, l2)
+      estimatedKeyBytes += targetKey.rawBytes
+      storedKeyBytes += targetKey.storedBytes
+    }
+    let l3 = l2.get(shapeKey.key)
+    if (!l3) {
+      l3 = new Map<string, CallSummaryRiskSlot>()
+      l2.set(shapeKey.key, l3)
+      estimatedKeyBytes += shapeKey.rawBytes
+      storedKeyBytes += shapeKey.storedBytes
+    }
     if (l3.has(riskKey.key)) return { hit: true, estimatedKeyBytes: 0, storedKeyBytes: 0 }
     l3.set(riskKey.key, { stateKeys: new Set<string>(['preprocess']) })
-    return { hit: false, estimatedKeyBytes: riskKey.rawBytes, storedKeyBytes: riskKey.storedBytes }
+    return {
+      hit: false,
+      estimatedKeyBytes: estimatedKeyBytes + riskKey.rawBytes,
+      storedKeyBytes: storedKeyBytes + riskKey.storedBytes,
+    }
   }
 
   getStats(): CallSummaryStoreStats {
