@@ -84,7 +84,9 @@ class CallchainChecker extends Checker {
     if (sinkNode) {
       let sourcefile = ''
       let srcNode = sinkNode
-      while (srcNode && !srcNode?.loc?.sourcefile) {
+      const visitedParents = new Set<any>()
+      while (srcNode && typeof srcNode === 'object' && !visitedParents.has(srcNode) && !srcNode?.loc?.sourcefile) {
+        visitedParents.add(srcNode)
         srcNode = srcNode.parent
       }
       if (srcNode?.loc?.sourcefile) {
@@ -92,17 +94,21 @@ class CallchainChecker extends Checker {
       } else if (sinkFclos) {
         sourcefile = this.extractFilePath(sinkFclos)
       }
-      const funcName = sinkNode?.id?.name || sinkFclos.name || sinkFclos.sid || ''
+      const funcName = sinkNode?.id?.name || sinkFclos?.name || sinkFclos?.sid || ''
+      const fullName =
+        typeof sinkFclos?.qid === 'string' && sinkFclos.qid
+          ? QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(sinkFclos.qid) || null
+          : null
       result.push({
         // CallstackElement 标准字段
         type: 1,
         nodeHash: sinkNode?._meta?.nodehash || null,
         // sink 调用点信息
-        fullName: QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(sinkFclos.qid) || null,
+        fullName,
         function: funcName,
         file: sourcefile,
-        line: sinkNode.loc?.start?.line,
-        column: sinkNode.loc?.start?.column,
+        line: sinkNode?.loc?.start?.line,
+        column: sinkNode?.loc?.start?.column,
       })
     }
 
@@ -110,16 +116,27 @@ class CallchainChecker extends Checker {
   }
 
   /**
-   * 将绝对路径转换为相对路径
+   * 将绝对路径转换为相对路径（兼容 Windows 反斜杠与盘符大小写差异）
    * @param sourcefile
    */
   toRelativePath(sourcefile: string): string {
-    if (!sourcefile) return ''
+    if (!sourcefile || typeof sourcefile !== 'string') return ''
     if (Config.maindirPrefix && sourcefile.startsWith(Config.maindirPrefix)) {
       return sourcefile.substring(Config.maindirPrefix.length)
     }
     if (Config.maindir && sourcefile.startsWith(Config.maindir)) {
       return sourcefile.substring(Config.maindir.length)
+    }
+    const normSrc = sourcefile.replace(/\\/g, '/').replace(/^([A-Z]):\//, (_m, d: string) => `${d.toLowerCase()}:/`)
+    for (const rawPrefix of [Config.maindirPrefix, Config.maindir]) {
+      if (typeof rawPrefix === 'string' && rawPrefix.length > 0) {
+        const normPrefix = rawPrefix
+          .replace(/\\/g, '/')
+          .replace(/^([A-Z]):\//, (_m, d: string) => `${d.toLowerCase()}:/`)
+        if (normSrc.startsWith(normPrefix)) {
+          return sourcefile.replace(/\\/g, '/').substring(normPrefix.length)
+        }
+      }
     }
     return sourcefile
   }
@@ -136,7 +153,9 @@ class CallchainChecker extends Checker {
     // 获取 sourcefile，优先从 node 自身获取，再从 fclos 获取
     let sourcefile = ''
     let srcNode = node
-    while (srcNode && !srcNode?.loc?.sourcefile) {
+    const visitedParents = new Set<any>()
+    while (srcNode && typeof srcNode === 'object' && !visitedParents.has(srcNode) && !srcNode?.loc?.sourcefile) {
+      visitedParents.add(srcNode)
       srcNode = srcNode.parent
     }
     if (srcNode?.loc?.sourcefile) {
@@ -145,7 +164,8 @@ class CallchainChecker extends Checker {
       sourcefile = this.extractFilePath(fclos)
     }
 
-    const callExpr = AstUtil.getRawCode(node.callee || node).slice(0, 100)
+    const rawCode = AstUtil.getRawCode(node.callee || node)
+    const callExpr = typeof rawCode === 'string' ? rawCode.slice(0, 100) : ''
 
     return {
       code: callExpr,
@@ -162,7 +182,7 @@ class CallchainChecker extends Checker {
    * @param sinkNode
    */
   buildCallsitesInfo(callsites: any[], sinkNode: any): any[] {
-    if (!callsites || callsites.length === 0) {
+    if (!Array.isArray(callsites) || callsites.length === 0) {
       return []
     }
     const result = callsites.map((site: any) => {
@@ -174,11 +194,11 @@ class CallchainChecker extends Checker {
       }
 
       return {
-        code: site.code,
-        nodeHash: site.nodeHash,
+        code: site?.code,
+        nodeHash: site?.nodeHash ?? site?.nodehash,
         file: sourcefile,
-        line: site.loc.start.line,
-        column: site.loc.start.column,
+        line: site?.loc?.start?.line,
+        column: site?.loc?.start?.column,
       }
     })
     // 2. 记录 sink 调用点（CallExpression node）的信息
@@ -189,12 +209,13 @@ class CallchainChecker extends Checker {
       } else {
         sourcefile = this.extractFilePath(sinkNode)
       }
+      const rawSinkCode = AstUtil.getRawCode(sinkNode)
       result.push({
-        code: AstUtil.getRawCode(sinkNode).slice(0, 100),
-        nodeHash: sinkNode._meta?.nodehash,
+        code: typeof rawSinkCode === 'string' ? rawSinkCode.slice(0, 100) : '',
+        nodeHash: sinkNode?._meta?.nodehash,
         file: sourcefile,
-        line: sinkNode.loc.start.line,
-        column: sinkNode.loc.start.column,
+        line: sinkNode?.loc?.start?.line,
+        column: sinkNode?.loc?.start?.column,
       })
     }
     return result
@@ -205,13 +226,15 @@ class CallchainChecker extends Checker {
    * @param finding
    */
   buildCallchainFindingDetail(finding: any): any {
+    if (!finding) return null
     const callNode = finding.node
-    const sinkRule = finding.ruleName
+    const sinkRule = typeof finding.ruleName === 'string' ? finding.ruleName : ''
     const { fclos, callstack, callsites } = finding
-    if (finding && callNode) {
-      const trace = SourceLine.getNodeTrace(fclos, callNode)
+    if (callNode) {
+      const trace = SourceLine.getNodeTrace(fclos, callNode) || {}
       trace.tag = 'SINK: '
-      trace.affectedNodeName = AstUtil.getRawCode(callNode?.callee || callNode).slice(0, 100)
+      const rawCallee = AstUtil.getRawCode(callNode?.callee || callNode)
+      trace.affectedNodeName = typeof rawCallee === 'string' ? rawCallee.slice(0, 100) : ''
 
       const arr = sinkRule.split('\nSINK Attribute: ')
       if (arr.length === 1) {
@@ -321,7 +344,9 @@ class CallchainChecker extends Checker {
   findArgsAndAddNewFinding(node: any, callInfo: CallInfo | undefined, fclos: any, rule: any, state: any) {
     let ruleName = (rule as any).fsig
     if (typeof (rule as any).attribute !== 'undefined') {
-      const attrStr = Array.isArray((rule as any).attribute) ? (rule as any).attribute.join(',') : (rule as any).attribute
+      const attrStr = Array.isArray((rule as any).attribute)
+        ? (rule as any).attribute.join(',')
+        : (rule as any).attribute
       ruleName += `\nSINK Attribute: ${attrStr}`
     }
     const callchainFinding = this.buildCallchainFinding(

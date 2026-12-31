@@ -8,16 +8,25 @@ const Config = require('../../../config')
 const FileUtil = require('../../../util/file-util')
 const logger = require('../../../util/logger')(__filename)
 const { handleException } = require('../../../engine/analyzer/common/exception-handler')
-const {
-  registerDedupFunction,
-} = require('../../../engine/analyzer/common/entrypoint/merge-coordinator') as typeof import('../../../engine/analyzer/common/entrypoint/merge-coordinator')
+const { registerDedupFunction } =
+  require('../../../engine/analyzer/common/entrypoint/merge-coordinator') as typeof import('../../../engine/analyzer/common/entrypoint/merge-coordinator')
 
 function isNodeEqual(a: any, b: any): boolean {
   if (a === b) return true
   if (!a || !b) return false
-  return a.loc?.start?.line === b.loc?.start?.line
-    && a.loc?.sourcefile === b.loc?.sourcefile
-    && a._meta?.nodehash === b._meta?.nodehash
+  return (
+    a.loc?.start?.line === b.loc?.start?.line &&
+    a.loc?.sourcefile === b.loc?.sourcefile &&
+    a._meta?.nodehash === b._meta?.nodehash
+  )
+}
+
+function isSameSinkAttribute(a: unknown, b: unknown): boolean {
+  if (!a && !b) return true
+  const arrA = Array.isArray(a) ? a.map(String).sort() : a != null ? [String(a)] : []
+  const arrB = Array.isArray(b) ? b.map(String).sort() : b != null ? [String(b)] : []
+  if (arrA.length !== arrB.length) return false
+  return arrA.every((v, idx) => v === arrB[idx])
 }
 
 /**
@@ -96,7 +105,16 @@ class CallchainOutputStrategy extends OutputStrategy {
       if (!finding) {
         return false
       }
-      const category = resultManager?.findings[CallchainOutputStrategy.outputStrategyId]
+      const dedupCategory = (resultManager as any)?.dedupIndex?.[CallchainOutputStrategy.outputStrategyId]
+      const liveCategory = resultManager?.findings?.[CallchainOutputStrategy.outputStrategyId]
+      const category =
+        Array.isArray(dedupCategory) && Array.isArray(liveCategory)
+          ? [...dedupCategory, ...liveCategory]
+          : Array.isArray(liveCategory)
+            ? liveCategory
+            : Array.isArray(dedupCategory)
+              ? dedupCategory
+              : undefined
       if (!category) return true
       for (const issue of category) {
         if (
@@ -107,7 +125,8 @@ class CallchainOutputStrategy extends OutputStrategy {
           issue.entrypoint?.attribute === finding.entrypoint?.attribute &&
           issue.entrypoint?.filePath === finding.entrypoint?.filePath &&
           issue.entrypoint?.functionName === finding.entrypoint?.functionName &&
-          issue.sinkRule === finding.sinkRule
+          issue.sinkRule === finding.sinkRule &&
+          isSameSinkAttribute(issue.sinkAttribute, finding.sinkAttribute)
         ) {
           return false
         }
