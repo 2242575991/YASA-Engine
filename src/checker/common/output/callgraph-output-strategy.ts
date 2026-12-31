@@ -1,10 +1,44 @@
 import type { IResultManager } from '../../../engine/analyzer/common/result-manager'
 import type { IConfig } from '../../../config'
 
+const fs = require('fs')
 const path = require('path')
 const OutputStrategy = require('../../../engine/analyzer/common/output-strategy')
 const logger = require('../../../util/logger')(__filename)
-const { createWriteStream } = require('fs')
+const { createWriteStream } = fs
+
+function toRecordEntries(collection: unknown): Array<[string, any]> {
+  if (!collection) return []
+  if (collection instanceof Map) {
+    return Array.from(collection.entries()).map(([k, v]) => [String(k), v])
+  }
+  if (typeof collection === 'object') {
+    return Object.entries(collection as Record<string, any>)
+  }
+  return []
+}
+
+function createCycleSafeReplacer(): (this: any, key: string, value: any) => any {
+  const ancestors: object[] = []
+  return function (this: any, key: string, value: any): any {
+    if (key === 'parent') {
+      return undefined
+    }
+    if (value === undefined) {
+      return ''
+    }
+    if (value && typeof value === 'object') {
+      while (ancestors.length > 0 && ancestors[ancestors.length - 1] !== this) {
+        ancestors.pop()
+      }
+      if (ancestors.includes(value)) {
+        return undefined
+      }
+      ancestors.push(value)
+    }
+    return value
+  }
+}
 
 /**
  *
@@ -27,15 +61,15 @@ class CallgraphOutputStrategy extends OutputStrategy {
    * @param filePath - 输出文件路径
    */
   private writeCgContentToStream(
-    cgContent: { nodes: Record<string, any>; edges: Record<string, any> },
+    cgContent: { nodes?: Record<string, any> | Map<string, any>; edges?: Record<string, any> | Map<string, any> },
     filePath: string
   ): void {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true })
     const writeStream = createWriteStream(filePath, { encoding: 'utf8', highWaterMark: 64 * 1024 })
     const bufferSize = 1024 * 1024 // 1MB 缓冲区
     const chunks: string[] = []
     let currentSize = 0
 
-    // 批量写入缓冲区，减少系统调用
     const flush = (): void => {
       if (chunks.length > 0) {
         writeStream.write(chunks.join(''))
@@ -52,62 +86,38 @@ class CallgraphOutputStrategy extends OutputStrategy {
       }
     }
 
-    // JSON.stringify 的 replacer：排除 parent 属性，将 undefined 转为空字符串
-    const replacer = (key: string, value: any): any => {
-      // 排除 parent 属性
-      if (key === 'parent') {
-        return undefined
-      }
-      // 将 undefined 转为空字符串
-      if (value === undefined) {
-        return ''
-      }
-      return value
-    }
+    try {
+      append('{')
 
-    // 写入开始
-    append('{')
-
-    // 写入 nodes：使用原生 JSON.stringify 序列化每个节点，利用 V8 优化
-    append('"nodes":{')
-    const nodeKeys = Object.keys(cgContent.nodes)
-    if (nodeKeys.length > 0) {
-      for (let i = 0; i < nodeKeys.length; i++) {
+      append('"nodes":{')
+      const nodeEntries = toRecordEntries(cgContent?.nodes)
+      for (let i = 0; i < nodeEntries.length; i++) {
         if (i > 0) {
           append(',')
         }
-        const key = nodeKeys[i]
-        const nodeValue = cgContent.nodes[key]
-        // 使用原生 JSON.stringify，利用 V8 的原生优化
-        const serializedNode = JSON.stringify(nodeValue, replacer)
+        const [key, nodeValue] = nodeEntries[i]
+        const serializedNode = JSON.stringify(nodeValue, createCycleSafeReplacer())
         append(`${JSON.stringify(key)}:${serializedNode}`)
       }
-    }
-    append('}')
+      append('}')
 
-    // 写入 edges：使用原生 JSON.stringify 序列化每条边
-    append(',"edges":{')
-    const edgeKeys = Object.keys(cgContent.edges)
-    if (edgeKeys.length > 0) {
-      for (let i = 0; i < edgeKeys.length; i++) {
+      append(',"edges":{')
+      const edgeEntries = toRecordEntries(cgContent?.edges)
+      for (let i = 0; i < edgeEntries.length; i++) {
         if (i > 0) {
           append(',')
         }
-        const key = edgeKeys[i]
-        const edgeValue = cgContent.edges[key]
-        // 使用原生 JSON.stringify，利用 V8 的原生优化
-        const serializedEdge = JSON.stringify(edgeValue, replacer)
+        const [key, edgeValue] = edgeEntries[i]
+        const serializedEdge = JSON.stringify(edgeValue, createCycleSafeReplacer())
         append(`${JSON.stringify(key)}:${serializedEdge}`)
       }
+      append('}')
+
+      append('}')
+      flush()
+    } finally {
+      writeStream.end()
     }
-    append('}')
-
-    // 写入结束
-    append('}')
-
-    // 刷新剩余缓冲区并关闭流
-    flush()
-    writeStream.end()
   }
 
   /**
@@ -119,21 +129,21 @@ class CallgraphOutputStrategy extends OutputStrategy {
    * @param printf - 打印函数（未使用）
    */
   outputFindings(resultManager: IResultManager, outputFilePath: string, config: IConfig, printf: any): void {
-    const allFindings = resultManager.getFindings()
+    void printf
+    const allFindings = resultManager?.getFindings?.()
     if (allFindings) {
       const findings = allFindings[CallgraphOutputStrategy.outputStrategyId]
-      if (config.reportDir) {
-        // dump Call Graph to file
+      if (config?.reportDir) {
         if (config.dumpCG || config.dumpAllCG) {
           const callgraph = findings
-          if (Array.isArray(callgraph) && callgraph.length > 0) {
-            // 从 finding 中获取 astManager 和 symbolTable（在 triggerAtEndOfAnalyze 中已设置）
+          if (Array.isArray(callgraph) && callgraph.length > 0 && typeof callgraph[0]?.dumpGraph === 'function') {
             const astManager = (callgraph[0] as any).astManager
             const symbolTable = (callgraph[0] as any).symbolTable
             const cgContent = callgraph[0].dumpGraph(astManager, symbolTable)
 
             if (cgContent) {
-              const cgFilePath = path.join(config.reportDir, outputFilePath)
+              const targetFileName = outputFilePath || this.outputFilePath || 'callgraph.json'
+              const cgFilePath = path.join(config.reportDir, targetFileName)
               logger.info(`start dump CG to ${cgFilePath}`)
               this.writeCgContentToStream(cgContent, cgFilePath)
               logger.info(`CG info is write to ${cgFilePath}`)

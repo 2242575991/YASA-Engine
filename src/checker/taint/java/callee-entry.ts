@@ -1,4 +1,6 @@
-const QidUnifyUtil = require('../../../util/qid-unify-util') as { qidUnifyByRemoveAngleAndPrefix(value: string): string }
+const QidUnifyUtil = require('../../../util/qid-unify-util') as {
+  qidUnifyByRemoveAngleAndPrefix(value: string): string
+}
 
 export type CalleeEntryLocation = {
   sourcefile: string
@@ -23,7 +25,7 @@ type CalleeEntryNode = {
 type CalleeEntryFrame = {
   fname?: string
   qid?: string
-  ast?: { node?: CalleeEntryNode }
+  ast?: { node?: CalleeEntryNode; fdef?: CalleeEntryNode }
 }
 
 export type CalleeEntry = {
@@ -34,11 +36,23 @@ export type CalleeEntry = {
   name: string
 }
 
-function validLocation(location: NodeLocation | undefined): { file: string; line: number; column?: number } | undefined {
+function validLocation(
+  location: NodeLocation | undefined
+): { file: string; line: number; column?: number } | undefined {
   const file = location?.sourcefile
   const line = location?.start?.line
-  if (typeof file !== 'string' || file.length === 0 || typeof line !== 'number') return undefined
-  return { file, line, column: location?.start?.column }
+  if (
+    typeof file !== 'string' ||
+    file.length === 0 ||
+    typeof line !== 'number' ||
+    !Number.isFinite(line) ||
+    line <= 0
+  ) {
+    return undefined
+  }
+  const rawCol = location?.start?.column
+  const column = typeof rawCol === 'number' && Number.isFinite(rawCol) && rawCol >= 0 ? rawCol : 0
+  return { file, line, column }
 }
 
 /**
@@ -48,7 +62,7 @@ function validLocation(location: NodeLocation | undefined): { file: string; line
 export function getCalleeEntry(frame: unknown): CalleeEntry | undefined {
   if (!frame || typeof frame !== 'object') return undefined
   const candidate = frame as CalleeEntryFrame
-  const node = candidate.ast?.node
+  const node = candidate.ast?.node ?? candidate.ast?.fdef
   if (!node) return undefined
   const selected = validLocation(node.id?.loc) ?? validLocation(node.body?.loc) ?? validLocation(node.loc)
   if (!selected) return undefined
