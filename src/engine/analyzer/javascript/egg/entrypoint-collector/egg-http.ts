@@ -17,18 +17,6 @@ interface UastUrlInfo {
 
 type FileManager = Record<string, any>
 
-/**
- * 路由的完整定义
- * router.verb('path-match', app.controller.action);
- * router.verb('router-name', 'path-match', app.controller.action);
- * router.verb('path-match', middleware1, ..., middlewareN, app.controller.action);
- * router.verb('router-name', 'path-match', middleware1, ..., middlewareN, app.controller.action);
- *  app.rpcAndGet(
- *     'agreement.getAgreementMiniloanCtrl',
- *     jiebeiResultWrap,
- *     app.controller.agreement.list.getAgreementMiniloanCtrl,
- *   );
- */
 const httpMethodList = [
   'head',
   'options',
@@ -53,6 +41,42 @@ const defaultEggTaintSource = [
   'this.ctx.request',
 ]
 
+function normalizeEggPath(p: unknown): string {
+  if (typeof p !== 'string') return ''
+  return p.replace(/\\/g, '/').replace(/\/+/g, '/')
+}
+
+function extractParamListFromFunction(node: any): Array<{
+  paramName: string
+  locStart: number
+  locEnd: number
+  locColumnStart: number
+  locColumnEnd: number
+}> {
+  const paramList: Array<{
+    paramName: string
+    locStart: number
+    locEnd: number
+    locColumnStart: number
+    locColumnEnd: number
+  }> = []
+  if (!Array.isArray(node?.parameters)) {
+    return paramList
+  }
+  for (const uastBaseNode of node.parameters) {
+    if (uastBaseNode?.type === 'VariableDeclaration' && uastBaseNode.id?.type === 'Identifier') {
+      paramList.push({
+        paramName: uastBaseNode.id.name,
+        locStart: uastBaseNode.loc?.start?.line,
+        locEnd: uastBaseNode.loc?.end?.line,
+        locColumnStart: uastBaseNode.loc?.start?.column,
+        locColumnEnd: uastBaseNode.loc?.end?.column,
+      })
+    }
+  }
+  return paramList
+}
+
 /**
  *
  * @param fileManager
@@ -62,12 +86,27 @@ function getEggHttpEntryPointsAndSources(fileManager: FileManager, analyzer: any
   const entryPoints: any[] = []
   const uastUrlInfoList: UastUrlInfo[] = []
   const TaintSource: any[] = []
+  if (!fileManager || typeof fileManager !== 'object') {
+    return {
+      selfCollectEntryPoints: entryPoints,
+      selfCollectTaintSource: TaintSource,
+      entryPoints,
+      TaintSource,
+    }
+  }
+
   const routerFiles = calcRouterFileList(fileManager, analyzer)
   if (routerFiles.length === 0) {
-    return { entryPoints, TaintSource }
+    return {
+      selfCollectEntryPoints: entryPoints,
+      selfCollectTaintSource: TaintSource,
+      entryPoints,
+      TaintSource,
+    }
   }
   for (const routerFile of routerFiles) {
-    if (routerFile.includes('/app/public') || fileManager[routerFile] === null) {
+    const normRouter = normalizeEggPath(routerFile)
+    if (normRouter.includes('/app/public') || !fileManager[routerFile]?.astNode) {
       continue
     }
     EggRouterVisitor.routerList = []
@@ -75,17 +114,24 @@ function getEggHttpEntryPointsAndSources(fileManager: FileManager, analyzer: any
     uastUrlInfoList.push(...EggRouterVisitor.routerList)
   }
   if (uastUrlInfoList.length <= 0) {
-    return { entryPoints, TaintSource }
+    return {
+      selfCollectEntryPoints: entryPoints,
+      selfCollectTaintSource: TaintSource,
+      entryPoints,
+      TaintSource,
+    }
   }
 
+  const allFiles = Object.getOwnPropertyNames(fileManager)
   for (const uastUrlInfo of uastUrlInfoList) {
-    for (const filePath of Object.getOwnPropertyNames(fileManager)) {
-      if (isJsFileWithControllerPathCorrespond(filePath, uastUrlInfo.controllerAction || '')) {
-        if (filePath.includes('/app/public')) {
-          continue
-        }
-        uastUrlInfo.relativePath =
-          filePath.indexOf('/app/') !== -1 ? filePath.slice(filePath.indexOf('/app/')) : filePath
+    for (const filePath of allFiles) {
+      const normFile = normalizeEggPath(filePath)
+      if (normFile.includes('/app/public') || !fileManager[filePath]?.astNode) {
+        continue
+      }
+      if (isJsFileWithControllerPathCorrespond(normFile, uastUrlInfo.controllerAction || '')) {
+        const appIdx = normFile.indexOf('/app/')
+        uastUrlInfo.relativePath = appIdx !== -1 ? normFile.slice(appIdx) : normFile
         EggMethodVisitor.uastUrlInfo = uastUrlInfo
         astUtil.visit(fileManager[filePath].astNode, EggMethodVisitor)
       }
@@ -124,7 +170,12 @@ function getEggHttpEntryPointsAndSources(fileManager: FileManager, analyzer: any
     })
   }
 
-  return { selfCollectEntryPoints: entryPoints, selfCollectTaintSource: TaintSource }
+  return {
+    selfCollectEntryPoints: entryPoints,
+    selfCollectTaintSource: TaintSource,
+    entryPoints,
+    TaintSource,
+  }
 }
 
 /**
@@ -133,14 +184,21 @@ function getEggHttpEntryPointsAndSources(fileManager: FileManager, analyzer: any
  * @param analyzer
  */
 function calcRouterFileList(fileManager: FileManager, analyzer: any): string[] {
+  void analyzer
   const routerFileList: string[] = []
+  if (!fileManager || typeof fileManager !== 'object') {
+    return routerFileList
+  }
 
   for (const file of Object.getOwnPropertyNames(fileManager)) {
-    const codeContent = astUtil.prettyPrintAST(fileManager[file].astNode)
+    const astNode = fileManager[file]?.astNode
+    if (!astNode) continue
+    const codeContent = astUtil.prettyPrintAST(astNode)
+    if (typeof codeContent !== 'string') continue
     for (const method of httpMethodList) {
       if (codeContent.includes(`.${method}(`)) {
         routerFileList.push(file)
-        break // 找到后停止检查其他方法
+        break
       }
     }
   }
@@ -153,44 +211,46 @@ function calcRouterFileList(fileManager: FileManager, analyzer: any): string[] {
  * @param controllerPath
  */
 function isJsFileWithControllerPathCorrespond(jsFilePath: string, controllerPath: string): boolean {
-  // 提取文件路径并去除后缀
-  const jsFilePathWithoutSuffix = jsFilePath.split('.').slice(0, -1).join('').toLowerCase()
-
-  // 按 '/' 分割路径并反转
-  const jsFilePathWithoutSuffixList = jsFilePathWithoutSuffix.split('/')
+  if (typeof jsFilePath !== 'string' || typeof controllerPath !== 'string' || !controllerPath.includes('.')) {
+    return false
+  }
+  const normalizedPath = normalizeEggPath(jsFilePath)
+    .replace(/\.[^./]+$/, '')
+    .toLowerCase()
+  const jsFilePathWithoutSuffixList = normalizedPath.split('/').filter(Boolean)
+  if (jsFilePathWithoutSuffixList.length === 0) {
+    return false
+  }
   jsFilePathWithoutSuffixList.reverse()
 
-  // 如果 controllerPath 包含 '.'
-  if (controllerPath && typeof controllerPath.includes === 'function' && controllerPath.includes('.')) {
-    // 按 '.' 分割 controllerPath 并反转
-    const controllerPathList = controllerPath.split('.')
-    controllerPathList.reverse()
-
-    // 循环遍历 controllerPathList，比较与 jsFilePathWithoutSuffixList 是否匹配
-    for (let i = 0; i < jsFilePathWithoutSuffixList.length; i++) {
-      if (controllerPathList.length > i + 1) {
-        const jsFilePath = jsFilePathWithoutSuffixList[i]
-        const controller = controllerPathList[i + 1]
-
-        // 调用 getEggCamelResult 进行转换并比较
-        if (getEggCamelResult(jsFilePath).toLowerCase() !== controller.toLowerCase()) {
-          return false
-        }
-      } else {
-        break
-      }
-    }
-    return true
+  const controllerPathList = controllerPath.split('.').filter(Boolean)
+  if (controllerPathList.length < 2) {
+    return false
   }
-  return false
+  controllerPathList.reverse()
+
+  for (let i = 0; i < jsFilePathWithoutSuffixList.length; i++) {
+    if (controllerPathList.length > i + 1) {
+      const segment = jsFilePathWithoutSuffixList[i]
+      const controller = controllerPathList[i + 1]
+      if (getEggCamelResult(segment).toLowerCase() !== controller.toLowerCase()) {
+        return false
+      }
+    } else {
+      break
+    }
+  }
+  return true
 }
 
 /**
  *
  * @param str
  */
-function getEggCamelResult(str: string) {
-  const words = str.split('_')
+function getEggCamelResult(str: string): string {
+  if (typeof str !== 'string' || str.length === 0) return ''
+  const words = str.split(/[_-]+/).filter(Boolean)
+  if (words.length === 0) return str.toLowerCase()
   let result = words[0].toLowerCase()
 
   for (let i = 1; i < words.length; i++) {
@@ -208,7 +268,7 @@ interface EggRouterVisitorType {
   CallExpression(node: any): void
 }
 
-let EggRouterVisitor: EggRouterVisitorType = {
+const EggRouterVisitor: EggRouterVisitorType = {
   routerList: [],
 
   CallExpression(node: any) {
@@ -223,23 +283,22 @@ let EggRouterVisitor: EggRouterVisitorType = {
     const methodName = node.callee.property.name
     if (httpMethodList.includes(methodName)) {
       const argumentList = node.arguments
-      if (argumentList.length < 2) {
+      if (!Array.isArray(argumentList) || argumentList.length < 2) {
         return false
       }
-      if (argumentList[argumentList.length - 1].type === 'MemberAccess') {
-        controllerAction = astUtil.prettyPrintAST(argumentList[argumentList.length - 1])
-      } else if (argumentList[argumentList.length - 1].type.includes('Literal')) {
-        if (argumentList[argumentList.length - 1].type === 'Literal') {
-          controllerAction = argumentList[argumentList.length - 1].value
-        }
+      const lastArg = argumentList[argumentList.length - 1]
+      if (!lastArg || typeof lastArg.type !== 'string') {
+        return false
       }
-      // 检查 controllerAction 是否包含 '.'
+      if (lastArg.type === 'MemberAccess') {
+        controllerAction = astUtil.prettyPrintAST(lastArg)
+      } else if (lastArg.type.includes('Literal') && typeof lastArg.value === 'string') {
+        controllerAction = lastArg.value
+      }
       if (controllerAction && typeof controllerAction.includes === 'function' && controllerAction.includes('.')) {
-        // 使用 split 分割字符串，并获取最后一个部分作为方法名
         const parts = controllerAction.split('.')
         uastUrlInfo.methodName = parts[parts.length - 1]
       } else {
-        // 如果不包含 '.'，直接使用 methodName
         uastUrlInfo.methodName = methodName
       }
       uastUrlInfo.controllerAction = controllerAction
@@ -255,10 +314,10 @@ interface EggMethodVisitorType {
   FunctionDefinition(node: any): void
 }
 
-let EggMethodVisitor: EggMethodVisitorType = {
+const EggMethodVisitor: EggMethodVisitorType = {
   uastUrlInfo: null,
   FunctionDefinition(node: any) {
-    if (node == null) {
+    if (node == null || !this.uastUrlInfo) {
       return false
     }
     let targetMethodName = ''
@@ -266,53 +325,25 @@ let EggMethodVisitor: EggMethodVisitorType = {
       targetMethodName = node.id.name
     }
     if (targetMethodName === '') {
-      if (node.parent === null) {
+      if (!node.parent || node.parent.type !== 'AssignmentExpression' || !node.parent.left) {
         return false
       }
-      if (node.parent.type !== 'AssignmentExpression') {
+      const leftText = astUtil.prettyPrintAST(node.parent.left)
+      if (!leftText || !leftText.includes(this.uastUrlInfo.methodName || '')) {
         return false
       }
-      if (node.parent.left === null) {
-        return false
-      }
-      if (
-        astUtil.prettyPrintAST(node.parent!.left) === '' ||
-        !astUtil.prettyPrintAST(node.parent!.left).includes(this.uastUrlInfo!.methodName || '')
-      ) {
-        return false
-      }
+      this.uastUrlInfo.paramList = extractParamListFromFunction(node)
     } else {
-      // 如果不等于目标函数
-      if (targetMethodName !== (this.uastUrlInfo!.methodName || '')) {
+      if (targetMethodName !== (this.uastUrlInfo.methodName || '')) {
         return false
       }
-      const paramList: Array<{
-        paramName: string
-        locStart: number
-        locEnd: number
-        locColumnStart: number
-        locColumnEnd: number
-      }> = []
-      for (const uastBaseNode of node.parameters) {
-        if (uastBaseNode.type === 'VariableDeclaration') {
-          if (uastBaseNode.id.type === 'Identifier') {
-            paramList.push({
-              paramName: uastBaseNode.id.name,
-              locStart: uastBaseNode.loc?.start.line,
-              locEnd: uastBaseNode.loc?.end.line,
-              locColumnStart: uastBaseNode.loc?.start.column,
-              locColumnEnd: uastBaseNode.loc?.end.column,
-            })
-          }
-        }
-      }
-      if (this.uastUrlInfo) {
-        this.uastUrlInfo.paramList = paramList
-      }
+      this.uastUrlInfo.paramList = extractParamListFromFunction(node)
     }
   },
 }
 
 export = {
   getEggHttpEntryPointsAndSources,
+  isJsFileWithControllerPathCorrespond,
+  getEggCamelResult,
 }
