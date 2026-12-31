@@ -7,14 +7,14 @@ const logger = require('../../util/logger')(__filename)
 const AstUtil = require('../../util/ast-util')
 
 /**
- * 获取文件的AST
+ * 获取AST节点对应的源码片段
  */
 class GetAstSourceCodeChecker extends Checker {
-  input!: string
+  input: string
 
-  output!: any[]
+  output: any[]
 
-  status!: boolean
+  status: boolean
 
   /**
    *
@@ -22,6 +22,9 @@ class GetAstSourceCodeChecker extends Checker {
    */
   constructor(mng: any) {
     super(mng, 'get_ast_source_code')
+    this.input = ''
+    this.output = []
+    this.status = false
   }
 
   /**
@@ -36,8 +39,9 @@ class GetAstSourceCodeChecker extends Checker {
    * @param args
    */
   handleInput(args: string[]): void {
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
       logger.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
@@ -51,22 +55,42 @@ class GetAstSourceCodeChecker extends Checker {
    * @param message
    * @param body
    */
-  handleOutput(success: boolean, message: string, body: any): void {
+  handleOutput(success?: boolean, message?: string, body?: any): void {
+    void success
+    void message
+    void body
     const finding: Finding = {
       output: '',
     }
-    const ast = JSON.parse(this.input)
+    let ast: any
+    if (typeof this.input !== 'string' || this.input.trim() === '') {
+      finding.output = 'error: invalid ast json input'
+      this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+      this.status = false
+      return
+    }
+    try {
+      ast = JSON.parse(this.input)
+    } catch (_err) {
+      finding.output = 'error: invalid ast json input'
+      this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+      this.status = false
+      return
+    }
+
     let content = ''
-    if (ast.loc) {
-      content = SourceLine.getCodeByLocation(ast.loc)
-      if (content === '') {
-        content = AstUtil.prettyPrint(ast)
+    if (ast && typeof ast === 'object' && ast.loc) {
+      const code = SourceLine.getCodeByLocation(ast.loc)
+      if (typeof code === 'string' && code.length > 0) {
+        content = code
+      } else {
+        content = AstUtil.prettyPrint(ast) || ''
       }
     } else {
       content = 'error: ast has no loc, please check it'
     }
     finding.output = content
-    this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
+    this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
     this.status = false
   }
 }

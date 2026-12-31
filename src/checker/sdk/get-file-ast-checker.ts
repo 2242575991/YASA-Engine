@@ -4,6 +4,32 @@ const Checker = require('../common/checker')
 const InteractiveOutputStrategy = require('../common/output/interactive-output-strategy')
 const logger = require('../../util/logger')(__filename)
 
+function normalizePathKey(filePath: string): string {
+  return filePath.replace(/\\/g, '/').replace(/^([a-z]):/, (_match: string, drive: string) => `${drive.toUpperCase()}:`)
+}
+
+function createCycleSafeAstReplacer(): (this: any, key: string, value: any) => any {
+  const ancestors: object[] = []
+  return function (this: any, key: string, value: any): any {
+    if (key === 'parent') {
+      return undefined
+    }
+    if (value === undefined) {
+      return ''
+    }
+    if (value && typeof value === 'object') {
+      while (ancestors.length > 0 && ancestors[ancestors.length - 1] !== this) {
+        ancestors.pop()
+      }
+      if (ancestors.includes(value)) {
+        return undefined
+      }
+      ancestors.push(value)
+    }
+    return value
+  }
+}
+
 /**
  * 获取文件的AST
  */
@@ -42,13 +68,47 @@ class GetFileAstChecker extends Checker {
    * @param args
    */
   handleInput(args: string[]): void {
-    if (args.length !== 1) {
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== 'string') {
       logger.error('args 不合法')
+      this.status = false
       return
     }
     this.input = args[0]
     this.output = []
     this.status = true
+  }
+
+  private lookupFileEntry(targetPath: string): any {
+    if (!this.fileManager || typeof this.fileManager !== 'object' || !targetPath) {
+      return undefined
+    }
+    if (Object.prototype.hasOwnProperty.call(this.fileManager, targetPath)) {
+      return this.fileManager[targetPath]
+    }
+    const normalizedTarget = normalizePathKey(targetPath)
+    for (const [key, val] of Object.entries(this.fileManager)) {
+      if (normalizePathKey(key) === normalizedTarget) {
+        return val
+      }
+    }
+    return undefined
+  }
+
+  private resolveAstNode(rawEntry: any): any {
+    if (!rawEntry) return undefined
+    let resolved = rawEntry
+    if (typeof resolved === 'string') {
+      resolved = this.symbolTable?.get?.(resolved)
+    } else if (
+      typeof resolved === 'object' &&
+      typeof resolved.uuid === 'string' &&
+      !resolved.astNode &&
+      !resolved.ast
+    ) {
+      resolved = this.symbolTable?.get?.(resolved.uuid) ?? resolved
+    }
+    if (!resolved || typeof resolved !== 'object') return undefined
+    return resolved.astNode ?? resolved.ast?.node ?? (resolved.type === 'CompileUnit' ? resolved : undefined)
   }
 
   /**
@@ -58,24 +118,11 @@ class GetFileAstChecker extends Checker {
     const finding: Finding = {
       output: '',
     }
-    let fileValue = this.fileManager[this.input]
-    if (fileValue) {
-      if (typeof fileValue === 'string' && fileValue.startsWith('symuuid_')) {
-        fileValue = this.symbolTable.get(this.fileManager[this.input])
-      }
-      if (fileValue?.astNode) {
-        finding.output = JSON.stringify(fileValue.astNode, (key: string, value: any) => {
-          // 如果属性名是 'parent'，则返回 undefined 表示排除
-          if (key === 'parent') {
-            return undefined
-          }
-          if (value === undefined) {
-            return ''
-          }
-          return value
-        })
-        this.resultManager.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
-      }
+    const rawEntry = this.lookupFileEntry(this.input)
+    const astNode = this.resolveAstNode(rawEntry)
+    if (astNode) {
+      finding.output = JSON.stringify(astNode, createCycleSafeAstReplacer())
+      this.resultManager?.newFinding(finding, InteractiveOutputStrategy.outputStrategyId)
     }
     this.status = false
   }
@@ -89,8 +136,12 @@ class GetFileAstChecker extends Checker {
    * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    this.fileManager = analyzer.fileManager
-    this.symbolTable = analyzer.symbolTable
+    void scope
+    void node
+    void state
+    void info
+    this.fileManager = analyzer?.fileManager || {}
+    this.symbolTable = analyzer?.symbolTable
   }
 }
 module.exports = GetFileAstChecker
