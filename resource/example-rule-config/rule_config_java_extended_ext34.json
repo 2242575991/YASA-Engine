@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "bodyInputStream",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "uploadedFile",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "uploadedFiles",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "uploadedFileMap",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "cookieMap",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "queryParamsAsClass",
+          "calleeType": "io.javalin.http.Context",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "readUtf8String",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "readUtf8Lines",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "writeUtf8String",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["1"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "appendUtf8String",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["1"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "readBytes",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "writeBytes",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["1"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "appendLines",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["1"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "del",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "mkParentDirs",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "ls",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "loopFiles",
+          "calleeType": "cn.hutool.core.io.FileUtil",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "createFile",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "getFileStore",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "newDirectoryStream",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "notExists",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "exists",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "isSymbolicLink",
+          "calleeType": "java.nio.file.Files",
+          "args": ["0"],
+          "attribute": "JavaFilesystemPath"
+        },
+        {
+          "fsig": "before",
+          "calleeType": "org.jsoup.nodes.Element",
+          "args": ["0"],
+          "attribute": "JavaHTMLScalarText",
+          "sanitizerIds": [
+            "ext34.java.isAlpha-html-text",
+            "ext34.java.isAlphanumeric-html-text",
+            "ext34.java.isAsciiPrintable-html-text",
+            "ext34.java.isWhitespace-html-text",
+            "ext34.java.isAllLowerCase-html-text",
+            "ext34.java.isAllUpperCase-html-text"
+          ]
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "isAlpha",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isAlpha-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "isAlphanumeric",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isAlphanumeric-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "isAsciiPrintable",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isAsciiPrintable-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "isWhitespace",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isWhitespace-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "isAllLowerCase",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isAllLowerCase-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      },
+      {
+        "fsig": "isAllUpperCase",
+        "calleeType": "org.apache.commons.lang3.StringUtils",
+        "id": "ext34.java.isAllUpperCase-html-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"]
+      }
+    ]
+  }
+]
