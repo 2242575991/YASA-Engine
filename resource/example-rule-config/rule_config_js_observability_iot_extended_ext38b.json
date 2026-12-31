@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "otelCollectorIngressEnvelope.pipeline",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "otelExporterRouteEnvelope.destination",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "iotMqttCommandEnvelope.publication",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "iotDeviceTwinEnvelope.patch",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "headlessAutomationEnvelope.navigation",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ciArtifactSigningEnvelope.statement",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "otelCollectorPipelineBridge.installPipeline",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityCollector",
+          "sanitizerIds": ["ext38b.js.collector"]
+        },
+        {
+          "fsig": "otelCollectorReceiverBridge.attachReceiver",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityCollector",
+          "sanitizerIds": ["ext38b.js.collector"]
+        },
+        {
+          "fsig": "otelCollectorProcessorBridge.applyConfiguration",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityCollector",
+          "sanitizerIds": ["ext38b.js.collector"]
+        },
+        {
+          "fsig": "otelExporterRouteBridge.setDestination",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityExporter",
+          "sanitizerIds": ["ext38b.js.exporter"]
+        },
+        {
+          "fsig": "otelExporterTransportBridge.sendBatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityExporter",
+          "sanitizerIds": ["ext38b.js.exporter"]
+        },
+        {
+          "fsig": "otelExporterCredentialBridge.bindDestination",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityExporter",
+          "sanitizerIds": ["ext38b.js.exporter"]
+        },
+        {
+          "fsig": "iotMqttPublishBridge.sendCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityMqtt",
+          "sanitizerIds": ["ext38b.js.mqtt"]
+        },
+        {
+          "fsig": "iotMqttRetainedBridge.replacePublication",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityMqtt",
+          "sanitizerIds": ["ext38b.js.mqtt"]
+        },
+        {
+          "fsig": "iotMqttBrokerRouteBridge.forwardPublication",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityMqtt",
+          "sanitizerIds": ["ext38b.js.mqtt"]
+        },
+        {
+          "fsig": "iotDeviceTwinDesiredBridge.applyPatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityTwin",
+          "sanitizerIds": ["ext38b.js.twin"]
+        },
+        {
+          "fsig": "iotDeviceTwinRegistryBridge.replaceDocument",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityTwin",
+          "sanitizerIds": ["ext38b.js.twin"]
+        },
+        {
+          "fsig": "iotDeviceTwinJobBridge.enqueuePatch",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityTwin",
+          "sanitizerIds": ["ext38b.js.twin"]
+        },
+        {
+          "fsig": "headlessAutomationPageBridge.navigate",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityBrowser",
+          "sanitizerIds": ["ext38b.js.browser"]
+        },
+        {
+          "fsig": "headlessAutomationScriptBridge.evaluateAction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityBrowser",
+          "sanitizerIds": ["ext38b.js.browser"]
+        },
+        {
+          "fsig": "headlessAutomationDownloadBridge.saveArtifact",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilityBrowser",
+          "sanitizerIds": ["ext38b.js.browser"]
+        },
+        {
+          "fsig": "ciArtifactSigningBridge.signStatement",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilitySigner",
+          "sanitizerIds": ["ext38b.js.signer"]
+        },
+        {
+          "fsig": "ciArtifactAttestationBridge.publishStatement",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsObservabilitySigner",
+          "sanitizerIds": ["ext38b.js.signer"]
+        },
+        {
+          "fsig": "ciArtifactReleaseBridge.attachAttestation",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsObservabilitySigner",
+          "sanitizerIds": ["ext38b.js.signer"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext38b.js.collector",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedCollectorPipeline",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38b.js.exporter",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedExporterDestination",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38b.js.mqtt",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedMqttPublication",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38b.js.twin",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedTwinPatch",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38b.js.browser",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedBrowserAction",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38b.js.signer",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "observabilityIotPolicy.approvedSigningStatement",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "edgeWorkerDispatchEnvelope.request",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "wasmHostImportEnvelope.binding",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "edgeKvMutationEnvelope.record",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "durableActorCommandEnvelope.command",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "edgeRealtimePublishEnvelope.message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "edgeRealtimeSubscribeEnvelope.subscription",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "edgeWorkerDispatchBridge.forwardRequest",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDispatch",
+          "sanitizerIds": ["ext38a.js.dispatch"]
+        },
+        {
+          "fsig": "edgeWorkerServiceBindingBridge.invokeService",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDispatch",
+          "sanitizerIds": ["ext38a.js.dispatch"]
+        },
+        {
+          "fsig": "edgeWorkerOriginBridge.routeRequest",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDispatch",
+          "sanitizerIds": ["ext38a.js.dispatch"]
+        },
+        {
+          "fsig": "wasmHostImportBridge.attachBinding",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerWasm",
+          "sanitizerIds": ["ext38a.js.wasm"]
+        },
+        {
+          "fsig": "wasmHostMemoryBridge.exposeRegion",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerWasm",
+          "sanitizerIds": ["ext38a.js.wasm"]
+        },
+        {
+          "fsig": "wasmHostCapabilityBridge.installImport",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerWasm",
+          "sanitizerIds": ["ext38a.js.wasm"]
+        },
+        {
+          "fsig": "edgeKvMutationBridge.putRecord",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerKv",
+          "sanitizerIds": ["ext38a.js.kv"]
+        },
+        {
+          "fsig": "edgeKvNamespaceBridge.deleteRecord",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerKv",
+          "sanitizerIds": ["ext38a.js.kv"]
+        },
+        {
+          "fsig": "edgeKvBulkBridge.commitMutation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerKv",
+          "sanitizerIds": ["ext38a.js.kv"]
+        },
+        {
+          "fsig": "durableActorDispatchBridge.sendCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDurable",
+          "sanitizerIds": ["ext38a.js.durable"]
+        },
+        {
+          "fsig": "durableActorStorageBridge.applyTransaction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDurable",
+          "sanitizerIds": ["ext38a.js.durable"]
+        },
+        {
+          "fsig": "durableActorAlarmBridge.scheduleCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerDurable",
+          "sanitizerIds": ["ext38a.js.durable"]
+        },
+        {
+          "fsig": "edgeRealtimeTopicBridge.publishMessage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerPublish",
+          "sanitizerIds": ["ext38a.js.publish"]
+        },
+        {
+          "fsig": "edgeRealtimeChannelBridge.broadcastMessage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerPublish",
+          "sanitizerIds": ["ext38a.js.publish"]
+        },
+        {
+          "fsig": "edgeRealtimeFanoutBridge.enqueueMessage",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerPublish",
+          "sanitizerIds": ["ext38a.js.publish"]
+        },
+        {
+          "fsig": "edgeRealtimeSubscriptionBridge.attachListener",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerSubscribe",
+          "sanitizerIds": ["ext38a.js.subscribe"]
+        },
+        {
+          "fsig": "edgeRealtimeSessionBridge.joinChannel",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsEdgeWorkerSubscribe",
+          "sanitizerIds": ["ext38a.js.subscribe"]
+        },
+        {
+          "fsig": "edgeRealtimeReplayBridge.openSubscription",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsEdgeWorkerSubscribe",
+          "sanitizerIds": ["ext38a.js.subscribe"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext38a.js.dispatch",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedDispatchRequest",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38a.js.wasm",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedHostBinding",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38a.js.kv",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedKvMutation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38a.js.durable",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedDurableCommand",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38a.js.publish",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedPublication",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext38a.js.subscribe",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "edgeWorkerPolicy.approvedSubscription",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
