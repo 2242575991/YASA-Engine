@@ -24,9 +24,8 @@ function nodeSanity(node: ASTNode): void {
   }
   for (const key of keys) {
     if (key === 'type' || key === 'loc') continue
-    // extra._meta is the place where optional properties should put for concision of the UAST
-    // since properties being put in _meta, they are marked, and shouldn't be counted as 'Extra'
-    if (key === 'extra') continue
+    // extra / _meta are internal metadata containers and should not be counted as 'Extra'
+    if (key === 'extra' || key === '_meta') continue
     if (fields.indexOf(key) === -1) {
       const optional = optionalFields[node.type]
       if (optional) {
@@ -113,12 +112,14 @@ const optionalFields: FieldMap = {
  * simple sanity of the AST tree
  * @param node
  */
-function sanityCheck(node: ASTNode | ASTNode[] | null | undefined): void {
-  if (!node) return
+function sanityCheck(node: ASTNode | ASTNode[] | null | undefined, visited: Set<object> = new Set()): void {
+  if (!node || typeof node !== 'object') return
+  if (visited.has(node)) return
+  visited.add(node)
 
   if (Array.isArray(node)) {
     for (const child of node) {
-      sanityCheck(child)
+      sanityCheck(child, visited)
     }
     return
   }
@@ -131,9 +132,9 @@ function sanityCheck(node: ASTNode | ASTNode[] | null | undefined): void {
   nodeSanity(node)
 
   for (const prop in node) {
-    if (prop !== 'parent' && node.hasOwnProperty(prop)) {
+    if (prop !== 'parent' && Object.prototype.hasOwnProperty.call(node, prop)) {
       const val = node[prop]
-      sanityCheck(val)
+      sanityCheck(val, visited)
     }
   }
 }
