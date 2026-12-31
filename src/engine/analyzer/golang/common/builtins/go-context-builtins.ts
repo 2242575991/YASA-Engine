@@ -39,7 +39,11 @@ export function processGoContextBuiltinCall(context: GoFrameworkCallContext): Va
   return null
 }
 
-export function setGoContextMember(target: Value | null | undefined, fieldName: string, value: Value | null | undefined): void {
+export function setGoContextMember(
+  target: Value | null | undefined,
+  fieldName: string,
+  value: Value | null | undefined
+): void {
   if (!target || !value) return
   target.members?.set(fieldName, value)
   if (!target.misc_) target.misc_ = {}
@@ -50,11 +54,51 @@ export function getGoContextMember(target: Value | null | undefined, fieldName: 
   return target?.misc_?.[fieldName] ?? target?.members?.get(fieldName)
 }
 
+const GO_PRIMITIVE_CONTEXT_KEY_TYPES = new Set([
+  'string',
+  'int',
+  'int8',
+  'int16',
+  'int32',
+  'int64',
+  'uint',
+  'uint8',
+  'uint16',
+  'uint32',
+  'uint64',
+  'uintptr',
+  'float32',
+  'float64',
+  'bool',
+  'byte',
+  'rune',
+  'any',
+  'interface{}',
+])
+
+function extractConcreteLiteralKey(value: Value | undefined): unknown {
+  if (!value || typeof value !== 'object') return undefined
+  const rec = value as { vtype?: unknown; type?: unknown; raw_value?: unknown; value?: unknown }
+  if (rec.vtype === 'primitive' || rec.type === 'Literal') {
+    if ('raw_value' in rec && rec.raw_value !== undefined) return rec.raw_value
+    return rec.value
+  }
+  return undefined
+}
+
 export function findGoContextValueObject(value: Value | null | undefined): Value | null {
   if (!value) return null
-  if (getGoContextMember(value, GO_CONTEXT_VALUE_FIELD)) return value
+  if (getGoContextMember(value, GO_CONTEXT_VALUE_FIELD) || getGoContextMember(value, GO_CONTEXT_PARENT_FIELD)) {
+    return value
+  }
   if (value.vtype === 'union' && Array.isArray(value.value)) {
-    return value.value.find((item: Value) => getGoContextMember(item, GO_CONTEXT_VALUE_FIELD)) ?? null
+    return (
+      value.value.find(
+        (item: Value) =>
+          Boolean(getGoContextMember(item, GO_CONTEXT_VALUE_FIELD)) ||
+          Boolean(getGoContextMember(item, GO_CONTEXT_PARENT_FIELD))
+      ) ?? null
+    )
   }
   return null
 }
@@ -64,23 +108,40 @@ export function isGoContextPackage(value: Value | null | undefined): boolean {
   return value?.vtype === 'package' && /(^|\.)context(\.|$)/.test(id)
 }
 
-export function resolveGoContextValue(ctx: Value, key: Value | undefined): Value {
+export function resolveGoContextValue(ctx: Value, key: Value | undefined, visited: Set<Value> = new Set()): Value {
+  if (!ctx || visited.has(ctx)) return new UndefinedValue()
+  visited.add(ctx)
   const storedKey = getGoContextMember(ctx, GO_CONTEXT_KEY_FIELD)
   const storedValue = getGoContextMember(ctx, GO_CONTEXT_VALUE_FIELD)
   if (storedValue && isSameGoContextKey(storedKey, key)) {
     return storedValue
   }
   const parent = getGoContextMember(ctx, GO_CONTEXT_PARENT_FIELD)
-  if (parent && getGoContextMember(parent, GO_CONTEXT_VALUE_FIELD)) return resolveGoContextValue(parent, key)
+  if (parent) return resolveGoContextValue(parent, key, visited)
   return new UndefinedValue()
 }
 
 export function isSameGoContextKey(left: Value | undefined, right: Value | undefined): boolean {
   if (!left || !right) return false
   if (left === right) return true
+
+  const leftLit = extractConcreteLiteralKey(left)
+  const rightLit = extractConcreteLiteralKey(right)
   const leftType = normalizeGoContextKeyType(left)
   const rightType = normalizeGoContextKeyType(right)
-  if (leftType && rightType) return leftType === rightType
+
+  if (leftLit !== undefined && rightLit !== undefined) {
+    if (leftLit !== rightLit) return false
+    return !leftType || !rightType || leftType === rightType
+  }
+
+  if (leftType && rightType) {
+    if (leftType !== rightType) return false
+    if (!GO_PRIMITIVE_CONTEXT_KEY_TYPES.has(leftType.toLowerCase())) {
+      return true
+    }
+  }
+
   const leftId = normalizeGoContextKeyId(left)
   const rightId = normalizeGoContextKeyId(right)
   return leftId !== '' && rightId !== '' && leftId === rightId
@@ -93,8 +154,9 @@ export function normalizeGoContextKeyType(value: Value | undefined): string {
 }
 
 export function normalizeGoContextKeyId(value: Value | undefined): string {
-  const idParts = [value?.qid, value?.sid, value?.name]
-    .filter((part): part is string => typeof part === 'string' && part.length > 0)
+  const idParts = [value?.qid, value?.sid, value?.name].filter(
+    (part): part is string => typeof part === 'string' && part.length > 0
+  )
   return normalizeGoContextKeyText(idParts.join('.'))
 }
 

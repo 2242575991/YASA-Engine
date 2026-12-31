@@ -2,7 +2,12 @@ import type { Value } from '../../../../types/analyzer'
 import type { GoFrameworkCallContext } from '../framework-call-model'
 
 import { UndefinedValue } from '../../common/value/undefine'
-import { extractGoContextKeyText, getGoContextMember, normalizeGoContextKeyText, setGoContextMember } from '../common/builtins/go-context-builtins'
+import {
+  extractGoContextKeyText,
+  getGoContextMember,
+  normalizeGoContextKeyText,
+  setGoContextMember,
+} from '../common/builtins/go-context-builtins'
 
 const GO_COBRA_CONTEXT_FIELD = '__yasa_go_context'
 
@@ -14,9 +19,10 @@ export function canProcessCobraContextMethod(methodName: string): boolean {
 
 export function processCobraContextCall(context: GoFrameworkCallContext): Value | null {
   const { analyzer, methodName, receiver, argvalues } = context
-  if (methodName === 'SetContext' && isCobraCommandContextReceiver(receiver) && argvalues[0]) {
-    setGoContextMember(receiver, GO_COBRA_CONTEXT_FIELD, argvalues[0])
-    setCobraContextFallback(analyzer, receiver, argvalues[0])
+  const firstArg = Array.isArray(argvalues) ? argvalues[0] : undefined
+  if (methodName === 'SetContext' && isCobraCommandContextReceiver(receiver) && firstArg) {
+    setGoContextMember(receiver, GO_COBRA_CONTEXT_FIELD, firstArg)
+    setCobraContextFallback(analyzer, receiver, firstArg)
     return new UndefinedValue()
   }
 
@@ -37,8 +43,12 @@ export function isCobraCommandContextReceiver(value: Value | null | undefined): 
   return normalizedType === 'Command' || normalizedType === 'cobra.Command' || normalizedType.endsWith('.cobra.Command')
 }
 
+function isWeakMapHost(host: unknown): host is object {
+  return (typeof host === 'object' && host !== null) || typeof host === 'function'
+}
 
-function setCobraContextFallback(host: object, receiver: Value, contextValue: Value): void {
+function setCobraContextFallback(host: unknown, receiver: Value, contextValue: Value): void {
+  if (!isWeakMapHost(host)) return
   const receiverKey = getCobraReceiverKey(receiver)
   if (!receiverKey) return
   let contextsByReceiver = cobraContextFallbackByHost.get(host)
@@ -49,7 +59,8 @@ function setCobraContextFallback(host: object, receiver: Value, contextValue: Va
   contextsByReceiver.set(receiverKey, contextValue)
 }
 
-function getCobraContextFallback(host: object, receiver: Value): Value | undefined {
+function getCobraContextFallback(host: unknown, receiver: Value): Value | undefined {
+  if (!isWeakMapHost(host)) return undefined
   const receiverKey = getCobraReceiverKey(receiver)
   if (!receiverKey) return undefined
   return cobraContextFallbackByHost.get(host)?.get(receiverKey)
@@ -57,7 +68,8 @@ function getCobraContextFallback(host: object, receiver: Value): Value | undefin
 
 function getCobraReceiverKey(receiver: Value): string {
   const rawType = extractGoContextKeyText(receiver.rtype?.definiteType ?? receiver.rtype)
-  const idParts = [receiver.qid, receiver.sid, receiver.name, rawType]
-    .filter((part): part is string => typeof part === 'string' && part.length > 0)
+  const idParts = [receiver.qid, receiver.sid, receiver.name, rawType].filter(
+    (part): part is string => typeof part === 'string' && part.length > 0
+  )
   return normalizeGoContextKeyText(idParts.join('.'))
 }
