@@ -13,6 +13,41 @@ const Config = require('../../../config')
 const logger = require('../../../util/logger')(__filename)
 const JavaTaintAbstractChecker = require('./java-taint-abstract-checker')
 
+function mergeUniqueTaintSources(existing: any, incoming: any[]): any[] {
+  const baseList = Array.isArray(existing) ? existing : existing ? [existing] : []
+  const combined = [...baseList, ...incoming.filter(Boolean)]
+  const seen = new Set<string>()
+  const deduped: any[] = []
+  for (const item of combined) {
+    const key = JSON.stringify([
+      item?.introPoint,
+      item?.path,
+      item?.scopeFunc,
+      item?.scopeFile,
+      item?.kind,
+      item?.locStart,
+      item?.locEnd,
+      item?.attribute,
+    ])
+    if (!seen.has(key)) {
+      seen.add(key)
+      deduped.push(item)
+    }
+  }
+  return deduped
+}
+
+function normalizeJavaPackageName(rawPackageName: unknown): string[] {
+  if (typeof rawPackageName !== 'string') {
+    return []
+  }
+  const normalized = rawPackageName.replace(/[\\/]+/g, '.').replace(/^\.+|\.+$/g, '')
+  if (!normalized) {
+    return []
+  }
+  return Loader.getPackageNameProperties(normalized).filter((seg: string) => Boolean(seg))
+}
+
 /**
  * Java taint flow checker
  */
@@ -32,29 +67,32 @@ class JavaTaintChecker extends JavaTaintAbstractChecker {
    * @param topScope
    */
   prepareEntryPoints(analyzer: any, topScope: any) {
-    const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent
-    if (Config.entryPointMode !== 'ONLY_CUSTOM') {
+    this.entryPoints = []
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const { entrypoints: ruleConfigEntryPoints } = this.checkerRuleConfigContent
+    const packageRoot = topScope?.context?.packages
+
+    if (Config.entryPointMode !== 'ONLY_CUSTOM' && packageRoot) {
       logger.info('YASA will collect Entrypoint and Source')
       const { selfCollectSpringEntryPoints, selfCollectSpringTaintSource } =
-        SpringEntryPoint.getSpringEntryPointAndSource(topScope.context.packages)
+        SpringEntryPoint.getSpringEntryPointAndSource(packageRoot) || {}
 
-      if (!_.isEmpty(selfCollectSpringTaintSource)) {
+      if (Array.isArray(selfCollectSpringTaintSource) && !_.isEmpty(selfCollectSpringTaintSource)) {
         this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-        this.checkerRuleConfigContent.sources.TaintSource = this.checkerRuleConfigContent.sources.TaintSource || []
-        this.checkerRuleConfigContent.sources.TaintSource = Array.isArray(
-          this.checkerRuleConfigContent.sources.TaintSource
+        this.checkerRuleConfigContent.sources.TaintSource = mergeUniqueTaintSources(
+          this.checkerRuleConfigContent.sources.TaintSource,
+          selfCollectSpringTaintSource
         )
-          ? this.checkerRuleConfigContent.sources.TaintSource
-          : [this.checkerRuleConfigContent.sources.TaintSource]
-        this.checkerRuleConfigContent.sources.TaintSource.push(...selfCollectSpringTaintSource)
         CommonUtil.initSourceScopeByTaintSourceWithLoc(
           this.sourceScope,
           this.checkerRuleConfigContent.sources.TaintSource
         )
       }
-      if (!_.isEmpty(selfCollectSpringEntryPoints)) {
+      if (Array.isArray(selfCollectSpringEntryPoints) && !_.isEmpty(selfCollectSpringEntryPoints)) {
+        const seenSyms = new Set<any>()
         selfCollectSpringEntryPoints.forEach((main: any) => {
-          if (main) {
+          if (main && !seenSyms.has(main)) {
+            seenSyms.add(main)
             const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
             entryPoint.scopeVal = main.parent
             entryPoint.argValues = []
@@ -69,17 +107,18 @@ class JavaTaintChecker extends JavaTaintAbstractChecker {
       }
     }
 
-    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
+    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT' && packageRoot) {
       for (const entrypoint of ruleConfigEntryPoints) {
-        let targetPackage = entrypoint.packageName
-        if (targetPackage === null || targetPackage === undefined) {
+        if (!entrypoint || typeof entrypoint.functionName !== 'string' || !entrypoint.functionName) {
           continue
         }
-        targetPackage = targetPackage.startsWith('.') ? targetPackage.slice(1) : targetPackage
-        const arr = Loader.getPackageNameProperties(targetPackage)
-        let packageManagerT = topScope.context.packages
-        arr.forEach((path: any) => {
-          packageManagerT = packageManagerT?.members?.get(path)
+        const arr = normalizeJavaPackageName(entrypoint.packageName)
+        if (arr.length === 0) {
+          continue
+        }
+        let packageManagerT = packageRoot
+        arr.forEach((seg: string) => {
+          packageManagerT = packageManagerT?.members?.get(seg)
         })
         if (!packageManagerT || packageManagerT.vtype === 'undefine') {
           continue
