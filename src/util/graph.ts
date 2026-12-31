@@ -52,8 +52,8 @@ class GraphClass {
    * @param node_id
    * @param opts
    */
-  addNode(node_id: string, opts: any): GraphNode {
-    if (node_id === undefined) {
+  addNode(node_id: string, opts?: any): GraphNode {
+    if (node_id === undefined || node_id === null) {
       node_id = 'undefined'
     }
     if (node_id === 'hasOwnProperty') {
@@ -91,11 +91,14 @@ class GraphClass {
    */
   private toRelativeSourceFile(sourcefile: string): string {
     const base: string = (Config && (Config.maindir || Config.sourcePath)) || ''
-    if (!base) return sourcefile
+    if (!base || typeof sourcefile !== 'string') return sourcefile
     try {
       const rel = path.relative(base, sourcefile)
-      // path.relative 对无共同前缀的路径返回以 .. 开头，此时回退原值保稳定
-      return rel && !rel.startsWith('..') ? rel : sourcefile
+      // path.relative 对无共同前缀或跨盘符路径返回以 .. 开头或绝对路径，此时回退原值保稳定
+      if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+        return rel.replace(/\\/g, '/')
+      }
+      return sourcefile
     } catch (_e) {
       return sourcefile
     }
@@ -124,13 +127,14 @@ class GraphClass {
    * @param n2
    * @param opts
    */
-  addEdge(n1: GraphNode, n2: GraphNode, opts: any): void {
+  addEdge(n1: GraphNode, n2: GraphNode, opts?: any): void {
+    if (!n1 || !n2 || n1.id === undefined || n2.id === undefined) {
+      return
+    }
     const callSiteKey = this.buildCallSiteKey(opts as EdgeCallSiteOpts | undefined)
     // edge 唯一性加入调用点定位：同 caller→同 callee 的不同调用行各占一条边，
     // 同调用点多次 addEdge 仍按 Map.set 合并去重；无调用点信息时回退旧的 caller->callee 语义
-    const edge_id = callSiteKey
-      ? `${n1.id}->${n2.id}@${callSiteKey}`
-      : `${n1.id}->${n2.id}`
+    const edge_id = callSiteKey ? `${n1.id}->${n2.id}@${callSiteKey}` : `${n1.id}->${n2.id}`
     const edge: GraphEdge = {
       id: edge_id,
       sourceNodeId: n1.id,
@@ -161,15 +165,16 @@ class GraphClass {
    */
   dumpGraph(astManager?: any, symbolTable?: any): { nodes: Record<string, any>; edges: Record<string, any> } {
     const newEdges = [...this.edges.entries()]
-      .filter(([key, value]) => !key.includes('entry_point'))
+      .filter(([key]) => !key.includes('entry_point'))
       .reduce(
         (acc, [key, value]) => {
           const { opts, ...otherField } = value
+          const safeOpts = opts && typeof opts === 'object' ? opts : {}
           // 从 callSiteNodehash 还原 callSite
           // eslint-disable-next-line prefer-const
-          let { callSite, ...rest } = opts
-          if (opts.callSiteNodehash && astManager) {
-            callSite = astManager.get(opts.callSiteNodehash)
+          let { callSite, ...rest } = safeOpts
+          if (safeOpts.callSiteNodehash && astManager) {
+            callSite = astManager.get(safeOpts.callSiteNodehash)
           }
           acc[key] = { ...otherField, callSite: { loc: callSite?.loc }, ...rest }
           return acc
@@ -177,23 +182,24 @@ class GraphClass {
         {} as Record<string, any>
       )
     const newNodes = [...this.nodes.entries()]
-      .filter(([key, value]) => !key.includes('entry_point'))
+      .filter(([key]) => !key.includes('entry_point'))
       .reduce(
         (acc, [key, value]) => {
           const { opts, ...otherField } = value
+          const safeOpts = opts && typeof opts === 'object' ? opts : {}
           // 从 nodehash 和 UUID 还原 funcDef 和 funcSymbol
-          let { funcDef } = opts
-          let { funcSymbol } = opts
-          if (opts.funcDefNodehash && astManager) {
-            funcDef = astManager.get(opts.funcDefNodehash)
+          let { funcDef } = safeOpts
+          let { funcSymbol } = safeOpts
+          if (safeOpts.funcDefNodehash && astManager) {
+            funcDef = astManager.get(safeOpts.funcDefNodehash)
           }
-          if (opts.funcSymbolUuid && symbolTable) {
-            funcSymbol = symbolTable.get(opts.funcSymbolUuid)
+          if (safeOpts.funcSymbolUuid && symbolTable) {
+            funcSymbol = symbolTable.get(safeOpts.funcSymbolUuid)
           }
           acc[key] = {
             ...otherField,
             funcDef: funcDef?.loc ? { loc: funcDef?.loc, name: funcDef?.name } : undefined,
-            fullName: funcSymbol?.qid && funcDef ? funcSymbol?.logicalQid : key,
+            fullName: funcSymbol?.qid && funcDef ? (funcSymbol?.logicalQid ?? funcSymbol.qid) : key,
           }
           return acc
         },

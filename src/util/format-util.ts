@@ -20,12 +20,16 @@ export interface ColorFunctions {
  * @returns {boolean} 如果支持颜色返回 true，否则返回 false
  */
 export function supportsColor(): boolean {
-  if (!process.stdout.isTTY) return false
+  if (!process.stdout?.isTTY) return false
   if (process.env.NO_COLOR) return false
   if (process.env.TERM === 'dumb') return false
   if (process.platform === 'win32') {
     const tty = require('tty')
-    return tty.WriteStream.prototype.hasColors && process.stdout.hasColors()
+    return Boolean(
+      tty?.WriteStream?.prototype?.hasColors &&
+      typeof process.stdout.hasColors === 'function' &&
+      process.stdout.hasColors()
+    )
   }
   return true
 }
@@ -86,11 +90,11 @@ export const color: ColorFunctions = createColorFunctions()
  * @param stages - 阶段名称数组或点号分隔的层级字符串（如 'preProcess.parseCode'）
  * @returns {string} 格式化的前缀字符串，如 '[YASA]' 或 '[YASA][preProcess][parseCode]'
  */
-function buildYasaPrefix(stages?: string | string[]): string {
+export function buildYasaPrefix(stages?: string | string[]): string {
   let prefix = '[YASA]'
   if (stages) {
-    const stageArray =
-      typeof stages === 'string' ? stages.split('.').filter((s) => s.length > 0) : stages.filter((s) => s.length > 0)
+    const rawStages = typeof stages === 'string' ? stages.split('.') : Array.isArray(stages) ? stages : []
+    const stageArray = rawStages.filter((s): s is string => typeof s === 'string' && s.length > 0)
     if (stageArray.length > 0) {
       const stagePrefixes = stageArray.map((stage) => `[${stage}]`).join('')
       prefix = `[YASA]${stagePrefixes}`
@@ -122,7 +126,9 @@ function yasaLogInternal(
   const logger = getLogger('yasa')
   logger[level](plainMessage)
 
-  outputStream.write(`${coloredMessage}\n`)
+  if (outputStream && typeof outputStream.write === 'function') {
+    outputStream.write(`${coloredMessage}\n`)
+  }
 }
 
 /**
@@ -160,17 +166,18 @@ export function yasaWarning(message: string, stages?: string | string[]): void {
 export function formatSeparator(text: string): string {
   const totalLength = 64
   const spaceAround = 2
+  const normalizedText = text == null ? '' : String(text)
 
-  if (!text || text.length === 0) {
+  if (normalizedText.length === 0) {
     const separator = '='.repeat(totalLength)
     return color.bold(color.gray(`${separator}\n`))
   }
 
-  const fixedLength = text.length + spaceAround * 2
-  const remaining = totalLength - fixedLength
+  const fixedLength = normalizedText.length + spaceAround * 2
+  const remaining = Math.max(0, totalLength - fixedLength)
   const left = Math.ceil(remaining / 2)
   const right = remaining - left
-  const separator = `${'='.repeat(left)}  ${text}  ${'='.repeat(right)}`
+  const separator = `${'='.repeat(left)}  ${normalizedText}  ${'='.repeat(right)}`
   return color.bold(color.gray(`\n${separator}`))
 }
 
