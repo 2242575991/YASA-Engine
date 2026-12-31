@@ -16,6 +16,26 @@ const {
   },
 } = require('../../../engine/analyzer/common')
 
+function normalizeJavaPackageSegments(rawPackageName: unknown): string[] {
+  if (typeof rawPackageName !== 'string') return []
+  const normalized = rawPackageName.replace(/[\\/]+/g, '.').replace(/^\.+|\.+$/g, '')
+  if (!normalized) return []
+  return Loader.getPackageNameProperties(normalized).filter((seg: string) => Boolean(seg))
+}
+
+function matchesJavaFallbackFilePath(sourcefile: unknown, targetPath: unknown): boolean {
+  if (typeof sourcefile !== 'string' || typeof targetPath !== 'string' || !targetPath) {
+    return false
+  }
+  const normSource = sourcefile.replace(/\\/g, '/')
+  const normTarget = targetPath
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .replace(/^\/+/, '')
+  if (!normTarget) return false
+  return normSource === normTarget || normSource.endsWith(`/${normTarget}`) || normSource.includes(normTarget)
+}
+
 /**
  * Java callchain checker
  * Only detects sink matches and outputs call chains without checking for taint
@@ -41,19 +61,27 @@ class JavaCallchainChecker extends CallchainChecker {
    * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { topScope } = analyzer
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
+    this.entryPoints = []
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const topScope = analyzer.topScope
+    const packageRoot = topScope?.context?.packages
     const AstUtil = require('../../../util/ast-util')
     const Config = require('../../../config')
     const EntryPoint = require('../../../engine/analyzer/common/entrypoint/entrypoint')
     const logger = require('../../../util/logger')(__filename)
 
     // 直接从 analyzer.checkerManager.Rules 获取规则配置
-    const BasicRuleHandler = analyzer.getCheckerManager().Rules
-    if (BasicRuleHandler && BasicRuleHandler.getRules) {
+    const BasicRuleHandler = analyzer.getCheckerManager?.()?.Rules
+    if (BasicRuleHandler && typeof BasicRuleHandler.getRules === 'function') {
       const allRules = BasicRuleHandler.getRules()
       if (Array.isArray(allRules) && allRules.length > 0) {
         for (const rule of allRules) {
-          if (rule.checkerIds && rule.checkerIds.includes(this.getCheckerId())) {
+          if (Array.isArray(rule?.checkerIds) && rule.checkerIds.includes(this.getCheckerId())) {
             _.merge(this.checkerRuleConfigContent, rule)
             break
           }
@@ -61,17 +89,18 @@ class JavaCallchainChecker extends CallchainChecker {
       }
     }
 
-    // 准备 entrypoints - 完整复制 JavaTaintChecker 的逻辑
     const { entrypoints: ruleConfigEntryPoints } = this.checkerRuleConfigContent
 
     // 1. 自动采集 Spring entrypoints（如果不是 ONLY_CUSTOM 模式）
-    if (Config.entryPointMode !== 'ONLY_CUSTOM') {
+    if (Config.entryPointMode !== 'ONLY_CUSTOM' && packageRoot) {
       logger.info('YASA will collect Entrypoint and Source for callchain')
-      const { selfCollectSpringEntryPoints } = SpringEntryPoint.getSpringEntryPointAndSource(topScope.context.packages)
+      const { selfCollectSpringEntryPoints } = SpringEntryPoint.getSpringEntryPointAndSource(packageRoot) || {}
 
-      if (!_.isEmpty(selfCollectSpringEntryPoints)) {
+      if (Array.isArray(selfCollectSpringEntryPoints) && !_.isEmpty(selfCollectSpringEntryPoints)) {
+        const seenSyms = new Set<any>()
         selfCollectSpringEntryPoints.forEach((main: any) => {
-          if (main) {
+          if (main && !seenSyms.has(main)) {
+            seenSyms.add(main)
             const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
             entryPoint.scopeVal = main.parent
             entryPoint.argValues = []
@@ -87,23 +116,22 @@ class JavaCallchainChecker extends CallchainChecker {
     }
 
     // 2. 处理 rule config 中的自定义 entrypoints（如果不是 SELF_COLLECT 模式）
-    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
+    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT' && packageRoot) {
       for (const entrypoint of ruleConfigEntryPoints) {
-        // 先尝试使用 packageName 查找（原始逻辑）
+        if (!entrypoint || !entrypoint.functionName) continue
+        // 先尝试使用 packageName 查找
         if (entrypoint.packageName) {
-          let targetPackage = entrypoint.packageName
-          targetPackage = targetPackage.startsWith('.') ? targetPackage.slice(1) : targetPackage
-          const arr = Loader.getPackageNameProperties(targetPackage)
-          let packageManagerT = topScope.context.packages
-          arr.forEach((path: any) => {
-            packageManagerT = packageManagerT?.members?.get(path)
+          const arr = normalizeJavaPackageSegments(entrypoint.packageName)
+          let packageManagerT = packageRoot
+          arr.forEach((seg: string) => {
+            packageManagerT = packageManagerT?.members?.get(seg)
           })
 
-          if (packageManagerT && packageManagerT.vtype !== 'undefine') {
+          if (arr.length > 0 && packageManagerT && packageManagerT.vtype !== 'undefine') {
             const func = entrypoint.functionName
             const entryPointSymVal = CommonUtil.getFclosFromScope(packageManagerT, func)
             if (entryPointSymVal?.vtype === 'fclos') {
-              const scopeVal = Scoped('', {
+              const scopeVal = new Scoped('', {
                 vtype: 'scope',
                 sid: 'mock',
                 qid: 'mock',
@@ -126,14 +154,14 @@ class JavaCallchainChecker extends CallchainChecker {
         }
 
         // 如果 packageName 查找失败，使用 filePath 查找（备选方案）
+        if (!entrypoint.filePath) continue
         const entryPointSymVal = AstUtil.satisfy(
-          topScope.context.packages,
+          packageRoot,
           (n: any) =>
-            n.vtype === 'fclos' &&
-            (n?.ast?.node?.loc?.sourcefile?.endsWith(entrypoint.filePath) ||
-              n?.ast?.node?.loc?.sourcefile?.includes(entrypoint.filePath)) &&
+            n?.vtype === 'fclos' &&
+            matchesJavaFallbackFilePath(n?.ast?.node?.loc?.sourcefile, entrypoint.filePath) &&
             n?.ast?.node?.id?.name === entrypoint.functionName,
-          (node: any, prop: any) => prop === '_field',
+          (_node: any, prop: any) => prop === '_field' || prop === 'members',
           null,
           false
         )
@@ -165,6 +193,7 @@ class JavaCallchainChecker extends CallchainChecker {
    * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
+    if (!info || !node) return
     const { fclos, callInfo } = info
     this.checkSinkMatch(node, fclos, callInfo, scope, state, info, analyzer)
   }
@@ -179,12 +208,22 @@ class JavaCallchainChecker extends CallchainChecker {
    * @param info
    * @param analyzer
    */
-  checkSinkMatch(node: any, fclos: any, callInfo: CallInfo | undefined, scope: any, state: any, info: any, analyzer: any) {
+  checkSinkMatch(
+    node: any,
+    fclos: any,
+    callInfo: CallInfo | undefined,
+    scope: any,
+    state: any,
+    info: any,
+    analyzer: any
+  ) {
+    void info
+    if (!node) return false
     let sinkRules
     if (RulesBasicHandler.getPreprocessReady()) {
       if (!this.sinkRuleArray) {
         this.sinkRuleArray = this.assembleFunctionCallSinkRule()
-        this.sinkArray = analyzer?.loadAllSink()
+        this.sinkArray = analyzer?.loadAllSink?.()
       }
       sinkRules = this.sinkRuleArray
     } else {
@@ -210,8 +249,8 @@ class JavaCallchainChecker extends CallchainChecker {
       this.appendCgRules(rules, node, scope, sinkRules, analyzer)
     }
 
-    for (const rule of rules) {
-      let ruleName = rule.fsig
+    for (const rule of rules || []) {
+      let ruleName = rule.fsig || rule.fregex || 'unknown_java_sink'
       if (typeof rule.attribute !== 'undefined') {
         ruleName += `\nSINK Attribute: ${rule.attribute}`
       }
@@ -221,8 +260,8 @@ class JavaCallchainChecker extends CallchainChecker {
         node,
         fclos,
         ruleName,
-        state.callstack,
-        state.callsites
+        state?.callstack,
+        state?.callsites
       )
       if (!CallchainOutputStrategy.isNewFinding(this.resultManager, callchainFinding)) continue
       this.resultManager.newFinding(callchainFinding, CallchainOutputStrategy.outputStrategyId)
@@ -240,7 +279,7 @@ class JavaCallchainChecker extends CallchainChecker {
    * @param analyzer
    */
   appendCgRules(rules: any[], node: any, scope: any, sinkRules: any[], analyzer: any) {
-    if (rules.length > 0) {
+    if (!Array.isArray(rules) || rules.length > 0) {
       return
     }
     const cgRules = this.findMatchedRuleByCallGraph(node, scope, sinkRules, analyzer)
@@ -253,8 +292,8 @@ class JavaCallchainChecker extends CallchainChecker {
    * find matched rule by CallGraph
    * @param node
    * @param scope
-   * @param analyzer
    * @param sinkRules
+   * @param analyzer
    */
   findMatchedRuleByCallGraph(node: any, scope: any, sinkRules: any[], analyzer: any) {
     const resultArray: any[] = []
@@ -284,6 +323,7 @@ class JavaCallchainChecker extends CallchainChecker {
    * assemble function call sink rule
    */
   assembleFunctionCallSinkRule() {
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     const sinkRules: any[] = []
     const funcCallTaintSinkRules = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
     if (Array.isArray(funcCallTaintSinkRules)) {
