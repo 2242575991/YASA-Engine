@@ -1,0 +1,219 @@
+[
+  {
+    "checkerIds": ["taint_flow_java_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "readHl7v2InboundMessage",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.Hl7RouterIngress"
+        },
+        {
+          "fsig": "readHl7v2RouteSelector",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.Hl7RouterIngress"
+        },
+        {
+          "fsig": "readWarehouseEdiEnvelope",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.WmsEdiIngress"
+        },
+        {
+          "fsig": "readWarehouseShipmentSelector",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.WmsEdiIngress"
+        },
+        {
+          "fsig": "readInsuranceClaimExpression",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.ClaimsRulesIngress"
+        },
+        {
+          "fsig": "readCaEnrollmentRequest",
+          "scopeFile": "all",
+          "scopeFunc": "all",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityIngress"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "dispatchHl7v2Route",
+          "args": ["1"],
+          "attribute": "JavaHl7v2RouteAuthorization",
+          "calleeType": "org.example.securityadapters.Hl7RouterBoundary",
+          "sanitizerIds": ["ext40.java.hl7v2-destination"]
+        },
+        {
+          "fsig": "executeHl7v2Lookup",
+          "args": ["1"],
+          "attribute": "JavaHl7v2LookupSQL",
+          "calleeType": "org.example.securityadapters.Hl7RouterBoundary"
+        },
+        {
+          "fsig": "writeHl7v2Acknowledgment",
+          "args": ["1"],
+          "attribute": "JavaHl7v2AcknowledgmentPath",
+          "calleeType": "org.example.securityadapters.Hl7RouterBoundary"
+        },
+        {
+          "fsig": "compileHl7v2Transformation",
+          "args": ["1"],
+          "attribute": "JavaHl7v2Transformation",
+          "calleeType": "org.example.securityadapters.Hl7RouterBoundary"
+        },
+        {
+          "fsig": "executeWarehouseEdiQuery",
+          "args": ["1"],
+          "attribute": "JavaWarehouseEdiSQL",
+          "calleeType": "org.example.securityadapters.WmsEdiBoundary"
+        },
+        {
+          "fsig": "selectWarehouseEdiBackend",
+          "args": ["1"],
+          "attribute": "JavaWarehouseEdiSSRF",
+          "calleeType": "org.example.securityadapters.WmsEdiBoundary",
+          "sanitizerIds": ["ext40.java.warehouse-edi-backend"]
+        },
+        {
+          "fsig": "writeWarehouseManifest",
+          "args": ["1"],
+          "attribute": "JavaWarehouseManifestPath",
+          "calleeType": "org.example.securityadapters.WmsEdiBoundary",
+          "sanitizerIds": ["ext40.java.warehouse-manifest-path"]
+        },
+        {
+          "fsig": "launchWarehouseImportHook",
+          "args": ["1"],
+          "attribute": "JavaWarehouseImportCommand",
+          "calleeType": "org.example.securityadapters.WmsEdiBoundary"
+        },
+        {
+          "fsig": "deleteWarehouseShipment",
+          "args": ["1"],
+          "attribute": "JavaWarehouseShipmentAuthorization",
+          "calleeType": "org.example.securityadapters.WmsEdiBoundary"
+        },
+        {
+          "fsig": "compileInsuranceClaimRule",
+          "args": ["1"],
+          "attribute": "JavaInsuranceClaimExpression",
+          "calleeType": "org.example.securityadapters.ClaimsRulesBoundary"
+        },
+        {
+          "fsig": "renderInsuranceDecisionLetter",
+          "args": ["1"],
+          "attribute": "JavaInsuranceLetterHTML",
+          "calleeType": "org.example.securityadapters.ClaimsRulesBoundary",
+          "sanitizerIds": ["ext40.java.insurance-decision-text"]
+        },
+        {
+          "fsig": "fetchInsuranceClaimEvidence",
+          "args": ["1"],
+          "attribute": "JavaInsuranceEvidenceSSRF",
+          "calleeType": "org.example.securityadapters.ClaimsRulesBoundary"
+        },
+        {
+          "fsig": "writeInsuranceClaimDecision",
+          "args": ["1"],
+          "attribute": "JavaInsuranceDecisionPath",
+          "calleeType": "org.example.securityadapters.ClaimsRulesBoundary"
+        },
+        {
+          "fsig": "submitCaCertificateIssuance",
+          "args": ["1"],
+          "attribute": "JavaCaIssuanceAuthorization",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityBoundary",
+          "sanitizerIds": ["ext40.java.ca-enrollment-issuance"]
+        },
+        {
+          "fsig": "loadCaIssuanceProfile",
+          "args": ["1"],
+          "attribute": "JavaCaIssuanceProfilePath",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityBoundary",
+          "sanitizerIds": ["ext40.java.ca-issuance-profile-path"]
+        },
+        {
+          "fsig": "fetchCaRevocationDistribution",
+          "args": ["1"],
+          "attribute": "JavaCaRevocationSSRF",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityBoundary"
+        },
+        {
+          "fsig": "writeCaCertificateArchive",
+          "args": ["1"],
+          "attribute": "JavaCaCertificateArchivePath",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityBoundary"
+        },
+        {
+          "fsig": "launchCaIssuanceHook",
+          "args": ["1"],
+          "attribute": "JavaCaIssuanceHookCommand",
+          "calleeType": "org.example.securityadapters.CertificateAuthorityBoundary"
+        }
+      ]
+    },
+    "sanitizers": [
+      {
+        "fsig": "authorizeHl7v2Destination",
+        "id": "ext40.java.hl7v2-destination",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.Hl7RouterPolicy"
+      },
+      {
+        "fsig": "allowWarehouseEdiBackend",
+        "id": "ext40.java.warehouse-edi-backend",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.WmsEdiPolicy"
+      },
+      {
+        "fsig": "resolveWarehouseManifestPath",
+        "id": "ext40.java.warehouse-manifest-path",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.WmsEdiPolicy"
+      },
+      {
+        "fsig": "encodeInsuranceDecisionText",
+        "id": "ext40.java.insurance-decision-text",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.ClaimsRulesPolicy"
+      },
+      {
+        "fsig": "authorizeCaEnrollmentIssuance",
+        "id": "ext40.java.ca-enrollment-issuance",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.CertificateAuthorityPolicy"
+      },
+      {
+        "fsig": "resolveCaIssuanceProfilePath",
+        "id": "ext40.java.ca-issuance-profile-path",
+        "sanitizerType": "FunctionCallSanitizer",
+        "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+        "argNum": 1,
+        "args": ["0"],
+        "calleeType": "org.example.securityadapters.CertificateAuthorityPolicy"
+      }
+    ]
+  }
+]

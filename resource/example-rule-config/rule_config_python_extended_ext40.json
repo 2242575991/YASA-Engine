@@ -1,0 +1,191 @@
+[
+  {
+    "checkerIds": ["taint_flow_python_input"],
+    "sources": {
+      "FuncCallReturnValueTaintSource": [
+        {
+          "fsig": "security_adapters.geo_ingress.read_geospatial_dataset_uri",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.geo_ingress.read_geospatial_sql_filter",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.feature_ingress.read_feature_store_selector",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.bio_ingress.read_bioinformatics_manifest",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.kernel_ingress.read_notebook_kernel_message",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "fsig": "security_adapters.kernel_ingress.read_kernel_gateway_target",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "security_adapters.geo_etl.execute_geospatial_filter",
+          "args": ["1"],
+          "attribute": "PythonGeospatialSQL"
+        },
+        {
+          "fsig": "security_adapters.geo_etl.load_geospatial_transform",
+          "args": ["1"],
+          "attribute": "PythonGeospatialTransform"
+        },
+        {
+          "fsig": "security_adapters.geo_etl.fetch_geospatial_dataset",
+          "args": ["1"],
+          "attribute": "PythonGeospatialDatasetSSRF",
+          "sanitizerIds": ["ext40.python.geospatial-dataset-url"]
+        },
+        {
+          "fsig": "security_adapters.geo_etl.write_geospatial_raster",
+          "args": ["1"],
+          "attribute": "PythonGeospatialRasterPath",
+          "sanitizerIds": ["ext40.python.geospatial-raster-path"]
+        },
+        {
+          "fsig": "security_adapters.feature_store.execute_feature_query",
+          "args": ["1"],
+          "attribute": "PythonFeatureStoreSQL"
+        },
+        {
+          "fsig": "security_adapters.feature_store.select_online_feature_endpoint",
+          "args": ["1"],
+          "attribute": "PythonFeatureEndpointSSRF"
+        },
+        {
+          "fsig": "security_adapters.feature_store.export_feature_snapshot",
+          "args": ["1"],
+          "attribute": "PythonFeatureSnapshotPath"
+        },
+        {
+          "fsig": "security_adapters.feature_store.delete_feature_group",
+          "args": ["1"],
+          "attribute": "PythonFeatureGroupAuthorization",
+          "sanitizerIds": ["ext40.python.feature-group-deletion"]
+        },
+        {
+          "fsig": "security_adapters.bio_workflow.launch_sequence_aligner",
+          "args": ["1"],
+          "attribute": "PythonSequenceAlignerCommand",
+          "sanitizerIds": ["ext40.python.sequence-aligner-command"]
+        },
+        {
+          "fsig": "security_adapters.bio_workflow.load_sequence_workflow",
+          "args": ["1"],
+          "attribute": "PythonSequenceWorkflowExecution"
+        },
+        {
+          "fsig": "security_adapters.bio_workflow.fetch_reference_genome",
+          "args": ["1"],
+          "attribute": "PythonReferenceGenomeSSRF"
+        },
+        {
+          "fsig": "security_adapters.bio_workflow.write_sequence_artifact",
+          "args": ["1"],
+          "attribute": "PythonSequenceArtifactPath",
+          "sanitizerIds": ["ext40.python.sequence-artifact-path"]
+        },
+        {
+          "fsig": "security_adapters.bio_workflow.render_sequence_report",
+          "args": ["1"],
+          "attribute": "PythonSequenceReportHTML"
+        },
+        {
+          "fsig": "security_adapters.kernel_gateway.execute_notebook_cell",
+          "args": ["1"],
+          "attribute": "PythonNotebookCellExecution"
+        },
+        {
+          "fsig": "security_adapters.kernel_gateway.connect_notebook_kernel",
+          "args": ["1"],
+          "attribute": "PythonNotebookKernelSSRF",
+          "sanitizerIds": ["ext40.python.notebook-kernel-target"]
+        },
+        {
+          "fsig": "security_adapters.kernel_gateway.load_kernel_startup_script",
+          "args": ["1"],
+          "attribute": "PythonKernelStartupPath"
+        },
+        {
+          "fsig": "security_adapters.kernel_gateway.write_notebook_document",
+          "args": ["1"],
+          "attribute": "PythonNotebookDocumentPath"
+        },
+        {
+          "fsig": "security_adapters.kernel_gateway.launch_kernel_process",
+          "args": ["1"],
+          "attribute": "PythonKernelProcessCommand"
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "fsig": "security_adapters.geo_policy.authorize_geospatial_dataset_url",
+          "id": "ext40.python.geospatial-dataset-url",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.geo_policy.resolve_geospatial_raster_path",
+          "id": "ext40.python.geospatial-raster-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.feature_policy.authorize_feature_group_deletion",
+          "id": "ext40.python.feature-group-deletion",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.bio_policy.select_sequence_aligner_command",
+          "id": "ext40.python.sequence-aligner-command",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.bio_policy.resolve_sequence_artifact_path",
+          "id": "ext40.python.sequence-artifact-path",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "fsig": "security_adapters.kernel_policy.authorize_notebook_kernel_target",
+          "id": "ext40.python.notebook-kernel-target",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
