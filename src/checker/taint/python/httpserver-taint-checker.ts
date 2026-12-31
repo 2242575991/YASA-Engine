@@ -4,11 +4,38 @@ const { PythonTaintAbstractChecker } = require('./python-taint-abstract-checker'
 const Config = require('../../../config')
 const completeEntryPoint = require('../common-kit/entry-points-util')
 const { markTaintSource } = require('../common-kit/source-util')
-const { isHttpHandlerClass, HTTP_HANDLER_METHODS } = require('../../../engine/analyzer/python/httpserver/entrypoint-collector/httpserver-entrypoint')
+const {
+  isHttpHandlerClass,
+  HTTP_HANDLER_METHODS,
+} = require('../../../engine/analyzer/python/httpserver/entrypoint-collector/httpserver-entrypoint')
 const { extractRelativePath } = require('../../../util/file-util')
 
 // 记录已注册的 HTTP handler 类，避免重复注册
 const registeredHandlerClasses = new WeakSet()
+
+function unwrapHttpHandlerCandidates(rawVal: any): any[] {
+  const out: any[] = []
+  const visited = new Set<any>()
+  const visit = (item: any): void => {
+    if (!item || typeof item !== 'object') return
+    if (visited.has(item)) return
+    visited.add(item)
+    if (item.vtype === 'union') {
+      const container = item.value
+      if (Array.isArray(container) || container instanceof Set) {
+        for (const sub of container) visit(sub)
+      } else if (container && typeof container === 'object') {
+        for (const sub of Object.values(container)) visit(sub)
+      }
+      return
+    }
+    if (item.vtype === 'class' || item.vtype === 'scope') {
+      out.push(item)
+    }
+  }
+  visit(rawVal)
+  return out
+}
 
 /**
  * Python http.server 框架 taint checker
@@ -32,9 +59,10 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
    * 2. 检测 rfile.read() 调用，标记返回值为污点来源
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    if (!info) return
     super.triggerAtFunctionCallAfter(analyzer, scope, node, state, info)
 
-    const { fclos, ret, callInfo } = info
+    const { ret, callInfo } = info
     const argvalues = getLegacyArgValues(callInfo)
 
     if (Config.entryPointMode === 'ONLY_CUSTOM') return
@@ -42,16 +70,16 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
     // 检测 rfile.read() 调用 → 标记返回值为污点来源
     this.markRfileReadAsSource(node, ret)
 
-    // 检测函数返回值是否是 HTTP handler 类
-    if (ret && (ret.vtype === 'class' || ret.vtype === 'scope')) {
-      this.tryRegisterHttpHandlerEntryPoints(analyzer, ret)
+    // 检测函数返回值是否是 HTTP handler 类（支持 UnionValue 分支展开）
+    for (const candidate of unwrapHttpHandlerCandidates(ret)) {
+      this.tryRegisterHttpHandlerEntryPoints(analyzer, candidate)
     }
 
     // 检测参数中是否有 HTTP handler 类（如 HTTPServer.__init__(self, addr, HandlerClass)）
     if (argvalues && Array.isArray(argvalues)) {
       for (const arg of argvalues) {
-        if (arg && (arg.vtype === 'class' || arg.vtype === 'scope')) {
-          this.tryRegisterHttpHandlerEntryPoints(analyzer, arg)
+        for (const candidate of unwrapHttpHandlerCandidates(arg)) {
+          this.tryRegisterHttpHandlerEntryPoints(analyzer, candidate)
         }
       }
     }
@@ -62,6 +90,7 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
    * 注意：只在 HTTP handler 方法上下文中触发
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    if (!info?.res) return
     if (this.isHttpRequestBodyAccess(node)) {
       markTaintSource(info.res, { path: node, kind: 'PYTHON_INPUT' })
     }
@@ -83,9 +112,7 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
     if (!obj) return
     // 匹配 self.rfile 或直接 rfile
     const isRfile =
-      (obj.type === 'MemberAccess' &&
-        obj.object?.name === 'self' &&
-        obj.property?.name === 'rfile') ||
+      (obj.type === 'MemberAccess' && obj.object?.name === 'self' && obj.property?.name === 'rfile') ||
       (obj.type === 'Identifier' && obj.name === 'rfile')
     if (isRfile) {
       markTaintSource(ret, { path: node, kind: 'PYTHON_INPUT' })
@@ -102,9 +129,7 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
     return (
       obj?.type === 'Identifier' &&
       obj?.name === 'self' &&
-      ['rfile', 'headers', 'path', 'command', 'request_version', 'raw_requestline'].includes(
-        node.property?.name
-      )
+      ['rfile', 'headers', 'path', 'command', 'request_version', 'raw_requestline'].includes(node.property?.name)
     )
   }
 
@@ -118,48 +143,72 @@ class HttpServerTaintChecker extends PythonTaintAbstractChecker {
     if (registeredHandlerClasses.has(cls)) return
     registeredHandlerClasses.add(cls)
 
-    // 从类的 value 字典中查找 HTTP handler 方法
+    if (analyzer && !Array.isArray(analyzer.entryPoints)) {
+      analyzer.entryPoints = []
+    }
+    if (!this.sourceScope || typeof this.sourceScope !== 'object') {
+      this.sourceScope = { complete: false, value: [] }
+    } else if (!Array.isArray(this.sourceScope.value)) {
+      this.sourceScope.value = []
+    }
+
+    // 从类的 value 字典中查找 HTTP handler 方法（优先选择 <localDef_do_*> 子类覆盖方法）
     const classValue = cls.value?.value || cls.value || {}
+    if (!classValue || typeof classValue !== 'object') return
     for (const methodName of HTTP_HANDLER_METHODS) {
-      const fclos = classValue[methodName]
+      const localOverride = classValue[`<localDef_${methodName}>`]
+      const fclos = localOverride?.ast?.node || localOverride?.ast?.fdef ? localOverride : classValue[methodName]
       if (!fclos) continue
 
-      // 必须有 ast.node 才能被引擎执行，否则会导致 executeSingleCall 崩溃
-      if (!fclos?.ast?.node) continue
+      // 必须有 ast.node 或 ast.fdef 才能被引擎执行，否则会导致 executeSingleCall 崩溃
+      if (!fclos?.ast?.node && !fclos?.ast?.fdef) continue
 
       const ep = completeEntryPoint(fclos)
       if (!ep) continue
 
-      ep.funcReceiverType = cls.ast?.node?.id?.name || cls.sid || 'Handler'
+      ep.funcReceiverType = cls.ast?.node?.id?.name || cls.ast?.cdef?.id?.name || cls.sid || 'Handler'
 
       // 避免重复注册
-      const isDuplicate = analyzer.entryPoints.some(
-        (existing: any) =>
-          existing.functionName === ep.functionName &&
-          existing.filePath === ep.filePath &&
-          existing.funcReceiverType === ep.funcReceiverType
-      )
-      if (!isDuplicate) {
-        analyzer.entryPoints.push(ep)
+      if (Array.isArray(analyzer?.entryPoints)) {
+        const isDuplicate = analyzer.entryPoints.some(
+          (existing: any) =>
+            existing.functionName === ep.functionName &&
+            existing.filePath === ep.filePath &&
+            existing.funcReceiverType === ep.funcReceiverType
+        )
+        if (!isDuplicate) {
+          analyzer.entryPoints.push(ep)
+        }
       }
 
       // 将 self 注册为污点来源
-      const selfParam = (fclos.ast?.fdef?.parameters || fclos.ast?.node?.parameters || []).find(
-        (p: any) => (p.id?.name || p.name) === 'self'
-      )
+      const params = fclos.ast?.fdef?.parameters || fclos.ast?.node?.parameters || []
+      const selfParam = Array.isArray(params) ? params.find((p: any) => (p?.id?.name || p?.name) === 'self') : undefined
       if (selfParam) {
         const sourceFile = extractRelativePath(
-          fclos?.ast?.node?.loc?.sourcefile || ep.filePath,
+          fclos?.ast?.fdef?.loc?.sourcefile || fclos?.ast?.node?.loc?.sourcefile || ep.filePath,
           Config.maindir
         )
-        this.sourceScope.value.push({
-          path: 'self',
-          kind: 'PYTHON_INPUT',
-          scopeFile: sourceFile,
-          scopeFunc: ep.functionName,
-          locStart: selfParam.loc?.start?.line,
-          locEnd: selfParam.loc?.end?.line,
-        })
+        const locStart = selfParam.loc?.start?.line
+        const locEnd = selfParam.loc?.end?.line
+        const alreadyMarked = this.sourceScope.value.some(
+          (s: any) =>
+            s?.path === 'self' &&
+            s?.scopeFile === sourceFile &&
+            s?.scopeFunc === ep.functionName &&
+            s?.locStart === locStart &&
+            s?.locEnd === locEnd
+        )
+        if (!alreadyMarked) {
+          this.sourceScope.value.push({
+            path: 'self',
+            kind: 'PYTHON_INPUT',
+            scopeFile: sourceFile,
+            scopeFunc: ep.functionName,
+            locStart,
+            locEnd,
+          })
+        }
       }
     }
   }
