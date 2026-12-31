@@ -34,7 +34,7 @@ function hasTaintedPythonCallSummaryValue(value: unknown, seen: Set<unknown> = n
   if (seen.has(value)) return false
   seen.add(value)
   const taint = readRecordField(value, 'taint') ?? readRecordField(value, '_taint')
-  if (isRecordValue(taint) && taint.isTaintedRec === true) return true
+  if (isRecordValue(taint) && (taint.isTainted === true || taint.isTaintedRec === true)) return true
   const args = readUnknownArray(readRecordField(value, 'args'))
   if (args.some((arg) => hasTaintedPythonCallSummaryValue(arg, seen))) return true
   const receiver = readRecordField(value, 'receiver')
@@ -48,9 +48,9 @@ function getPythonCallSummaryArgEffectShape(callArgs: CallArgs | undefined): str
   if (!callArgs) return 'unknown'
   const parts: string[] = []
   if (callArgs.receiver) parts.push('receiver')
-  const args = callArgs.args ?? []
+  const args = Array.isArray(callArgs.args) ? callArgs.args : []
   parts.push(`argc_${args.length}`)
-  parts.push(args.map((arg) => arg.kind ?? 'unknown').join('_') || 'no_args')
+  parts.push(args.map((arg) => arg?.kind ?? 'unknown').join('_') || 'no_args')
   parts.push(hasTaintedPythonCallSummaryValue(callArgs) ? 'tainted' : 'untainted')
   return parts.join('_')
 }
@@ -64,7 +64,7 @@ function getPythonCallSummaryCalleeShape(fclos: Value | undefined): string {
   }
   const qidShape = readStringField(fclos, 'qid') ? 'qid' : 'no_qid'
   const ast = readRecordField(fclos, 'ast')
-  const fdef = readRecordField(ast, 'fdef')
+  const fdef = readRecordField(ast, 'fdef') ?? readRecordField(ast, 'node')
   const fdefShape = readStringField(fdef, 'type') || 'no_fdef'
   return `${fclos.vtype ?? 'unknown'}_${qidShape}_${fdefShape}`
 }
@@ -83,9 +83,7 @@ function getPythonCallSummaryEffectShape(
 }
 
 // Python policy 实现封装 call kind、参数影响、pcond 与 callee 风险形态。
-function buildPythonCallSummaryRiskContext(
-  context: CallSummaryLanguagePolicyContext
-): CallSummaryRiskContext {
+function buildPythonCallSummaryRiskContext(context: CallSummaryLanguagePolicyContext): CallSummaryRiskContext {
   const { scope, fclos, callInfo, state } = context
   const callArgs = callInfo?.callArgs
   return buildCallSummaryRiskContext({

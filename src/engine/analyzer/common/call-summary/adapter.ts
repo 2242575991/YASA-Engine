@@ -22,27 +22,29 @@ interface CallSummaryAnalyzerLike {
   readonly entryPoints?: unknown
 }
 
-function countResultFindings(analyzer: CallSummaryAnalyzerLike): number {
-  const findings = analyzer.checkerManager?.getResultManager?.()?.getFindings?.()
+function countResultFindings(analyzer: CallSummaryAnalyzerLike | null | undefined): number {
+  const findings = analyzer?.checkerManager?.getResultManager?.()?.getFindings?.()
   if (!findings || typeof findings !== 'object') return 0
   return Object.values(findings as Record<string, unknown>).reduce<number>((total, category) => {
     return total + (Array.isArray(category) ? category.length : 0)
   }, 0)
 }
 
-function countAnalyzerCallGraphEdges(analyzer: CallSummaryAnalyzerLike): number {
-  const edges = analyzer.ainfo?.callgraph?.edges
+function countAnalyzerCallGraphEdges(analyzer: CallSummaryAnalyzerLike | null | undefined): number {
+  const edges = analyzer?.ainfo?.callgraph?.edges
   if (!edges || typeof edges !== 'object') return 0
   if (typeof (edges as { readonly size?: unknown }).size === 'number') return (edges as { readonly size: number }).size
   if (Array.isArray(edges)) return edges.length
   return Object.keys(edges).length
 }
 
-function countAnalyzerEntrypoints(analyzer: CallSummaryAnalyzerLike): number {
-  return Array.isArray(analyzer.entryPoints) ? analyzer.entryPoints.length : 0
+function countAnalyzerEntrypoints(analyzer: CallSummaryAnalyzerLike | null | undefined): number {
+  return Array.isArray(analyzer?.entryPoints) ? analyzer.entryPoints.length : 0
 }
 
-export function captureCallSummarySideEffectSnapshot(analyzer: CallSummaryAnalyzerLike): CallSummarySideEffectSnapshot {
+export function captureCallSummarySideEffectSnapshot(
+  analyzer: CallSummaryAnalyzerLike | null | undefined
+): CallSummarySideEffectSnapshot {
   return {
     findings: countResultFindings(analyzer),
     callGraphEdges: countAnalyzerCallGraphEdges(analyzer),
@@ -52,13 +54,22 @@ export function captureCallSummarySideEffectSnapshot(analyzer: CallSummaryAnalyz
   }
 }
 
-export function applyCallSummaryReplayDelta(replayDelta: CallSummaryReplayDelta): void {
-  SourceUtil.addMarkedSourceCount?.(replayDelta.counters.markedSources)
-  SinkUtil.addMatchedSinkCount?.(replayDelta.counters.matchedSinks)
+export function applyCallSummaryReplayDelta(replayDelta: CallSummaryReplayDelta | null | undefined): void {
+  const counters = replayDelta?.counters
+  if (!counters) return
+  if (typeof counters.markedSources === 'number' && Number.isFinite(counters.markedSources)) {
+    SourceUtil.addMarkedSourceCount?.(counters.markedSources)
+  }
+  if (typeof counters.matchedSinks === 'number' && Number.isFinite(counters.matchedSinks)) {
+    SinkUtil.addMatchedSinkCount?.(counters.matchedSinks)
+  }
 }
 
-export function buildCallSummaryReplayReturn(scopeQid: string | undefined, replayDelta: CallSummaryReplayDelta): Value {
-  if (replayDelta.returnMode === 'fresh-void') return new VoidValue()
+export function buildCallSummaryReplayReturn(
+  scopeQid: string | undefined,
+  replayDelta: CallSummaryReplayDelta | null | undefined
+): Value {
+  if (replayDelta?.returnMode === 'fresh-void') return new VoidValue()
   return new UndefinedValue(scopeQid)
 }
 

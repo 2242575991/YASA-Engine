@@ -21,21 +21,28 @@ function getJsCallKind(node: BaseNode | undefined): string {
 function isSummaryTaintedValue(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false
   const record = value as {
-    readonly _taint?: { readonly isTaintedRec?: boolean }
-    readonly taint?: { readonly isTaintedRec?: boolean }
+    readonly _taint?: { readonly isTainted?: boolean; readonly isTaintedRec?: boolean }
+    readonly taint?: { readonly isTainted?: boolean; readonly isTaintedRec?: boolean }
   }
-  return Boolean(record._taint?.isTaintedRec || record.taint?.isTaintedRec)
+  return Boolean(
+    record._taint?.isTainted || record._taint?.isTaintedRec || record.taint?.isTainted || record.taint?.isTaintedRec
+  )
 }
 
 function getJsArgEffectShape(callInfo: CallInfo | undefined): string {
-  const args = callInfo?.callArgs?.args ?? []
-  return args.some((arg) => isSummaryTaintedValue(arg.value)) ? 'effectful' : 'plain'
+  if (isSummaryTaintedValue(callInfo?.callArgs?.receiver)) return 'effectful'
+  const rawArgs = callInfo?.callArgs?.args
+  const args = Array.isArray(rawArgs) ? rawArgs : []
+  return args.some((arg) => isSummaryTaintedValue(arg?.value)) ? 'effectful' : 'plain'
 }
 
 function isResultIgnoredExpressionStatement(node: BaseNode): boolean {
   let cur: BaseNode = node
+  const visited = new Set<BaseNode>([cur])
   let parent = getAstParent(cur)
   while (parent?.type === 'ParenthesizedExpression' || parent?.type === 'ChainExpression') {
+    if (visited.has(parent)) return false
+    visited.add(parent)
     cur = parent
     parent = getAstParent(parent)
   }
@@ -43,15 +50,26 @@ function isResultIgnoredExpressionStatement(node: BaseNode): boolean {
 }
 
 function isTopLevelCallsite(callNode: BaseNode | undefined): boolean {
+  if (!callNode) return false
+  const visited = new Set<BaseNode>([callNode])
   let parent = getAstParent(callNode)
-  while (parent?.type === 'ParenthesizedExpression' || parent?.type === 'ChainExpression' || parent?.type === 'ExpressionStatement') {
+  while (
+    parent?.type === 'ParenthesizedExpression' ||
+    parent?.type === 'ChainExpression' ||
+    parent?.type === 'ExpressionStatement'
+  ) {
+    if (visited.has(parent)) return false
+    visited.add(parent)
     parent = getAstParent(parent)
   }
   return parent?.type === 'CompileUnit'
 }
 
 function getJsCallNode(context: CallSummaryLanguagePolicyContext): BaseNode | undefined {
-  return (context.callInfo?.callArgs as CallArgsWithNode | undefined)?.node
+  return (
+    (context.callInfo?.callArgs as CallArgsWithNode | undefined)?.node ??
+    (context.callInfo?.callsiteNode as BaseNode | undefined)
+  )
 }
 
 function isModuleInitScope(scope: Scope | undefined, callNode: BaseNode | undefined): boolean {
@@ -61,9 +79,7 @@ function isModuleInitScope(scope: Scope | undefined, callNode: BaseNode | undefi
 }
 
 // JS policy 实现封装 module-init 禁用原因与调用形态风险。
-function buildJsCallSummaryRiskContext(
-  context: CallSummaryLanguagePolicyContext
-): CallSummaryRiskContext {
+function buildJsCallSummaryRiskContext(context: CallSummaryLanguagePolicyContext): CallSummaryRiskContext {
   const { scope, fclos, callInfo } = context
   const callNode = getJsCallNode(context)
   const callKind = getJsCallKind(callNode)
@@ -85,5 +101,6 @@ function buildJsCallSummaryRiskContext(
 export const jsCallSummaryPolicy: CallSummaryLanguagePolicy = {
   getCallNode: getJsCallNode,
   buildRiskContext: buildJsCallSummaryRiskContext,
-  getDisabledReason: (context, callNode) => isModuleInitScope(context.scope, callNode) ? 'js-module-init-unmodelled' : undefined,
+  getDisabledReason: (context, callNode) =>
+    isModuleInitScope(context.scope, callNode) ? 'js-module-init-unmodelled' : undefined,
 }
