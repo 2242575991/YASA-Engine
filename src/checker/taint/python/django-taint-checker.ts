@@ -49,6 +49,29 @@ interface ModuleMembers {
 
 const registerFile = new Set<string>()
 
+function normalizeDjangoPath(filePath: unknown): string {
+  if (typeof filePath !== 'string' || filePath.length === 0) return ''
+  const slashNormalized = filePath.replace(/\\/g, '/').replace(/\/+/g, '/')
+  return slashNormalized.replace(/^([A-Z]):\//, (_m, drive: string) => `${drive.toLowerCase()}:/`)
+}
+
+function isDjangoUrlsFile(normalizedPath: string): boolean {
+  return normalizedPath === 'urls.py' || normalizedPath.endsWith('/urls.py')
+}
+
+function matchesDjangoModuleFile(normalizedPath: string, moduleName: string): boolean {
+  const targetPy = `${moduleName}.py`
+  return normalizedPath === targetPy || normalizedPath.endsWith(`/${targetPy}`)
+}
+
+function matchesDjangoPackageOrModule(normalizedPath: string, moduleName: string): boolean {
+  return (
+    matchesDjangoModuleFile(normalizedPath, moduleName) ||
+    normalizedPath.includes(`/${moduleName}/`) ||
+    normalizedPath.startsWith(`${moduleName}/`)
+  )
+}
+
 /**
  * Django entrypoint采集以及框架source添加
  */
@@ -96,17 +119,20 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * @param info
    */
   triggerAtCompileUnit(analyzer: any, scope: any, node: any, state: any, info: any): boolean | undefined {
-    const fileName = node.loc?.sourcefile
+    const fileName = node?.loc?.sourcefile
     if (!fileName) return
-    if (!fileName.endsWith('/urls.py')) return
+    const normalizedFile = normalizeDjangoPath(fileName)
+    if (!isDjangoUrlsFile(normalizedFile)) return
+    if (!Array.isArray(node?.body)) return
     node.body.forEach((exp: any) => {
-      if (exp.type === 'VariableDeclaration') {
-        if (exp.init.type !== 'ImportExpression') return
+      if (exp?.type === 'VariableDeclaration') {
+        if (exp.init?.type !== 'ImportExpression') return
         const str = AstUtil.prettyPrint(exp)
+        if (typeof str !== 'string') return
         if (str.includes('django') && str.includes('urls') && (str.includes('re_path') || str.includes('path'))) {
-          registerFile.add(fileName)
+          registerFile.add(normalizedFile)
         } else if (str.includes('django') && str.includes('conf') && str.includes('urls') && str.includes('url')) {
-          registerFile.add(fileName)
+          registerFile.add(normalizedFile)
         }
       }
     })
@@ -121,13 +147,14 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * @param info
    */
   triggerAtAssignment(analyzer: any, scope: any, node: any, state: any, info: any): boolean | undefined {
-    const fileName = node.loc?.sourcefile
+    const fileName = node?.loc?.sourcefile
     if (!fileName) return
-    if (registerFile.size === 0 || !registerFile.has(fileName)) {
+    const normalizedFile = normalizeDjangoPath(fileName)
+    if (registerFile.size === 0 || !registerFile.has(normalizedFile)) {
       return
     }
 
-    if (node.left.name === 'urlpatterns') {
+    if (node?.left?.name === 'urlpatterns') {
       const { right } = node
       this.collectDjangoEntrypointAndSource(analyzer, scope, state, right)
     }
@@ -144,11 +171,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
       const stillPendingIncludes: PendingInclude[] = []
 
       for (const pending of this.pendingIncludes) {
-        const resolved = this.tryResolveInclude(
-          pending.analyzer as any,
-          pending.state as any,
-          pending.includeCall
-        )
+        const resolved = this.tryResolveInclude(pending.analyzer as any, pending.state as any, pending.includeCall)
         if (!resolved) {
           stillPendingIncludes.push(pending)
         }
@@ -193,12 +216,21 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
   private tryResolvePendingView(pending: PendingView): boolean {
     const { analyzer, scope, state, viewFunction, targetSrcName } = pending
     const ep = analyzer.processInstruction(scope, viewFunction, state)
-    if (ep.vtype === 'fclos') {
+    if (ep?.vtype === 'fclos') {
       this.registerFuncViewEntrypoint(analyzer, ep, targetSrcName)
       return true
     }
+    if (ep?.vtype === 'union' && Array.isArray(ep.value)) {
+      const fclosList = ep.value.filter((item: any) => item?.vtype === 'fclos')
+      if (fclosList.length > 0) {
+        for (const fn of fclosList) {
+          this.registerFuncViewEntrypoint(analyzer, fn, targetSrcName)
+        }
+        return true
+      }
+    }
     // processInstruction 仍返回 symbol，尝试从已加载模块中直接查找函数定义
-    if (ep.vtype === 'symbol' && viewFunction.type === 'MemberAccess') {
+    if (ep?.vtype === 'symbol' && viewFunction?.type === 'MemberAccess') {
       const funcName: string | undefined = viewFunction.property?.name
       const moduleName: string | undefined = viewFunction.object?.name
       if (!funcName || !moduleName) return false
@@ -232,13 +264,18 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     if (funcVal?.vtype === 'fclos') return funcVal
 
     // 回退：遍历已加载模块的 members，查找匹配文件中的函数定义
-    const members: ModuleMembers | undefined =
-      analyzer.topScope?.context?.modules?.members
+    const members: ModuleMembers | undefined = analyzer.topScope?.context?.modules?.members
     if (!members) return null
 
     for (const [filePath, moduleScope] of members.entries()) {
-      // 匹配模块名：import views from demoapp → 查找 demoapp 目录下的 views.py
-      if (!filePath.endsWith('/views.py') && !filePath.endsWith('/' + moduleName + '.py')) continue
+      const normalizedFilePath = normalizeDjangoPath(filePath)
+      // 匹配模块名：import views from demoapp → 查找 demoapp 目录下的 views.py（兼容 Windows 反斜杠路径）
+      if (
+        !matchesDjangoModuleFile(normalizedFilePath, 'views') &&
+        !matchesDjangoModuleFile(normalizedFilePath, moduleName)
+      ) {
+        continue
+      }
 
       const scopeValue = (moduleScope as any)?.value
       if (!scopeValue) continue
@@ -254,11 +291,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * 尝试解析单个 include()，成功返回 true，目标模块尚未加载时返回 false
    * 目录级 include 会在每轮 endOfCompileUnit 重新扫描，捕获新加载的文件
    */
-  private tryResolveInclude(
-    analyzer: any,
-    state: any,
-    includeCall: ASTObject
-  ): boolean {
+  private tryResolveInclude(analyzer: any, state: any, includeCall: ASTObject): boolean {
     if (!includeCall.arguments || includeCall.arguments.length < 1) return true
 
     const firstArg = includeCall.arguments[0]
@@ -268,12 +301,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     const currentFile: string | undefined = includeCall.loc?.sourcefile
     if (!currentFile || !analyzer.fileList) return true
 
-    const resolvedPath: string | null = resolveImportPath(
-      modulePath,
-      currentFile,
-      analyzer.fileList,
-      Config.maindir
-    )
+    const resolvedPath: string | null = resolveImportPath(modulePath, currentFile, analyzer.fileList, Config.maindir)
     if (!resolvedPath) return true
 
     const isDirectFile: boolean = resolvedPath.endsWith('.py')
@@ -281,19 +309,18 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     // 单文件 include：已处理则跳过
     if (isDirectFile && this.visitedFiles.has(resolvedPath)) return true
 
-    const members: ModuleMembers | undefined =
-      analyzer.topScope?.context?.modules?.members
+    const members: ModuleMembers | undefined = analyzer.topScope?.context?.modules?.members
     if (!members) return false
 
-    const moduleScopes: Array<{ scope: ASTObject; filePath: string }> =
-      this.resolveModuleScopes(resolvedPath, members)
+    const moduleScopes: Array<{ scope: ASTObject; filePath: string }> = this.resolveModuleScopes(resolvedPath, members)
 
     // 目标模块尚未加载，保留在 pending 列表
     if (moduleScopes.length === 0) return false
 
     // 过滤出尚未处理的新文件
-    const newScopes: Array<{ scope: ASTObject; filePath: string }> =
-      moduleScopes.filter(s => !this.visitedFiles.has(s.filePath))
+    const newScopes: Array<{ scope: ASTObject; filePath: string }> = moduleScopes.filter(
+      (s) => !this.visitedFiles.has(s.filePath)
+    )
 
     // 处理新文件
     for (const { scope, filePath } of newScopes) {
@@ -320,13 +347,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * @param value
    * @param visitedFiles - 已访问的 include 文件路径集合，用于防止循环引用
    */
-  collectDjangoEntrypointAndSource(
-    analyzer: any,
-    scope: any,
-    state: any,
-    value: any,
-    visitedFiles?: Set<string>
-  ) {
+  collectDjangoEntrypointAndSource(analyzer: any, scope: any, state: any, value: any, visitedFiles?: Set<string>) {
     const visited = visitedFiles || new Set<string>()
     const elementGroups: any[] = []
     this.extractElementsFromNode(elementGroups, value)
@@ -379,8 +400,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * 支持位置参数和关键字参数（VariableDeclaration）两种形式
    */
   extractPathArgs(args: ASTObject[]): { routeArg: ASTObject | null; viewArg: ASTObject | null } {
-    const isKeywordArg = (arg: ASTObject): boolean =>
-      arg.type === 'VariableDeclaration' && !!arg.id?.name
+    const isKeywordArg = (arg: ASTObject): boolean => arg.type === 'VariableDeclaration' && !!arg.id?.name
 
     if (args.length >= 2 && !isKeywordArg(args[0])) {
       // 位置参数形式：path('route/', view_func)
@@ -420,10 +440,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * 处理两种情况：直接文件匹配 和 包目录（含 __init__.py）
    * 当 __init__.py 无有效 urlpatterns 时，回退扫描同目录 *_urls.py 文件
    */
-  resolveModuleScopes(
-    resolvedPath: string,
-    members: ModuleMembers
-  ): Array<{ scope: ASTObject; filePath: string }> {
+  resolveModuleScopes(resolvedPath: string, members: ModuleMembers): Array<{ scope: ASTObject; filePath: string }> {
     const results: Array<{ scope: ASTObject; filePath: string }> = []
     const normalizedResolved: string = path.normalize(resolvedPath)
 
@@ -435,9 +452,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     }
 
     // 包目录匹配：resolvedPath 是目录时，查找 __init__.py
-    const initFilePath: string = path.normalize(
-      path.join(normalizedResolved, '__init__.py')
-    )
+    const initFilePath: string = path.normalize(path.join(normalizedResolved, '__init__.py'))
     const initScope: ASTObject | null = members.get(initFilePath)
     if (initScope) {
       const hasUrlpatterns: boolean = this.scopeHasUrlpatterns(initScope)
@@ -452,10 +467,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     for (const [filePath, scope] of members.entries()) {
       const normalizedFilePath: string = path.normalize(filePath)
       const baseName: string = path.basename(normalizedFilePath)
-      if (
-        normalizedFilePath.startsWith(dirPrefix) &&
-        baseName.endsWith('_urls.py')
-      ) {
+      if (normalizedFilePath.startsWith(dirPrefix) && baseName.endsWith('_urls.py')) {
         results.push({ scope: scope as ASTObject, filePath: normalizedFilePath })
       }
     }
@@ -484,20 +496,13 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
   /**
    * 从模块 scope 中查找 urlpatterns 并递归采集 entrypoint
    */
-  collectUrlpatternsFromScope(
-    analyzer: any,
-    scope: ASTObject,
-    state: any,
-    visitedFiles: Set<string>
-  ): void {
+  collectUrlpatternsFromScope(analyzer: any, scope: ASTObject, state: any, visitedFiles: Set<string>): void {
     const urlpatternsVal = scope.value?.urlpatterns
     if (!urlpatternsVal) return
 
     const urlpatternsAst = urlpatternsVal.ast?.node
     if (urlpatternsAst) {
-      this.collectDjangoEntrypointAndSource(
-        analyzer, scope, state, urlpatternsAst, visitedFiles
-      )
+      this.collectDjangoEntrypointAndSource(analyzer, scope, state, urlpatternsAst, visitedFiles)
     }
   }
 
@@ -513,47 +518,77 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     targetSrcName: string[]
   ) {
     const ep = analyzer.processInstruction(scope, viewFunction, state)
-    if (ep.vtype === 'fclos') {
+    if (ep?.vtype === 'fclos') {
       this.registerFuncViewEntrypoint(analyzer, ep, targetSrcName)
-    } else if (ep.vtype === 'symbol') {
+    } else if (ep?.vtype === 'union' && Array.isArray(ep.value)) {
+      const fclosList = ep.value.filter((item: any) => item?.vtype === 'fclos')
+      if (fclosList.length > 0) {
+        for (const fn of fclosList) {
+          this.registerFuncViewEntrypoint(analyzer, fn, targetSrcName)
+        }
+      }
+    } else if (ep?.vtype === 'symbol') {
       // 模块尚未加载，延迟处理
       this.pendingViews.push({ analyzer, scope, state, viewFunction, targetSrcName })
+    }
+  }
+
+  private ensureEntryPointsAndSourceScope(analyzer: any): void {
+    if (analyzer && !Array.isArray(analyzer.entryPoints)) {
+      analyzer.entryPoints = []
+    }
+    if (!this.sourceScope || typeof this.sourceScope !== 'object') {
+      this.sourceScope = { complete: false, value: [] }
+    } else if (!Array.isArray(this.sourceScope.value)) {
+      this.sourceScope.value = []
+    }
+  }
+
+  private pushUniqueDjangoSource(entry: {
+    path: string
+    kind: string
+    scopeFile: any
+    scopeFunc: any
+    locStart: any
+    locEnd: any
+  }): void {
+    const exists = this.sourceScope.value.some(
+      (item: any) =>
+        item?.path === entry.path &&
+        item?.kind === entry.kind &&
+        item?.scopeFile === entry.scopeFile &&
+        item?.scopeFunc === entry.scopeFunc &&
+        item?.locStart === entry.locStart &&
+        item?.locEnd === entry.locEnd
+    )
+    if (!exists) {
+      this.sourceScope.value.push(entry)
     }
   }
 
   /**
    * 注册函数视图 entrypoint 及其 source 参数
    */
-  private registerFuncViewEntrypoint(
-    analyzer: any,
-    ep: any,
-    targetSrcName: string[]
-  ): void {
-    analyzer.entryPoints.push(completeEntryPoint(ep))
-    if (targetSrcName.length > 0) {
-      const targetName = targetSrcName[0]
-      for (const param of ep.ast.fdef.parameters) {
-        if (param.id.name === targetName) {
-          this.sourceScope.value.push({
-            path: param.id.name,
-            kind: 'PYTHON_INPUT',
-            scopeFile: extractRelativePath(param?.loc?.sourcefile, Config.maindir),
-            scopeFunc: ep.ast.fdef?.id?.name,
-            locStart: param.loc.start?.line,
-            locEnd: param.loc.end?.line,
-          })
-        }
-      }
+  private registerFuncViewEntrypoint(analyzer: any, ep: any, targetSrcName: string[]): void {
+    if (!ep) return
+    this.ensureEntryPointsAndSourceScope(analyzer)
+    if (Array.isArray(analyzer?.entryPoints)) {
+      analyzer.entryPoints.push(completeEntryPoint(ep))
     }
-    for (const param of ep.ast.fdef.parameters) {
-      if (param.id.name === 'request') {
-        this.sourceScope.value.push({
-          path: param.id.name,
+    const params = ep?.ast?.fdef?.parameters
+    if (!Array.isArray(params)) return
+    const targetNames = new Set(Array.isArray(targetSrcName) ? targetSrcName : [])
+    for (const param of params) {
+      const paramName: string | undefined = param?.id?.name
+      if (!paramName) continue
+      if (targetNames.has(paramName) || paramName === 'request') {
+        this.pushUniqueDjangoSource({
+          path: paramName,
           kind: 'PYTHON_INPUT',
           scopeFile: extractRelativePath(param?.loc?.sourcefile, Config.maindir),
-          scopeFunc: ep.ast.fdef?.id?.name,
-          locStart: param.loc.start.line,
-          locEnd: param.loc.end.line,
+          scopeFunc: ep?.ast?.fdef?.id?.name,
+          locStart: param?.loc?.start?.line,
+          locEnd: param?.loc?.end?.line,
         })
       }
     }
@@ -575,7 +610,8 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     targetSrcName: string[]
   ) {
     // 提取类名
-    const clsObj = viewFunction.callee.object
+    const clsObj = viewFunction?.callee?.object
+    if (!clsObj) return
     const clsSymVal = analyzer.processInstruction(scope, clsObj, state)
     // 类符号方法绑定尚未就绪时延迟到 endOfCompileUnit 重试
     // 覆盖三种未解析形态：
@@ -635,11 +671,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
    * 处理 MemberAccess 形态（如 `views.XxxView`）和 Identifier 形态（如 `from .views import XxxView`）
    * 与 resolveViewFromModules 同思路，但目标是 class 而非 function
    */
-  private resolveClassSymbolFromModules(
-    analyzer: any,
-    scope: any,
-    clsObj: ASTObject
-  ): any | null {
+  private resolveClassSymbolFromModules(analyzer: any, scope: any, clsObj: ASTObject): any | null {
     let clsName: string | undefined
     let moduleName: string | undefined
     if (clsObj.type === 'MemberAccess') {
@@ -661,17 +693,17 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     // MemberAccess 形态（如 `views.WebScanResultGetView`）：moduleName='views' 仅作路径提示，不强制 endsWith /views.py，
     //   因 Django 中 views 常以包形态存在（views/__init__.py + views/scan.py），class 散在子模块
     // Identifier 形态（如 `from .views import XxxView`）：moduleName 缺失，直接按 clsName 全局搜索
-    const members: ModuleMembers | undefined =
-      analyzer.topScope?.context?.modules?.members
+    const members: ModuleMembers | undefined = analyzer.topScope?.context?.modules?.members
     if (!members) return null
     let firstMatch: any = null
     for (const [filePath, moduleScope] of members.entries()) {
-      if (!filePath.endsWith('.py')) continue
+      const normalizedFilePath = normalizeDjangoPath(filePath)
+      if (!normalizedFilePath.endsWith('.py')) continue
       const scopeValue = (moduleScope as any)?.value
       const candidate = scopeValue?.[clsName]
       if (!this.classSymbolResolved(candidate)) continue
-      // moduleName 提示命中（文件路径含 /<moduleName>/ 或 /<moduleName>.py）：直接返回
-      if (moduleName && (filePath.includes('/' + moduleName + '/') || filePath.endsWith('/' + moduleName + '.py'))) {
+      // moduleName 提示命中（文件路径含 /<moduleName>/ 或 /<moduleName>.py，兼容 Windows 反斜杠路径）：直接返回
+      if (moduleName && matchesDjangoPackageOrModule(normalizedFilePath, moduleName)) {
         return candidate
       }
       // 否则记录首个匹配，作为兜底
@@ -683,11 +715,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
   /**
    * 从已解析的类符号枚举 HTTP 动词 / CBV hook 方法，注册 entrypoint 并标记 source
    */
-  private registerClassViewEntrypointsFromSym(
-    analyzer: any,
-    clsSymVal: any,
-    targetSrcName: string[]
-  ): void {
+  private registerClassViewEntrypointsFromSym(analyzer: any, clsSymVal: any, targetSrcName: string[]): void {
     const httpMethods = new Set(['get', 'post', 'put', 'delete', 'patch', 'head', 'options'])
     const LOCAL_DEF_PREFIX = '<localDef_'
 
@@ -696,9 +724,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     const entrypoints: any[] = []
     for (const [key, value] of Object.entries(clsSymVal.value) as [string, any][]) {
       if (value.vtype !== 'fclos') continue
-      const baseName = key.startsWith(LOCAL_DEF_PREFIX)
-        ? key.slice(LOCAL_DEF_PREFIX.length, key.length - 1)
-        : key
+      const baseName = key.startsWith(LOCAL_DEF_PREFIX) ? key.slice(LOCAL_DEF_PREFIX.length, key.length - 1) : key
       const isEntryPoint = httpMethods.has(baseName) || DjangoTaintChecker.CBV_HOOK_METHODS.has(baseName)
       if (!isEntryPoint) continue
       // 若存在 <localDef_xxx> 版本且当前 key 不是 <localDef_>，跳过继承版本
@@ -713,36 +739,42 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     // 同时收集 <localDef_xxx> 子类覆盖方法的 sourcefile（即使它们不是 entrypoint 候选）
     // 根因：继承方法的 sourcefile 指向基类文件，子类覆盖方法的 sourcefile 指向子类文件；
     // triggerAtMemberAccess 在子类文件中遇到 self.kwargs 时需要 cbvSourceFiles 包含子类文件路径
-    for (const [key, value] of Object.entries(clsSymVal.value) as [string, any][]) {
-      if (value.vtype !== 'fclos') continue
+    for (const [, value] of Object.entries(clsSymVal.value) as [string, any][]) {
+      if (value?.vtype !== 'fclos') continue
       const sf: string | undefined = value?.ast?.fdef?.loc?.sourcefile
       if (!sf) continue
-      this.cbvSourceFiles.add(sf)
+      this.cbvSourceFiles.add(normalizeDjangoPath(sf))
     }
     // 为每个 entrypoint 形参打 source：
-    // - targetSrcName 命中：URL 路径参数按命名形参模型（历史行为，保留）
+    // - targetSrcName 命中：URL 路径参数按命名形参模型（支持多路径参数）
     // - request：Django CBV 的 HTTP 请求对象
     // - **kwargs / 名为 'kwargs' 的形参：Django CBV 运行时 URL 路径参数实际通过
     //   as_view 闭包 self.kwargs = kwargs 落入实例属性，命名形参模型失配，需以
     //   **kwargs 为载体打 source
-    const targetName = targetSrcName.length > 0 ? targetSrcName[0] : null
+    this.ensureEntryPointsAndSourceScope(analyzer)
+    const targetNames = new Set(Array.isArray(targetSrcName) ? targetSrcName : [])
     for (const ep of entrypoints as any[]) {
-      for (const param of ep.ast.fdef.parameters) {
-        const paramName: string | undefined = param?.id?.name
-        const isVarkw = param?._meta?.varkw === true || paramName === 'kwargs'
-        const shouldMark =
-          (targetName !== null && paramName === targetName) || paramName === 'request' || isVarkw
-        if (!shouldMark) continue
-        this.sourceScope.value.push({
-          path: paramName,
-          kind: 'PYTHON_INPUT',
-          scopeFile: extractRelativePath(param?.loc?.sourcefile, Config.maindir),
-          scopeFunc: ep.ast.fdef?.id?.name,
-          locStart: param.loc.start?.line,
-          locEnd: param.loc.end?.line,
-        })
+      const params = ep?.ast?.fdef?.parameters
+      if (Array.isArray(params)) {
+        for (const param of params) {
+          const paramName: string | undefined = param?.id?.name
+          if (!paramName) continue
+          const isVarkw = param?._meta?.varkw === true || paramName === 'kwargs'
+          const shouldMark = targetNames.has(paramName) || paramName === 'request' || isVarkw
+          if (!shouldMark) continue
+          this.pushUniqueDjangoSource({
+            path: paramName,
+            kind: 'PYTHON_INPUT',
+            scopeFile: extractRelativePath(param?.loc?.sourcefile, Config.maindir),
+            scopeFunc: ep?.ast?.fdef?.id?.name,
+            locStart: param?.loc?.start?.line,
+            locEnd: param?.loc?.end?.line,
+          })
+        }
       }
-      analyzer.entryPoints.push(completeEntryPoint(ep))
+      if (Array.isArray(analyzer?.entryPoints)) {
+        analyzer.entryPoints.push(completeEntryPoint(ep))
+      }
     }
   }
 
@@ -764,7 +796,7 @@ class DjangoTaintChecker extends PythonTaintAbstractChecker {
     if (!info?.res) return
     if (!this.isSelfUrlKwargAccess(node)) return
     const sf: string | undefined = node?.loc?.sourcefile
-    if (!sf || !this.cbvSourceFiles.has(sf)) return
+    if (!sf || !this.cbvSourceFiles.has(normalizeDjangoPath(sf))) return
     markTaintSource(info.res, { path: node, kind: 'PYTHON_INPUT' })
   }
 
