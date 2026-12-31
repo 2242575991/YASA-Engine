@@ -13,10 +13,12 @@ function deepCloneLoc(loc: any): any {
 }
 
 export function snapshotFinding(finding: any): any {
+  if (!finding || typeof finding !== 'object') return finding
+
   // 1. trace[].node → minimal snapshot（不预算 _prettyPrint，SARIF 已写入）
   if (finding.trace && Array.isArray(finding.trace)) {
     for (const item of finding.trace) {
-      if (item.node) {
+      if (item && typeof item === 'object' && item.node) {
         item.node = {
           loc: deepCloneLoc(item.node.loc),
           _meta: item.node._meta ? { nodehash: item.node._meta.nodehash } : undefined,
@@ -37,30 +39,38 @@ export function snapshotFinding(finding: any): any {
   // 3. callstack[] → minimal fclos snapshot（保留 ast.node.loc 供 dedup / SARIF 消费）
   if (finding.callstack && Array.isArray(finding.callstack)) {
     finding.callstack = finding.callstack.map((f: any) => {
-      const nodeLoc = f?.ast?.node?.loc
-      const nodeHash = f?.ast?.node?._meta?.nodehash
+      const nodeLoc = f?.ast?.node?.loc ?? f?.ast?.fdef?.loc
+      const nodeHash = f?.ast?.node?._meta?.nodehash ?? f?.ast?.fdef?._meta?.nodehash
       return {
         qid: f?.qid,
         name: f?.name,
         sid: f?.sid,
         vtype: f?.vtype,
-        ast: (nodeLoc || nodeHash) ? {
-          node: {
-            loc: deepCloneLoc(nodeLoc),
-            _meta: nodeHash != null ? { nodehash: nodeHash } : undefined,
-          },
-        } : undefined,
+        ast:
+          nodeLoc || nodeHash != null
+            ? {
+                node: {
+                  loc: deepCloneLoc(nodeLoc),
+                  _meta: nodeHash != null ? { nodehash: nodeHash } : undefined,
+                },
+              }
+            : undefined,
       }
     })
   }
 
   // 4. callsites[] → deep clone loc
   if (finding.callsites && Array.isArray(finding.callsites)) {
-    finding.callsites = finding.callsites.map((s: any) => ({
-      code: s.code,
-      nodeHash: s.nodeHash,
-      loc: deepCloneLoc(s.loc),
-    }))
+    finding.callsites = finding.callsites.map((s: any) => {
+      if (!s || typeof s !== 'object') {
+        return { code: undefined, nodeHash: undefined, loc: undefined }
+      }
+      return {
+        code: s.code,
+        nodeHash: s.nodeHash,
+        loc: deepCloneLoc(s.loc),
+      }
+    })
   }
 
   // 5. nd / argNode 清空：与 analyzer 运行时解耦；dedup 走 finding.trace（getDedupTrace）
