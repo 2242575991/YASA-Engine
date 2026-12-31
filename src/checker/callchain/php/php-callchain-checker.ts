@@ -1,6 +1,7 @@
 import type { CallInfo } from '../../../engine/analyzer/common/call-args'
 
 const _ = require('lodash')
+const path = require('path')
 const CallchainChecker = require('../callchain-checker')
 const { matchSinkAtFuncCall, matchRegex } = require('../../taint/common-kit/sink-util')
 const FullCallGraphFileEntryPoint = require('../../common/full-callgraph-file-entrypoint')
@@ -10,6 +11,60 @@ const Config = require('../../../config')
 const AstUtil = require('../../../util/ast-util')
 const FileUtil = require('../../../util/file-util')
 const logger = require('../../../util/logger')(__filename)
+
+function normalizePathKey(p: string): string {
+  return p
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^([a-z]):/, (_m: string, drive: string) => `${drive.toUpperCase()}:`)
+}
+
+function normalizeRelPath(p: unknown): string {
+  if (typeof p !== 'string') return ''
+  return p
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .replace(/^\/+/, '')
+}
+
+function matchesEntrypointFilePath(sourcefile: unknown, maindirPrefix: unknown, targetPath: unknown): boolean {
+  if (typeof sourcefile !== 'string' || typeof targetPath !== 'string' || !targetPath) {
+    return false
+  }
+  const normSource = sourcefile.replace(/\\/g, '/')
+  const normTarget = normalizeRelPath(targetPath)
+  if (!normTarget) return false
+  const extracted = normalizeRelPath(FileUtil.extractAfterSubstring(sourcefile, maindirPrefix))
+  return extracted === normTarget || normSource === normTarget || normSource.endsWith(`/${normTarget}`)
+}
+
+function resolvePhpFileSymbol(analyzer: any, topScope: any, relFilePath: unknown): any {
+  if (typeof relFilePath !== 'string' || !relFilePath) return undefined
+  const fileManager = analyzer?.fileManager ?? topScope?.context?.files
+  if (!fileManager || typeof fileManager !== 'object') return undefined
+  const rootDir = typeof Config.maindir === 'string' ? Config.maindir : ''
+  const joined = rootDir ? path.join(rootDir, relFilePath) : relFilePath
+  let rawEntry = fileManager[joined]
+  if (rawEntry === undefined) {
+    const targetNorm = normalizePathKey(joined)
+    const relNorm = normalizeRelPath(relFilePath)
+    for (const [k, v] of Object.entries(fileManager)) {
+      const kNorm = normalizePathKey(k)
+      if (kNorm === targetNorm || kNorm.endsWith(`/${relNorm}`)) {
+        rawEntry = v
+        break
+      }
+    }
+  }
+  if (!rawEntry) return undefined
+  if (typeof rawEntry === 'string') {
+    return analyzer?.symbolTable?.get?.(rawEntry)
+  }
+  if (typeof rawEntry === 'object' && typeof rawEntry.uuid === 'string' && !rawEntry.ast) {
+    return analyzer?.symbolTable?.get?.(rawEntry.uuid) ?? rawEntry
+  }
+  return rawEntry
+}
 
 /**
  * PHP callchain checker
@@ -37,18 +92,26 @@ class PhpCallchainChecker extends CallchainChecker {
    * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { topScope } = analyzer
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
+    this.entryPoints = []
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const topScope = analyzer.topScope
+    const packageRoot = topScope?.context?.packages
 
     try {
       logger.info('[PhpCallchainChecker] triggerAtStartOfAnalyze called')
 
       // 从 analyzer.checkerManager.Rules 获取规则配置
-      const BasicRuleHandler = analyzer.getCheckerManager().Rules
-      if (BasicRuleHandler && BasicRuleHandler.getRules) {
+      const BasicRuleHandler = analyzer.getCheckerManager?.()?.Rules
+      if (BasicRuleHandler && typeof BasicRuleHandler.getRules === 'function') {
         const allRules = BasicRuleHandler.getRules()
         if (Array.isArray(allRules) && allRules.length > 0) {
           for (const rule of allRules) {
-            if (rule.checkerIds && rule.checkerIds.includes(this.getCheckerId())) {
+            if (Array.isArray(rule?.checkerIds) && rule.checkerIds.includes(this.getCheckerId())) {
               _.merge(this.checkerRuleConfigContent, rule)
               break
             }
@@ -67,42 +130,42 @@ class PhpCallchainChecker extends CallchainChecker {
           analyzer.ainfo?.callgraph,
           analyzer
         )
-        this.entryPoints.push(...fullCallGraphEntrypoint)
+        if (Array.isArray(fullCallGraphEntrypoint)) {
+          this.entryPoints.push(...fullCallGraphEntrypoint)
+        }
 
         // PHP 是脚本语言，也加入文件级别入口点
         const fileEntryPoints = FullCallGraphFileEntryPoint.getAllFileEntryPointsUsingFileManager(analyzer)
-        this.entryPoints.push(...fileEntryPoints)
+        if (Array.isArray(fileEntryPoints)) {
+          this.entryPoints.push(...fileEntryPoints)
+        }
       }
     } catch (err: any) {
-      logger.error(`[PhpCallchainChecker] Error in entrypoint collection: ${err.message}`)
-      logger.error(`[PhpCallchainChecker] Stack: ${err.stack}`)
+      logger.error(`[PhpCallchainChecker] Error in entrypoint collection: ${err?.message}`)
+      logger.error(`[PhpCallchainChecker] Stack: ${err?.stack}`)
     }
 
     // 使用用户规则中指定的 entrypoint
     const { entrypoints: ruleConfigEntryPoints } = this.checkerRuleConfigContent
     if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
       logger.info(`[PhpCallchainChecker] Processing ${ruleConfigEntryPoints.length} custom entrypoints`)
-      // 累加未匹配 EP 数，循环后聚合输出一行，避免逐条刷日志
       let unmatchedEntryPointCount = 0
       for (const entrypoint of ruleConfigEntryPoints) {
+        if (!entrypoint || !entrypoint.filePath) continue
         logger.info(`[PhpCallchainChecker] Looking for: ${entrypoint.filePath}#${entrypoint.functionName}`)
 
         if (entrypoint.functionName) {
-          // PHP 全局函数匹配：直接按文件路径 + 函数名查找
-          let entryPointSymVal = AstUtil.satisfy(
-            topScope.context.packages,
-            (n: any) => {
-              const sourcefile = n?.ast?.node?.loc?.sourcefile
-              const extracted = FileUtil.extractAfterSubstring(sourcefile, Config.maindirPrefix)
-              return (
-                n.vtype === 'fclos' &&
-                (extracted === entrypoint.filePath ||
-                  sourcefile?.endsWith(entrypoint.filePath) ||
-                  sourcefile?.includes(`/${entrypoint.filePath}`)) &&
-                n?.ast?.node?.id?.name === entrypoint.functionName
-              )
-            },
-            (n: any, prop: any) => prop === '_field',
+          if (!packageRoot) {
+            unmatchedEntryPointCount++
+            continue
+          }
+          const entryPointSymVal = AstUtil.satisfy(
+            packageRoot,
+            (n: any) =>
+              n?.vtype === 'fclos' &&
+              matchesEntrypointFilePath(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix, entrypoint.filePath) &&
+              n?.ast?.node?.id?.name === entrypoint.functionName,
+            (_n: any, prop: any) => prop === '_field',
             null,
             false
           )
@@ -113,7 +176,7 @@ class PhpCallchainChecker extends CallchainChecker {
           }
 
           const symValArray = Array.isArray(entryPointSymVal)
-            ? _.uniqBy(entryPointSymVal, (value: any) => value.ast?.fdef)
+            ? _.uniqBy(entryPointSymVal, (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value)
             : [entryPointSymVal]
 
           for (const main of symValArray) {
@@ -129,10 +192,15 @@ class PhpCallchainChecker extends CallchainChecker {
             }
           }
         } else {
-          // 文件级入口
+          // 文件级入口：若 fileManager 中已解析对应 CompileUnit，绑定 scopeVal 与 entryPointSymVal
+          const fileSym = resolvePhpFileSymbol(analyzer, topScope, entrypoint.filePath)
           const ep = new EntryPoint(Constant.ENGIN_START_FILE_BEGIN)
-          ep.filePath = entrypoint.filePath
+          ep.filePath = fileSym?.ast?.node?.loc?.sourcefile || entrypoint.filePath
           ep.attribute = entrypoint.attribute
+          if (fileSym) {
+            ep.scopeVal = fileSym
+            ep.entryPointSymVal = fileSym
+          }
           this.entryPoints.push(ep)
         }
       }
@@ -154,6 +222,9 @@ class PhpCallchainChecker extends CallchainChecker {
    * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    if (!info || !node) return
     const { fclos, callInfo } = info
     this.checkSinkMatch(node, fclos, callInfo, state)
   }
@@ -167,28 +238,28 @@ class PhpCallchainChecker extends CallchainChecker {
    * @param state
    */
   checkSinkMatch(node: any, fclos: any, callInfo: CallInfo | undefined, state: any) {
-    if (fclos === undefined) {
+    if (!node || fclos === undefined) {
       return
     }
-    const rules = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
+    const rules = this.checkerRuleConfigContent?.sinks?.FuncCallTaintSink
 
-    if (!rules || !callInfo) return
+    if (!Array.isArray(rules) || rules.length === 0 || !callInfo) return
 
-    // PHP 函数是全局的，优先用 matchSinkAtFuncCall 按函数名匹配
-    let rule = matchSinkAtFuncCall(node, fclos, rules, callInfo)
-    rule = rule.length > 0 ? rule[0] : null
+    const matched = matchSinkAtFuncCall(node, fclos, rules, callInfo)
+    let rule = Array.isArray(matched) && matched.length > 0 ? matched[0] : null
 
     // 若未匹配到，尝试用 fclos 的 sid/qid 做回退匹配
     if (!rule) {
       const callName = this.resolvePhpCallName(fclos)
       if (callName) {
+        const bareName = callName.replace(/^<global>\./, '').replace(/^\\+/, '')
         for (const tspec of rules) {
-          if (tspec.fsig && tspec.fsig === callName) {
+          if (tspec?.fsig && (tspec.fsig === callName || tspec.fsig === bareName)) {
             rule = tspec
             break
           }
-          if (tspec.fregex && matchRegex(tspec.fregex, callName)) {
-            rule = tspec
+          if (tspec?.fregex && (matchRegex(tspec.fregex, callName) || matchRegex(tspec.fregex, bareName))) {
+            rule = tspec.fsig ? tspec : { ...tspec, fsig: tspec.fregex }
             break
           }
         }
@@ -196,7 +267,8 @@ class PhpCallchainChecker extends CallchainChecker {
     }
 
     if (rule) {
-      this.findArgsAndAddNewFinding(node, callInfo, fclos, rule, state)
+      const normalizedRule = rule.fsig ? rule : { ...rule, fsig: rule.fregex || 'unknown_php_sink' }
+      this.findArgsAndAddNewFinding(node, callInfo, fclos, normalizedRule, state)
     }
   }
 
