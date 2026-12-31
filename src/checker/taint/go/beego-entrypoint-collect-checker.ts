@@ -10,6 +10,74 @@ const completeEntryPoint = require('../common-kit/entry-points-util')
 
 const processedRouteRegistry = new Set<string>()
 const controllerQids = new Set<string>()
+
+function registerControllerQid(qid: unknown): void {
+  if (typeof qid === 'string' && qid.length > 0) {
+    controllerQids.add(qid)
+  }
+}
+
+function isRegisteredControllerQid(qid: unknown): boolean {
+  return typeof qid === 'string' && qid.length > 0 && controllerQids.has(qid)
+}
+
+function pushAnalyzerEntryPoint(analyzer: any, entryPoint: any): void {
+  if (!analyzer || typeof analyzer !== 'object') {
+    return
+  }
+  if (!Array.isArray(analyzer.entryPoints)) {
+    analyzer.entryPoints = []
+  }
+  analyzer.entryPoints.push(entryPoint)
+}
+
+function buildRouteLocHash(fnVal: any): string | undefined {
+  const loc = fnVal?.ast?.node?.loc
+  if (!loc || typeof loc !== 'object') {
+    return undefined
+  }
+  const sourcefile = typeof loc.sourcefile === 'string' ? loc.sourcefile : ''
+  const sl = loc.start?.line ?? ''
+  const sc = loc.start?.column ?? ''
+  const el = loc.end?.line ?? ''
+  const ec = loc.end?.column ?? ''
+  const fnIdentity =
+    (typeof fnVal?.qid === 'string' && fnVal.qid) ||
+    (typeof fnVal?.sid === 'string' && fnVal.sid) ||
+    (typeof fnVal?.ast?.node?.id?.name === 'string' && fnVal.ast.node.id.name) ||
+    ''
+  if (sourcefile || sl !== '' || sc !== '' || el !== '' || ec !== '') {
+    return `${sourcefile}:${sl}:${sc}:${el}:${ec}#${fnIdentity}`
+  }
+  try {
+    const seen = new WeakSet<object>()
+    return JSON.stringify(loc, (_k, val) => {
+      if (val && typeof val === 'object') {
+        if (seen.has(val)) return '[Circular]'
+        seen.add(val)
+      }
+      return val
+    })
+  } catch (_e) {
+    return fnIdentity || undefined
+  }
+}
+
+function unquoteGoStringLiteral(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    return ''
+  }
+  if (
+    raw.length >= 2 &&
+    ((raw.startsWith('"') && raw.endsWith('"')) ||
+      (raw.startsWith("'") && raw.endsWith("'")) ||
+      (raw.startsWith('`') && raw.endsWith('`')))
+  ) {
+    return raw.slice(1, -1)
+  }
+  return raw
+}
+
 const directTaintSourceFuncs = new Set<string>([
   'GetBool',
   'GetFile',
@@ -29,63 +97,43 @@ const directTaintSourceFuncs = new Set<string>([
 ])
 
 /** BeegoInput 上返回用户输入的方法（c.Ctx.Input.Query() 等） */
-const beegoInputSourceFuncs = new Set<string>([
-  'Query',
-  'Header',
-  'Cookie',
-  'Param',
-  'CopyBody',
-  'Session',
-  'Data',
-])
+const beegoInputSourceFuncs = new Set<string>(['Query', 'Header', 'Cookie', 'Param', 'CopyBody', 'Session', 'Data'])
 
 /** Context 上绑定用户输入到参数的方法（c.Ctx.BindJSON(&obj) 等），第一个参数为绑定目标 */
-const ctxBindFuncs = new Set<string>([
-  'Bind',
-  'BindJSON',
-  'BindXML',
-  'BindYAML',
-  'BindForm',
-  'BindProtobuf',
-])
+const ctxBindFuncs = new Set<string>(['Bind', 'BindJSON', 'BindXML', 'BindYAML', 'BindForm', 'BindProtobuf'])
 
 /** Context 上返回用户输入的方法（c.Ctx.GetCookie() 等） */
-const ctxSourceFuncs = new Set<string>([
-  'GetCookie',
-])
+const ctxSourceFuncs = new Set<string>(['GetCookie'])
 
 /**
  * 判断 res 是否为 c.Ctx.Input.* 或 c.Ctx.Request.* 的直接子属性访问。
- * Input 和 Request 是 Beego Context 中唯二包含用户输入的子结构，
- * 其直接子属性（RequestBody、Body、URL、Header、Form 等）需要注册为独立 source
- * 以获得精确的 trace 起点，而非继承 c.Ctx 的笼统位置。
  */
 function isCtxUserInputSubfield(res: any): boolean {
-  const parent = res.object
+  const parent = res?.object
   if (parent?.type !== 'MemberAccess') return false
   const parentProp = parent.property?.name
   if (parentProp !== 'Input' && parentProp !== 'Request') return false
   const grandparent = parent.object
   if (grandparent?.property?.name !== 'Ctx') return false
-  return controllerQids.has(grandparent.object?._qid)
+  return isRegisteredControllerQid(grandparent.object?._qid)
 }
 
 /** 判断 fclos.object 是否为 c.Ctx.Input（BeegoInput 实例） */
 function isBeegoInputMethod(fclos: any): boolean {
-  const obj = fclos.object
+  const obj = fclos?.object
   if (obj?.type !== 'MemberAccess') return false
   if (obj.property?.name !== 'Input') return false
   const parent = obj.object
   if (parent?.property?.name !== 'Ctx') return false
-  return controllerQids.has(parent.object?._qid)
+  return isRegisteredControllerQid(parent.object?._qid)
 }
 
 /** 判断 fclos.object 是否为 c.Ctx（Beego Context 实例，非 Controller 本身） */
 function isCtxMethod(fclos: any): boolean {
-  const obj = fclos.object
+  const obj = fclos?.object
   if (obj?.type !== 'MemberAccess') return false
   if (obj.property?.name !== 'Ctx') return false
-  return controllerQids.has(obj.object?._qid)
+  return isRegisteredControllerQid(obj.object?._qid)
 }
 
 /**
@@ -109,34 +157,32 @@ class BeegoEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { fclos, callInfo } = info
+    const fclos = info?.fclos
+    const callInfo = info?.callInfo
     const argvalues = getLegacyArgValues(callInfo)
-    if (config.entryPointMode === 'ONLY_CUSTOM') return
+    if (config.entryPointMode === 'ONLY_CUSTOM' || !fclos) return
     if (fclos.vtype === 'symbol') {
+      const qid = typeof fclos._qid === 'string' ? fclos._qid : ''
       if (fclos.type === 'Identifier') {
-        if (fclos._qid.includes('github.com/beego/beego/v2/server/web/filter/apiauth.APISecretAuth')) {
+        if (qid.includes('github.com/beego/beego/v2/server/web/filter/apiauth.APISecretAuth')) {
           processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, argvalues[0], '0', 'GO_INPUT')
-        } else if (fclos._qid.includes('github.com/beego/beego/v2/server/web/filter/auth.NewBasicAuthenticator')) {
+        } else if (qid.includes('github.com/beego/beego/v2/server/web/filter/auth.NewBasicAuthenticator')) {
           processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, argvalues[0], '0, 1', 'GO_INPUT')
-        } else if (
-          fclos._qid.includes('github.com/beego/beego/v2/server/web') ||
-          fclos._qid.includes('github.com/astaxie/beego')
-        ) {
+        } else if (qid.includes('github.com/beego/beego/v2/server/web') || qid.includes('github.com/astaxie/beego')) {
           this.handleHttpServerMethod(analyzer, scope, state, fclos.name, argvalues)
         }
       } else if (fclos.type === 'MemberAccess') {
-        if (controllerQids.has(fclos.object._qid) && fclos.property.name === 'Mapping') {
+        const propName = fclos.property?.name
+        if (isRegisteredControllerQid(fclos.object?._qid) && propName === 'Mapping') {
           const controllerMethodVal = argvalues[1]
-          if (controllerMethodVal?.ast?.node?.loc) {
-            const hash = JSON.stringify(controllerMethodVal.ast.node.loc)
-            if (!processedRouteRegistry.has(hash)) {
-              processedRouteRegistry.add(hash)
-              const entryPoint = completeEntryPoint(controllerMethodVal)
-              analyzer.entryPoints.push(entryPoint)
-            }
+          const hash = buildRouteLocHash(controllerMethodVal)
+          if (hash && !processedRouteRegistry.has(hash)) {
+            processedRouteRegistry.add(hash)
+            const entryPoint = completeEntryPoint(controllerMethodVal)
+            pushAnalyzerEntryPoint(analyzer, entryPoint)
           }
-        } else if (fclos._qid.includes('github.com/beego/beego/v2/server/web.NewNamespace')) {
-          this.handleNamespaceMethod(analyzer, scope, state, fclos.property.name, argvalues)
+        } else if (qid.includes('github.com/beego/beego/v2/server/web.NewNamespace') && typeof propName === 'string') {
+          this.handleNamespaceMethod(analyzer, scope, state, propName, argvalues)
         }
       }
     }
@@ -151,20 +197,23 @@ class BeegoEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { fclos, ret, callInfo } = info
+    const fclos = info?.fclos
+    const ret = info?.ret
+    const callInfo = info?.callInfo
     const argvalues = getLegacyArgValues(callInfo)
-    if (config.entryPointMode === 'ONLY_CUSTOM') return
+    if (config.entryPointMode === 'ONLY_CUSTOM' || !fclos) return
     if (fclos.vtype === 'symbol' && fclos.type === 'MemberAccess') {
-      if (controllerQids.has(fclos.object._qid)) {
+      const methodName = fclos.property?.name
+      if (typeof methodName !== 'string') return
+      if (isRegisteredControllerQid(fclos.object?._qid)) {
         // Controller 方法：c.GetString() / c.GetInt() / c.Bind() 等
-        if (directTaintSourceFuncs.has(fclos.property.name)) {
+        if (directTaintSourceFuncs.has(methodName)) {
           IntroduceTaint.markTaintSource(ret, { path: node, kind: 'GO_INPUT' })
-        } else if (fclos.property.name === 'Bind') {
+        } else if (methodName === 'Bind') {
           IntroduceTaint.markTaintSource(argvalues[0], { path: node, kind: 'GO_INPUT' })
         }
       } else if (isBeegoInputMethod(fclos)) {
         // BeegoInput 方法：c.Ctx.Input.Query() / c.Ctx.Input.Header() / c.Ctx.Input.Bind() 等
-        const methodName = fclos.property.name
         if (beegoInputSourceFuncs.has(methodName)) {
           IntroduceTaint.markTaintSource(ret, { path: node, kind: 'GO_INPUT' })
         } else if (methodName === 'Bind') {
@@ -172,7 +221,6 @@ class BeegoEntrypointCollectChecker extends Checker {
         }
       } else if (isCtxMethod(fclos)) {
         // Context 方法：c.Ctx.BindJSON(&obj) / c.Ctx.GetCookie() 等
-        const methodName = fclos.property.name
         if (ctxBindFuncs.has(methodName)) {
           IntroduceTaint.markTaintSource(argvalues[0], { path: node, kind: 'GO_INPUT' })
         } else if (ctxSourceFuncs.has(methodName)) {
@@ -191,10 +239,10 @@ class BeegoEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { res } = info
-    if (config.entryPointMode === 'ONLY_CUSTOM') return
+    const res = info?.res
+    if (config.entryPointMode === 'ONLY_CUSTOM' || !res) return
     if (res.vtype === 'symbol' && res.type === 'MemberAccess') {
-      if (res.property.name === 'Ctx' && controllerQids.has(res.object._qid)) {
+      if (res.property?.name === 'Ctx' && isRegisteredControllerQid(res.object?._qid)) {
         IntroduceTaint.markTaintSource(res, { path: node, kind: 'GO_INPUT' })
       } else if (isCtxUserInputSubfield(res)) {
         // c.Ctx.Input.* / c.Ctx.Request.* 子属性：清除继承的 trace，注册为独立 source
@@ -216,11 +264,15 @@ class BeegoEntrypointCollectChecker extends Checker {
    */
   triggerAtAssignment(analyzer: any, scope: any, node: any, state: any, info: any) {
     if (config.entryPointMode === 'ONLY_CUSTOM') return
-    const { rvalue } = info
-    const { left } = node
+    const rvalue = info?.rvalue
+    const left = node?.left
+    if (left?.type !== 'MemberAccess' || left.property?.name !== 'RecoverFunc' || !left.object) {
+      return
+    }
     if (
-      analyzer.processInstruction(scope, left.object, state)?._qid?.includes('github.com/beego/beego/v2/server/web.BConfig') &&
-      left.property?.name === 'RecoverFunc'
+      analyzer
+        ?.processInstruction?.(scope, left.object, state)
+        ?._qid?.includes('github.com/beego/beego/v2/server/web.BConfig')
     ) {
       processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, rvalue, '0', 'GO_INPUT')
     }
@@ -235,7 +287,10 @@ class BeegoEntrypointCollectChecker extends Checker {
    * @param info
    */
   triggerAtSymbolInterpretOfEntryPointAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
-    if (info?.entryPoint.functionName === 'main') processedRouteRegistry.clear()
+    if (info?.entryPoint?.functionName === 'main') {
+      processedRouteRegistry.clear()
+      controllerQids.clear()
+    }
   }
 
   /**
@@ -245,7 +300,7 @@ class BeegoEntrypointCollectChecker extends Checker {
    * @returns {boolean} true if the method is a valid controller method, false otherwise
    */
   isControllerMethod(name: string, value: any): boolean {
-    if (!name[0] || name[0] < 'A' || name[0] > 'Z') return false
+    if (typeof name !== 'string' || !name[0] || name[0] < 'A' || name[0] > 'Z') return false
     if (!value || value.vtype !== 'fclos') return false
     const fdef = value.ast?.fdef || value.ast?.node
     if (!fdef) return false
@@ -285,8 +340,8 @@ class BeegoEntrypointCollectChecker extends Checker {
           })
         break
       case 'Handler':
-        flattenUnionValues([argvalues[1]]).forEach((handlerVal) => {
-          const serveHttp = handlerVal.value?.ServeHTTP
+        flattenUnionValues([argvalues[1]]).forEach((handlerVal: any) => {
+          const serveHttp = handlerVal?.value?.ServeHTTP
           if (serveHttp) {
             processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, serveHttp, '1', 'GO_INPUT')
           }
@@ -294,10 +349,10 @@ class BeegoEntrypointCollectChecker extends Checker {
         break
       case 'Include':
       case 'NSInclude':
-        flattenUnionValues(argvalues).forEach((mappingController) => {
-          const urlMapping = mappingController.value?.URLMapping
+        flattenUnionValues(argvalues).forEach((mappingController: any) => {
+          const urlMapping = mappingController?.value?.URLMapping
           if (urlMapping) {
-            controllerQids.add(mappingController._qid)
+            registerControllerQid(mappingController._qid)
             analyzer.processAndCallFuncDef(scope, urlMapping.ast?.fdef || urlMapping.ast?.node, urlMapping, state)
           }
         })
@@ -331,41 +386,39 @@ class BeegoEntrypointCollectChecker extends Checker {
               scope
             )
             const fdef = unboundMethodVal.ast?.fdef || unboundMethodVal.ast?.node
-            const boundMethodVal = instance.value?.[fdef?.id?.name]
-            if (boundMethodVal?.ast?.node?.loc) {
-              const hash = JSON.stringify(boundMethodVal.ast.node.loc)
-              if (!processedRouteRegistry.has(hash)) {
-                processedRouteRegistry.add(hash)
-                controllerQids.add(boundMethodVal._this?._qid)
-                const entryPoint = completeEntryPoint(boundMethodVal)
-                analyzer.entryPoints.push(entryPoint)
-              }
+            const boundMethodVal = instance?.value?.[fdef?.id?.name]
+            const hash = buildRouteLocHash(boundMethodVal)
+            if (hash && !processedRouteRegistry.has(hash)) {
+              processedRouteRegistry.add(hash)
+              registerControllerQid(boundMethodVal._this?._qid ?? thisVal?._qid)
+              const entryPoint = completeEntryPoint(boundMethodVal)
+              pushAnalyzerEntryPoint(analyzer, entryPoint)
             }
           })
         break
       case 'Router':
       case 'NSRouter': {
         const methodStrings = flattenUnionValues(argvalues.slice(2)).filter(
-          (unit: any) => unit.vtype === 'primitive' && unit.literalType === 'STRING'
+          (unit: any) => unit.vtype === 'primitive' && (unit.literalType === 'STRING' || typeof unit.value === 'string')
         )
         if (methodStrings.length > 0) {
-          methodStrings.forEach((stringVal) => {
+          methodStrings.forEach((stringVal: any) => {
             // beego 三参 Router 第三参数格式："HTTP方法:控制器方法;HTTP方法:控制器方法;..."
-            // 先按 ; 分割再逐项按 : 提取方法名，支持多方法注册
-            const methodMappings = stringVal.value.slice(1, -1).split(';')
+            const unquoted = unquoteGoStringLiteral(stringVal.value)
+            const methodMappings = unquoted.split(';')
             for (const mapping of methodMappings) {
-              const methodName = mapping.split(':')[1]
+              const methodName = mapping.split(':')[1]?.trim()
               if (!methodName) continue
-              flattenUnionValues([argvalues[1]]).forEach((controllerVal) => {
-                const controllerMethodVal = controllerVal.value?.[methodName]
-                if (controllerMethodVal?.ast?.node?.loc) {
-                  const hash = JSON.stringify(controllerMethodVal.ast.node.loc)
-                  if (!processedRouteRegistry.has(hash)) {
-                    processedRouteRegistry.add(hash)
-                    controllerQids.add(controllerVal._this?._qid ?? '')
-                    const entryPoint = completeEntryPoint(controllerMethodVal)
-                    analyzer.entryPoints.push(entryPoint)
-                  }
+              flattenUnionValues([argvalues[1]]).forEach((controllerVal: any) => {
+                const controllerMethodVal = controllerVal?.value?.[methodName]
+                const hash = buildRouteLocHash(controllerMethodVal)
+                if (hash && !processedRouteRegistry.has(hash)) {
+                  processedRouteRegistry.add(hash)
+                  registerControllerQid(
+                    controllerMethodVal?._this?._qid ?? controllerVal?._this?._qid ?? controllerVal?._qid
+                  )
+                  const entryPoint = completeEntryPoint(controllerMethodVal)
+                  pushAnalyzerEntryPoint(analyzer, entryPoint)
                 }
               })
             }
@@ -399,7 +452,9 @@ class BeegoEntrypointCollectChecker extends Checker {
         break
       case 'NSBefore':
       case 'NSAfter':
-        argvalues.forEach((val) => processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, val, '0', 'GO_INPUT'))
+        argvalues.forEach((val) =>
+          processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, val, '0', 'GO_INPUT')
+        )
         break
       case 'ErrorController':
         this.handleErrorControllerArgVal(analyzer, argvalues[0])
@@ -422,7 +477,9 @@ class BeegoEntrypointCollectChecker extends Checker {
       case 'Filter':
         argvalues
           .slice(1)
-          .forEach((val) => processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, val, '0', 'GO_INPUT'))
+          .forEach((val) =>
+            processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, val, '0', 'GO_INPUT')
+          )
         break
       case 'Cond':
         processEntryPointAndTaintSource(analyzer, state, processedRouteRegistry, argvalues[0], '0', 'GO_INPUT')
@@ -439,18 +496,16 @@ class BeegoEntrypointCollectChecker extends Checker {
    */
   handleErrorControllerArgVal(analyzer: any, controllerArgVal: Unit) {
     flattenUnionValues([controllerArgVal])
-      .flatMap((v) => Object.entries(v.value))
+      .flatMap((v: any) => (v?.value && typeof v.value === 'object' ? Object.entries(v.value) : []))
       .filter(([fieldName, fieldVal]) => this.isControllerMethod(fieldName, fieldVal) && fieldName.startsWith('Error'))
       .map(([, controllerMethodVal]) => controllerMethodVal as Unit)
-      .forEach((controllerMethodVal) => {
-        if (controllerMethodVal?.ast?.node?.loc) {
-          const hash = JSON.stringify(controllerMethodVal.ast.node.loc)
-          if (!processedRouteRegistry.has(hash)) {
-            processedRouteRegistry.add(hash)
-            controllerQids.add(controllerMethodVal._this?._qid ?? '')
-            const entryPoint = completeEntryPoint(controllerMethodVal)
-            analyzer.entryPoints.push(entryPoint)
-          }
+      .forEach((controllerMethodVal: any) => {
+        const hash = buildRouteLocHash(controllerMethodVal)
+        if (hash && !processedRouteRegistry.has(hash)) {
+          processedRouteRegistry.add(hash)
+          registerControllerQid(controllerMethodVal._this?._qid)
+          const entryPoint = completeEntryPoint(controllerMethodVal)
+          pushAnalyzerEntryPoint(analyzer, entryPoint)
         }
       })
   }
@@ -462,18 +517,16 @@ class BeegoEntrypointCollectChecker extends Checker {
    */
   handleAutoControllerArgVal(analyzer: any, controllerArgVal: Unit) {
     flattenUnionValues([controllerArgVal])
-      .flatMap((v) => Object.entries(v.value))
+      .flatMap((v: any) => (v?.value && typeof v.value === 'object' ? Object.entries(v.value) : []))
       .filter(([fieldName, fieldVal]) => this.isControllerMethod(fieldName, fieldVal))
       .map(([, controllerMethodVal]) => controllerMethodVal as Unit)
-      .forEach((controllerMethodVal) => {
-        if (controllerMethodVal?.ast?.node?.loc) {
-          const hash = JSON.stringify(controllerMethodVal.ast.node.loc)
-          if (!processedRouteRegistry.has(hash)) {
-            processedRouteRegistry.add(hash)
-            controllerQids.add(controllerMethodVal._this?._qid ?? '')
-            const entryPoint = completeEntryPoint(controllerMethodVal)
-            analyzer.entryPoints.push(entryPoint)
-          }
+      .forEach((controllerMethodVal: any) => {
+        const hash = buildRouteLocHash(controllerMethodVal)
+        if (hash && !processedRouteRegistry.has(hash)) {
+          processedRouteRegistry.add(hash)
+          registerControllerQid(controllerMethodVal._this?._qid)
+          const entryPoint = completeEntryPoint(controllerMethodVal)
+          pushAnalyzerEntryPoint(analyzer, entryPoint)
         }
       })
   }
