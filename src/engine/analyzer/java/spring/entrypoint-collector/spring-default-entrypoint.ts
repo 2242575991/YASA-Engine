@@ -1,6 +1,5 @@
 const AstUtil = require('../../../../../util/ast-util')
 const Config = require('../../../../../config')
-const { entryPointAndSourceAtSameTime } = require('../../../../../config')
 
 export {}
 
@@ -15,6 +14,36 @@ const defaultSpringAnnotations = [
   'Tool',
   'McpTool',
 ]
+
+function matchesSpringAnnotation(modifier: unknown, annotationName: string): boolean {
+  const text =
+    typeof modifier === 'string'
+      ? modifier.trim()
+      : modifier && typeof modifier === 'object' && typeof (modifier as any).name === 'string'
+        ? (modifier as any).name.trim()
+        : ''
+  if (!text) return false
+  const escaped = annotationName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`(?:^|@(?:[\\w$]+\\.)*)${escaped}(?![A-Za-z0-9_$])`)
+  return re.test(text)
+}
+
+function stripMainDirPrefix(sourcefile: string, mainDirPrefix: unknown): string {
+  if (typeof mainDirPrefix !== 'string' || mainDirPrefix.length === 0) {
+    return sourcefile
+  }
+  const directIdx = sourcefile.indexOf(mainDirPrefix)
+  if (directIdx !== -1) {
+    return sourcefile.substring(directIdx + mainDirPrefix.length)
+  }
+  const normSource = sourcefile.replace(/\\/g, '/')
+  const normPrefix = mainDirPrefix.replace(/\\/g, '/')
+  const normIdx = normSource.indexOf(normPrefix)
+  if (normIdx !== -1) {
+    return normSource.substring(normIdx + normPrefix.length)
+  }
+  return sourcefile
+}
 
 /**
  *
@@ -34,7 +63,7 @@ function getSpringEntryPointAndSource(packageManager: any) {
       visited.add(item)
       if (item.vtype === 'fclos') {
         if (
-          !item.ast.node ||
+          !item.ast?.node ||
           item.ast.node.type !== 'FunctionDefinition' ||
           !item.ast.node._meta ||
           !Array.isArray(item.ast.node._meta.modifiers)
@@ -44,7 +73,7 @@ function getSpringEntryPointAndSource(packageManager: any) {
         for (const modifier of item.ast.node._meta.modifiers) {
           let found = false
           for (const springAnnotation of defaultSpringAnnotations) {
-            if (modifier.includes(springAnnotation)) {
+            if (matchesSpringAnnotation(modifier, springAnnotation)) {
               found = true
               break
             }
@@ -68,27 +97,26 @@ function getSpringEntryPointAndSource(packageManager: any) {
 
   for (const entrypoint of entryPoints) {
     if (entrypoint.vtype === 'fclos' && entrypoint.ast?.node?.loc?.sourcefile) {
-      const mainDirPrefix = Config.maindirPrefix
-      entrypoint.filePath = mainDirPrefix
-        ? entrypoint.ast?.node?.loc.sourcefile.substring(
-            entrypoint.ast?.node?.loc.sourcefile.indexOf(mainDirPrefix) + mainDirPrefix.length
-          )
-        : entrypoint.ast?.node?.loc.sourcefile
+      entrypoint.filePath = stripMainDirPrefix(entrypoint.ast.node.loc.sourcefile, Config.maindirPrefix)
       entrypoint.functionName = entrypoint.sid
       entrypoint.attribute = 'HTTP'
     }
-    if (entryPointAndSourceAtSameTime && entrypoint.ast?.node?.parameters && entrypoint.ast?.node?.id.type === 'Identifier') {
+    if (
+      Config.entryPointAndSourceAtSameTime &&
+      Array.isArray(entrypoint.ast?.node?.parameters) &&
+      entrypoint.ast?.node?.id?.type === 'Identifier'
+    ) {
       for (const param of entrypoint.ast.node.parameters) {
-        if (param.type === 'VariableDeclaration' && param.id?.type === 'Identifier') {
+        if (param?.type === 'VariableDeclaration' && param.id?.type === 'Identifier') {
           TaintSource.push({
             introPoint: 4,
             path: param.id.name,
             scopeFunc: entrypoint.ast.node.id.name,
             scopeFile: entrypoint.ast.node.loc?.sourcefile,
-            locStart: param.id.loc?.start.line,
-            locEnd: param.id.loc?.end.line,
-            locColumnStart: param.id.loc?.start.column,
-            locColumnEnd: param.id.loc?.end.column,
+            locStart: param.id.loc?.start?.line,
+            locEnd: param.id.loc?.end?.line,
+            locColumnStart: param.id.loc?.start?.column,
+            locColumnEnd: param.id.loc?.end?.column,
           })
         }
       }

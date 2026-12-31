@@ -26,6 +26,15 @@ const entryPointContext = new AsyncLocalStorage<EntryPoint>()
  * @param entryPoint
  */
 function setCurrentEntryPoint(entryPoint: EntryPoint): void {
+  if (!entryPoint) {
+    currentEntryPoint = {
+      filePath: constant.YASA_DEFAULT,
+      functionName: constant.YASA_DEFAULT,
+      attribute: constant.YASA_DEFAULT,
+      funcReceiverType: constant.YASA_DEFAULT,
+    }
+    return
+  }
   currentEntryPoint = entryPoint
   if (isDataflowInstrumentationEnabled()) {
     const { recordEntrypoint } = require('../dataflow-edge-stats')
@@ -44,28 +53,59 @@ function normalizePath(value: string): string {
   return value.replace(/\\/g, '/')
 }
 
-// owner key 按 entryPoint 对象身份做一级缓存：同一 EP 分析期间 key 不变，
-// 而读取方（TaintRecord 污点可见性判定）在热点路径上每值每步都会调用
+// owner key 按 entryPoint 对象身份 + 关键属性快照做一级缓存：同一 EP 分析期间 key 不变，
+// 同时兼容 new EntryPoint() 构造后延迟填充 filePath/functionName 等属性的对象生命周期
 let _ownerKeyCacheEp: EntryPoint | undefined | null = null
 let _ownerKeyCacheVal: string | undefined
+let _ownerKeyCacheRawFile: unknown
+let _ownerKeyCacheRawFunc: unknown
+let _ownerKeyCacheRawType: unknown
+let _ownerKeyCacheRawStart: unknown
+let _ownerKeyCacheRawEnd: unknown
+let _ownerKeyCacheRawAttr: unknown
 
 function getEntryPointOwnerKey(entryPoint: EntryPoint | undefined = getCurrentEntryPoint()): string | undefined {
   if (!entryPoint) return undefined
-  if (entryPoint === _ownerKeyCacheEp) return _ownerKeyCacheVal
-  const loc = entryPoint.entryPointSymVal?.ast?.node?.loc
-  const filePath = normalizePath(String(entryPoint.filePath ?? loc?.sourcefile ?? ''))
+  const symAst = entryPoint.entryPointSymVal?.ast as { node?: { loc?: any }; fdef?: { loc?: any } } | undefined
+  const loc = symAst?.node?.loc ?? symAst?.fdef?.loc
+  const rawFile = entryPoint.filePath ?? loc?.sourcefile
+  const rawFunc = entryPoint.functionName
+  const rawType = entryPoint.type
+  const rawStart = entryPoint.funcLocStart ?? loc?.start?.line
+  const rawEnd = entryPoint.funcLocEnd ?? loc?.end?.line
+  const rawAttr = entryPoint.attribute
+
+  if (
+    entryPoint === _ownerKeyCacheEp &&
+    rawFile === _ownerKeyCacheRawFile &&
+    rawFunc === _ownerKeyCacheRawFunc &&
+    rawType === _ownerKeyCacheRawType &&
+    rawStart === _ownerKeyCacheRawStart &&
+    rawEnd === _ownerKeyCacheRawEnd &&
+    rawAttr === _ownerKeyCacheRawAttr
+  ) {
+    return _ownerKeyCacheVal
+  }
+
+  _ownerKeyCacheEp = entryPoint
+  _ownerKeyCacheRawFile = rawFile
+  _ownerKeyCacheRawFunc = rawFunc
+  _ownerKeyCacheRawType = rawType
+  _ownerKeyCacheRawStart = rawStart
+  _ownerKeyCacheRawEnd = rawEnd
+  _ownerKeyCacheRawAttr = rawAttr
+
+  const filePath = normalizePath(String(rawFile ?? ''))
   if (!filePath || filePath === constant.YASA_DEFAULT) {
-    _ownerKeyCacheEp = entryPoint
     _ownerKeyCacheVal = undefined
     return undefined
   }
-  const functionName = String(entryPoint.functionName ?? '')
-  const type = String(entryPoint.type ?? '')
-  const start = Number(entryPoint.funcLocStart ?? loc?.start?.line ?? 0)
-  const end = Number(entryPoint.funcLocEnd ?? loc?.end?.line ?? 0)
-  const attribute = String(entryPoint.attribute ?? '')
+  const functionName = String(rawFunc ?? '')
+  const type = String(rawType ?? '')
+  const start = Number(rawStart ?? 0)
+  const end = Number(rawEnd ?? 0)
+  const attribute = String(rawAttr ?? '')
   const key = [filePath, functionName, type, String(start), String(end), attribute].join('|')
-  _ownerKeyCacheEp = entryPoint
   _ownerKeyCacheVal = key
   return key
 }
