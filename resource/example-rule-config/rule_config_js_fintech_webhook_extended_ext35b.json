@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "paymentIntentEnvelope.operation",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "billingAdjustmentEnvelope.entry",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "ledgerTransferEnvelope.posting",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "paymentWebhookEnvelope.delivery",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "oidcBrokerEnvelope.federation",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "refundSettlementEnvelope.instruction",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "paymentAcquirerBridge.createIntent",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookPayment",
+          "sanitizerIds": ["ext35b.js.payment"]
+        },
+        {
+          "fsig": "paymentCaptureBridge.captureIntent",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookPayment",
+          "sanitizerIds": ["ext35b.js.payment"]
+        },
+        {
+          "fsig": "paymentRoutingBridge.submitAuthorization",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookPayment",
+          "sanitizerIds": ["ext35b.js.payment"]
+        },
+        {
+          "fsig": "billingCreditBridge.applyAdjustment",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookBilling",
+          "sanitizerIds": ["ext35b.js.billing"]
+        },
+        {
+          "fsig": "billingSubscriptionBridge.replaceTerms",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookBilling",
+          "sanitizerIds": ["ext35b.js.billing"]
+        },
+        {
+          "fsig": "billingInvoiceBridge.finalizeEntry",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookBilling",
+          "sanitizerIds": ["ext35b.js.billing"]
+        },
+        {
+          "fsig": "ledgerJournalBridge.postTransfer",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookLedger",
+          "sanitizerIds": ["ext35b.js.ledger"]
+        },
+        {
+          "fsig": "ledgerBalanceBridge.applyPosting",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookLedger",
+          "sanitizerIds": ["ext35b.js.ledger"]
+        },
+        {
+          "fsig": "ledgerReconciliationBridge.commitPosting",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookLedger",
+          "sanitizerIds": ["ext35b.js.ledger"]
+        },
+        {
+          "fsig": "merchantWebhookBridge.dispatchDelivery",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookWebhook",
+          "sanitizerIds": ["ext35b.js.webhook"]
+        },
+        {
+          "fsig": "billingEventBridge.forwardNotification",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookWebhook",
+          "sanitizerIds": ["ext35b.js.webhook"]
+        },
+        {
+          "fsig": "webhookRetryBridge.scheduleDelivery",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookWebhook",
+          "sanitizerIds": ["ext35b.js.webhook"]
+        },
+        {
+          "fsig": "oidcMerchantBridge.exchangeFederation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookOidc",
+          "sanitizerIds": ["ext35b.js.oidc"]
+        },
+        {
+          "fsig": "billingIdentityBridge.attachFederation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookOidc",
+          "sanitizerIds": ["ext35b.js.oidc"]
+        },
+        {
+          "fsig": "paymentSessionBridge.acceptFederation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookOidc",
+          "sanitizerIds": ["ext35b.js.oidc"]
+        },
+        {
+          "fsig": "refundProcessorBridge.submitRefund",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookRefund",
+          "sanitizerIds": ["ext35b.js.refund"]
+        },
+        {
+          "fsig": "settlementPayoutBridge.releaseInstruction",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsFintechWebhookRefund",
+          "sanitizerIds": ["ext35b.js.refund"]
+        },
+        {
+          "fsig": "refundBeneficiaryBridge.replaceInstruction",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsFintechWebhookRefund",
+          "sanitizerIds": ["ext35b.js.refund"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext35b.js.payment",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedPaymentOperation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35b.js.billing",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedBillingAdjustment",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35b.js.ledger",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedLedgerPosting",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35b.js.webhook",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedWebhookDelivery",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35b.js.oidc",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedOidcFederation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35b.js.refund",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "fintechWebhookAuthorization.approvedRefundSettlement",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]

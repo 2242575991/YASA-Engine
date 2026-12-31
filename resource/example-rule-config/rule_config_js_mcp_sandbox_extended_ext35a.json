@@ -1,0 +1,221 @@
+[
+  {
+    "checkerIds": ["taint_flow_js_input"],
+    "sources": {
+      "TaintSource": [
+        {
+          "path": "mcpInvocationEnvelope.arguments",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "toolResourceFetchEnvelope.locator",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "interpreterCellEnvelope.program",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "sandboxMountEnvelope.binding",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "containerExecEnvelope.specification",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        },
+        {
+          "path": "pluginActivationEnvelope.descriptor",
+          "scopeFile": "all",
+          "scopeFunc": "all"
+        }
+      ]
+    },
+    "sinks": {
+      "FuncCallTaintSink": [
+        {
+          "fsig": "mcpExecutionBridge.invokeTool",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxTool",
+          "sanitizerIds": ["ext35a.js.tool"]
+        },
+        {
+          "fsig": "mcpRelayBridge.forwardInvocation",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxTool",
+          "sanitizerIds": ["ext35a.js.tool"]
+        },
+        {
+          "fsig": "mcpSessionToolRegistry.replaceHandler",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxTool",
+          "sanitizerIds": ["ext35a.js.tool"]
+        },
+        {
+          "fsig": "mcpResourceBridge.readResource",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxResource",
+          "sanitizerIds": ["ext35a.js.resource"]
+        },
+        {
+          "fsig": "mcpPromptAssetBridge.resolveTemplate",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxResource",
+          "sanitizerIds": ["ext35a.js.resource"]
+        },
+        {
+          "fsig": "mcpToolAssetGateway.loadResource",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxResource",
+          "sanitizerIds": ["ext35a.js.resource"]
+        },
+        {
+          "fsig": "interpreterKernelBridge.runCell",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxInterpreter",
+          "sanitizerIds": ["ext35a.js.interpreter"]
+        },
+        {
+          "fsig": "interpreterNotebookBridge.evaluateCell",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxInterpreter",
+          "sanitizerIds": ["ext35a.js.interpreter"]
+        },
+        {
+          "fsig": "interpreterSessionGateway.submitProgram",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxInterpreter",
+          "sanitizerIds": ["ext35a.js.interpreter"]
+        },
+        {
+          "fsig": "sandboxVolumeBridge.attachMount",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxMount",
+          "sanitizerIds": ["ext35a.js.mount"]
+        },
+        {
+          "fsig": "sandboxWorkspaceBridge.publishFile",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxMount",
+          "sanitizerIds": ["ext35a.js.mount"]
+        },
+        {
+          "fsig": "sandboxArtifactBridge.exportPath",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxMount",
+          "sanitizerIds": ["ext35a.js.mount"]
+        },
+        {
+          "fsig": "containerProcessBridge.startExec",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxContainer",
+          "sanitizerIds": ["ext35a.js.container"]
+        },
+        {
+          "fsig": "containerTaskBridge.launchProcess",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxContainer",
+          "sanitizerIds": ["ext35a.js.container"]
+        },
+        {
+          "fsig": "containerShellBridge.dispatchCommand",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxContainer",
+          "sanitizerIds": ["ext35a.js.container"]
+        },
+        {
+          "fsig": "dynamicExtensionBridge.importModule",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxPlugin",
+          "sanitizerIds": ["ext35a.js.plugin"]
+        },
+        {
+          "fsig": "pluginRuntimeBridge.activateDescriptor",
+          "argNum": -1,
+          "args": ["0"],
+          "attribute": "NodejsMcpSandboxPlugin",
+          "sanitizerIds": ["ext35a.js.plugin"]
+        },
+        {
+          "fsig": "sandboxPluginRegistry.installDescriptor",
+          "argNum": -1,
+          "args": ["1"],
+          "attribute": "NodejsMcpSandboxPlugin",
+          "sanitizerIds": ["ext35a.js.plugin"]
+        }
+      ]
+    },
+    "sanitizers": {
+      "FunctionCallSanitizer": [
+        {
+          "id": "ext35a.js.tool",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedToolInvocation",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35a.js.resource",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedResourceLocator",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35a.js.interpreter",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedInterpreterCell",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35a.js.mount",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedWorkspaceBinding",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35a.js.container",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedContainerExec",
+          "argNum": 1,
+          "args": ["0"]
+        },
+        {
+          "id": "ext35a.js.plugin",
+          "sanitizerType": "FunctionCallSanitizer",
+          "sanitizerScenario": "SANITIZER.FILTER_BY_FUNCTIONCALL",
+          "fsig": "mcpSandboxAuthorization.approvedPluginDescriptor",
+          "argNum": 1,
+          "args": ["0"]
+        }
+      ]
+    }
+  }
+]
