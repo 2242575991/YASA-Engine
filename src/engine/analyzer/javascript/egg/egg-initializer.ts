@@ -60,7 +60,7 @@ class EggInitializer extends JsInitializer {
       parent: leoric,
       sid: 'MysqlDriver',
     })
-    mysqlDriverClass.ast = { fdef: { type: 'ClassDefinition', body: [] } }
+    mysqlDriverClass.ast.fdef = { type: 'ClassDefinition', body: [] }
     const queryMethod = new ObjectValue(mysqlDriverClass.qid, {
       parent: mysqlDriverClass,
       sid: 'query',
@@ -74,7 +74,7 @@ class EggInitializer extends JsInitializer {
       parent: leoric,
       sid: 'Bone',
     })
-    boneClass.ast = { fdef: { type: 'ClassDefinition', body: [] } }
+    boneClass.ast.fdef = { type: 'ClassDefinition', body: [] }
     boneClass.setFieldValue('driver', mysqlDriverClass)
     leoric.setFieldValue('Bone', boneClass)
 
@@ -84,7 +84,7 @@ class EggInitializer extends JsInitializer {
       parent: leoric,
       sid: 'SequelizeBone',
     })
-    sequelizeBoneClass.ast = { fdef: { type: 'ClassDefinition', body: [] } }
+    sequelizeBoneClass.ast.fdef = { type: 'ClassDefinition', body: [] }
     sequelizeBoneClass.super = boneClass
     sequelizeBoneClass.setFieldValue('driver', mysqlDriverClass)
     leoric.setFieldValue('SequelizeBone', sequelizeBoneClass)
@@ -122,12 +122,12 @@ class EggInitializer extends JsInitializer {
    * @param configVal
    */
   static assignConfig(topScope: any, configVal: any) {
-    if (!configVal) return
-    // defensive
-    const { app } = topScope.value
-    if (!app) {
+    if (!topScope || !topScope.value || !configVal) return
+    // defensive: re-read app after initGlobalScope so app is never undefined
+    if (!topScope.value.app) {
       EggInitializer.initGlobalScope(topScope)
     }
+    const app = topScope.value.app
     const config = (topScope.value.config =
       topScope.value.config ||
       new ObjectValue(topScope.qid, {
@@ -139,7 +139,9 @@ class EggInitializer extends JsInitializer {
         config.members.set(key, value as any)
       }
     }
-    app.value.config = config
+    if (app?.value) {
+      app.value.config = config
+    }
   }
 
   /**
@@ -158,9 +160,10 @@ class EggInitializer extends JsInitializer {
    * @param scope
    */
   static resetInitVariables(scope: any) {
+    if (!scope?.value || typeof scope.value !== 'object') return
     for (const field of Object.keys(scope.value)) {
       const v = scope.value[field]
-      if (v.taint) v.taint.clearTrace()
+      if (v?.taint && typeof v.taint.clearTrace === 'function') v.taint.clearTrace()
     }
   }
 }

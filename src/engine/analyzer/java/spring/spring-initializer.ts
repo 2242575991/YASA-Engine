@@ -21,8 +21,8 @@ class SpringInitializer extends (JavaInitializer as any) {
     const springReferenceMap = new Map()
     const springServiceMap = new Map()
     /* SOFA 服务映射：unique-id → {ref, interfaceName}，interfaceName → [{uniqueId, ref}] */
-    const sofaServiceUniqueIdMap: Map<string, {ref: string, interfaceName: string}> = new Map()
-    const sofaServiceInterfaceMap: Map<string, Array<{uniqueId: string, ref: string}>> = new Map()
+    const sofaServiceUniqueIdMap: Map<string, { ref: string; interfaceName: string }> = new Map()
+    const sofaServiceInterfaceMap: Map<string, Array<{ uniqueId: string; ref: string }>> = new Map()
     topScope.spring = {
       beanMap,
       springReferenceMap,
@@ -31,11 +31,14 @@ class SpringInitializer extends (JavaInitializer as any) {
       sofaServiceInterfaceMap,
     }
     const xmlFiles = FileUtil.loadAllFileTextGlobby(['**/*.xml'], dir)
-    if (xmlFiles.length === 0) {
+    if (!Array.isArray(xmlFiles) || xmlFiles.length === 0) {
       return
     }
 
     for (const xmlFile of xmlFiles) {
+      if (!xmlFile || typeof xmlFile.content !== 'string') {
+        continue
+      }
       if (xmlFile.content.includes('<bean') || xmlFile.content.includes('<sofa:')) {
         try {
           // 创建 XML 解析器
@@ -51,7 +54,7 @@ class SpringInitializer extends (JavaInitializer as any) {
           const result = await parser.parseStringPromise(xmlFile.content)
 
           if (result == null) {
-            return
+            continue
           }
 
           // 提取信息
@@ -63,10 +66,11 @@ class SpringInitializer extends (JavaInitializer as any) {
             const beanArray = Array.isArray(beans) ? beans : [beans]
 
             beanArray.forEach((bean: any) => {
-              const id = bean.$?.ID || ''
-              const className = bean.$?.CLASS || ''
-              const initMethod = bean.$?.['INIT-METHOD'] || ''
-              const factoryMethod = bean.$?.['FACTORY-METHOD'] || ''
+              const id = bean?.$?.ID || bean?.$?.id || ''
+              const className = bean?.$?.CLASS || bean?.$?.class || ''
+              const initMethod = bean?.$?.['INIT-METHOD'] || bean?.$?.['init-method'] || ''
+              const factoryMethod = bean?.$?.['FACTORY-METHOD'] || bean?.$?.['factory-method'] || ''
+              if (!id) return
               beanMap.set(id, {
                 className,
                 initMethodName: initMethod,
@@ -78,12 +82,14 @@ class SpringInitializer extends (JavaInitializer as any) {
           if (springServices) {
             const springServiceArray = Array.isArray(springServices) ? springServices : [springServices]
             springServiceArray.forEach((springService: any) => {
-              const ref = springService.$?.REF || ''
-              const interfaceName = springService.$?.INTERFACE || ''
-              const uniqueId = springService.$?.['UNIQUE-ID'] || ''
-              springServiceMap.set(interfaceName, {
-                ref,
-              })
+              const ref = springService?.$?.REF || springService?.$?.ref || ''
+              const interfaceName = springService?.$?.INTERFACE || springService?.$?.interface || ''
+              const uniqueId = springService?.$?.['UNIQUE-ID'] || springService?.$?.['unique-id'] || ''
+              if (interfaceName) {
+                springServiceMap.set(interfaceName, {
+                  ref,
+                })
+              }
               /* 填充 SOFA unique-id 映射 */
               if (uniqueId) {
                 sofaServiceUniqueIdMap.set(uniqueId, { ref, interfaceName })
@@ -100,8 +106,9 @@ class SpringInitializer extends (JavaInitializer as any) {
           if (springReferences) {
             const springReferenceArray = Array.isArray(springReferences) ? springReferences : [springReferences]
             springReferenceArray.forEach((springReference: any) => {
-              const id = springReference.$?.ID || ''
-              const interfaceName = springReference.$?.INTERFACE || ''
+              const id = springReference?.$?.ID || springReference?.$?.id || ''
+              const interfaceName = springReference?.$?.INTERFACE || springReference?.$?.interface || ''
+              if (!id) return
               springReferenceMap.set(id, {
                 interfaceName,
               })
