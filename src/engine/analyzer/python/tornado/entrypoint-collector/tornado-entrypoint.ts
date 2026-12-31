@@ -1,5 +1,5 @@
 const { extractRelativePath } = require('../../../../../util/file-util')
-const { entryPointAndSourceAtSameTime } = require('../../../../../config')
+const config = require('../../../../../config')
 const { findSourceOfFuncParam } = require('../../common/entrypoint-collector/python-entrypoint-source')
 const EntryPoint = require('../../../common/entrypoint/entrypoint')
 const Constant = require('../../../../../util/constant')
@@ -68,7 +68,8 @@ function isBodyDerivedExpression(node: unknown, visited: Set<UastNode> = new Set
     return args.some((arg) => isBodyDerivedExpression(arg, visited)) || isBodyDerivedExpression(node.callee, visited)
   }
   if (node.type === 'MemberAccess') return isBodyDerivedExpression(node.object, visited)
-  if (node.type === 'AwaitExpression' || node.type === 'UnaryExpression') return isBodyDerivedExpression(node.argument, visited)
+  if (node.type === 'AwaitExpression' || node.type === 'UnaryExpression')
+    return isBodyDerivedExpression(node.argument, visited)
   if (node.type === 'BinaryExpression') {
     return isBodyDerivedExpression(node.left, visited) || isBodyDerivedExpression(node.right, visited)
   }
@@ -79,7 +80,11 @@ function isNestedScopeNode(node: UastNode): boolean {
   return ['FunctionDefinition', 'Lambda', 'LambdaExpression', 'ClassDefinition'].includes(node.type as string)
 }
 
-function collectMemberAccessReads(node: unknown, visit: (memberAccess: MemberAccessNode) => void, visited: Set<UastNode> = new Set()): void {
+function collectMemberAccessReads(
+  node: unknown,
+  visit: (memberAccess: MemberAccessNode) => void,
+  visited: Set<UastNode> = new Set()
+): void {
   if (!isUastNode(node) || visited.has(node)) return
   visited.add(node)
   if (isNestedScopeNode(node)) return
@@ -110,10 +115,20 @@ function getTopLevelPrepareStatements(body: unknown): unknown[] {
   return []
 }
 
+function getClassBodyMembers(classNode: any): any[] {
+  if (!classNode || typeof classNode !== 'object') return []
+  if (Array.isArray(classNode.body)) return classNode.body
+  if (hasType(classNode.body, 'ScopedStatement') && Array.isArray(classNode.body.body)) {
+    return classNode.body.body
+  }
+  return []
+}
+
 function registerPreparedBodyAttributeReads(classNode: ASTObject): void {
-  const classBody = Array.isArray(classNode.body) ? classNode.body : []
+  const classBody = getClassBodyMembers(classNode)
   const prepareMethod = classBody.find(
-    (member: unknown) => hasType(member, 'FunctionDefinition') && hasType(member.id, 'Identifier') && member.id.name === 'prepare'
+    (member: unknown) =>
+      hasType(member, 'FunctionDefinition') && hasType(member.id, 'Identifier') && member.id.name === 'prepare'
   )
   if (!prepareMethod) return
 
@@ -137,10 +152,10 @@ function registerPreparedBodyAttributeReads(classNode: ASTObject): void {
   }
 }
 
-// Tornado RequestHandler 基类名（同时识别 Identifier 与 MemberAccess 末端 property name）
-const TORNADO_HANDLER_BASE_NAMES = ['RequestHandler']
+// Tornado RequestHandler / WebSocketHandler 基类名（同时识别 Identifier 与 MemberAccess 末端 property name）
+const TORNADO_HANDLER_BASE_NAMES = ['RequestHandler', 'WebSocketHandler']
 
-// Tornado handler 暴露的 HTTP 方法 + 生命周期 hook（覆盖 source 入口；不含 initialize/__init__ 避免污染构造路径）
+// Tornado handler 暴露的 HTTP / WebSocket 方法 + 生命周期 hook（覆盖 source 入口；不含 initialize/__init__ 避免污染构造路径）
 const TORNADO_HTTP_METHODS = [
   'get',
   'post',
@@ -151,6 +166,8 @@ const TORNADO_HTTP_METHODS = [
   'options',
   'prepare',
   'on_finish',
+  'open',
+  'on_message',
 ]
 
 const MAX_INHERITANCE_DEPTH = 10
@@ -177,8 +194,9 @@ function extractSuperName(superNode: any): string | null {
  */
 function collectTopLevelClassDefinitions(ast: ASTObject): ClassInfo[] {
   const result: ClassInfo[] = []
-  const body = Array.isArray(ast.body) ? ast.body : []
+  const body = getClassBodyMembers(ast)
   for (const node of body) {
+    if (!node || typeof node !== 'object') continue
     if (node.type !== 'ClassDefinition' || !node.id?.name || !Array.isArray(node.supers)) continue
     const superNames: string[] = node.supers
       .map((s: any) => extractSuperName(s))
@@ -240,8 +258,9 @@ function registerHandlerMethods(
   entryPointArray: any[],
   entryPointSourceArray: any[]
 ): void {
-  const classBody = Array.isArray(classNode.body) ? classNode.body : []
+  const classBody = getClassBodyMembers(classNode)
   for (const member of classBody) {
+    if (!member || typeof member !== 'object') continue
     if (member.type !== 'FunctionDefinition' || !member.id?.name || !member.parameters) continue
     const methodName: string = member.id.name
     if (!TORNADO_HTTP_METHODS.includes(methodName)) continue
@@ -261,7 +280,7 @@ function registerHandlerMethods(
     }
     entryPointArray.push(entryPoint)
 
-    if (entryPointAndSourceAtSameTime) {
+    if (config.entryPointAndSourceAtSameTime) {
       const paramSourceArray = findSourceOfFuncParam(filename, methodName, member, null)
       if (paramSourceArray) {
         entryPointSourceArray.push(...paramSourceArray)

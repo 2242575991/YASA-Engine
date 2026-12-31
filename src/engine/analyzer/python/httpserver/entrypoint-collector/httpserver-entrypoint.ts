@@ -55,6 +55,25 @@ interface ClassInfo {
   superNames: string[]
 }
 
+function extractSuperName(superNode: any): string | null {
+  if (!superNode || typeof superNode !== 'object') return null
+  if (superNode.type === 'Identifier' && typeof superNode.name === 'string') {
+    return superNode.name
+  }
+  if (superNode.type === 'MemberAccess' && typeof superNode.property?.name === 'string') {
+    return superNode.property.name
+  }
+  return null
+}
+
+function getContainerStatements(body: any): any[] {
+  if (Array.isArray(body)) return body
+  if (body && typeof body === 'object' && body.type === 'ScopedStatement' && Array.isArray(body.body)) {
+    return body.body
+  }
+  return []
+}
+
 /**
  * 递归从 AST 节点中收集所有 ClassDefinition（含嵌套在函数/类内的定义）
  */
@@ -72,11 +91,11 @@ function collectAllClassDefinitions(node: any, result: ClassInfo[]): void {
     const className: string | undefined = node.id?.name
     if (className && Array.isArray(node.supers)) {
       const superNames: string[] = node.supers
-        .filter((s: any) => s.type === 'Identifier' && s.name)
-        .map((s: any) => s.name as string)
+        .map((s: any) => extractSuperName(s))
+        .filter((n: string | null): n is string => n !== null)
       result.push({ node, className, superNames })
     }
-    if (Array.isArray(node.body)) {
+    if (node.body) {
       collectAllClassDefinitions(node.body, result)
     }
     return
@@ -136,8 +155,8 @@ export function isHttpHandlerClass(cls: any): boolean {
   const cdef = cls.ast?.cdef || cls.ast?.node
   if (!cdef || cdef.type !== 'ClassDefinition') return false
   const supers: string[] = (cdef.supers || [])
-    .filter((s: any) => s.type === 'Identifier' && s.name)
-    .map((s: any) => s.name as string)
+    .map((s: any) => extractSuperName(s))
+    .filter((n: string | null): n is string => n !== null)
   // 直接继承检查（不需要全局继承图，只检查直接父类）
   return supers.some((s) => HTTP_HANDLER_BASE_NAMES.includes(s))
 }
@@ -156,7 +175,10 @@ export function findFilesWithHttpHandlers(filenameAstObj: FilenameAstMap, dir: s
     collectAllClassDefinitions(ast, allClasses)
     const inheritanceMap = buildInheritanceMapFromClasses(allClasses)
 
-    const hasHttpHandler = allClasses.some(({ className }) => isHttpHandlerSubclass(className, inheritanceMap))
+    const hasHttpHandler = allClasses.some(
+      ({ className }) =>
+        !HTTP_HANDLER_BASE_NAMES.includes(className) && isHttpHandlerSubclass(className, inheritanceMap)
+    )
     if (hasHttpHandler) {
       result.push(filename)
     }
@@ -189,12 +211,13 @@ function isHttpServerSubclass(
  */
 function collectTopLevelClassDefinitions(ast: ASTObject): ClassInfo[] {
   const result: ClassInfo[] = []
-  const body = Array.isArray(ast.body) ? ast.body : []
+  const body = getContainerStatements(ast.body)
   for (const node of body) {
+    if (!node || typeof node !== 'object') continue
     if (node.type === 'ClassDefinition' && node.id?.name && Array.isArray(node.supers)) {
       const superNames: string[] = node.supers
-        .filter((s: any) => s.type === 'Identifier' && s.name)
-        .map((s: any) => s.name as string)
+        .map((s: any) => extractSuperName(s))
+        .filter((n: string | null): n is string => n !== null)
       result.push({ node, className: node.id.name, superNames })
     }
   }
@@ -245,9 +268,10 @@ export function findHttpServerEntryPointAndSource(
         httpServerEntryPointArray.push(entryPoint)
       }
 
-      if (!isHttpHandlerSubclass(className, inheritanceMap)) continue
-      const classBody = Array.isArray(node.body) ? node.body : []
+      if (HTTP_HANDLER_BASE_NAMES.includes(className) || !isHttpHandlerSubclass(className, inheritanceMap)) continue
+      const classBody = getContainerStatements(node.body)
       for (const member of classBody) {
+        if (!member || typeof member !== 'object') continue
         if (member.type !== 'FunctionDefinition' || !member.id?.name) continue
         const methodName: string = member.id.name
         if (!HTTP_HANDLER_METHODS.includes(methodName)) continue
@@ -260,7 +284,6 @@ export function findHttpServerEntryPointAndSource(
         entryPoint.funcLocStart = member.loc?.start?.line as number | undefined
         entryPoint.funcLocEnd = member.loc?.end?.line as number | undefined
         httpServerEntryPointArray.push(entryPoint)
-
       }
     }
   }
