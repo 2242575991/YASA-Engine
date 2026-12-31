@@ -71,20 +71,24 @@ function toStringID(node: any, visited: VisitedMap): string | undefined {
       if (node.isPrefix) return node.operator + toStringIDCached(node.subExpression, visited)
       return toStringIDCached(node.subExpression, visited) + node.operator
     case 'TupleExpression': {
-      const sub_ids = node.elements.map((x: any) => toStringIDCached(x, visited))
+      const elements = Array.isArray(node.elements) ? node.elements : []
+      const sub_ids = elements.map((x: any) => toStringIDCached(x, visited))
       const sid = sub_ids.join(',')
       return `<${sid}>`
     }
     case 'CallExpression': {
-      const id = toStringIDCached(node.callee, visited)
-      const sub_ids = node.arguments.map((x: any) => toStringIDCached(x, visited))
+      const id = toStringIDCached(node.callee, visited) ?? ''
+      const args = Array.isArray(node.arguments) ? node.arguments : []
+      const sub_ids = args.map((x: any) => toStringIDCached(x, visited))
       const sid = sub_ids.join(',')
       return `${id}(${sid})`
     }
     case 'NewExpression': {
-      const sub_ids = node.arguments.map((x: any) => toStringIDCached(x, visited))
+      const args = Array.isArray(node.arguments) ? node.arguments : []
+      const sub_ids = args.map((x: any) => toStringIDCached(x, visited))
       const sid = sub_ids.join(',')
-      return `new ${node.callee.name}(${sid})`
+      const calleeId = node.callee?.name || toStringIDCached(node.callee, visited) || ''
+      return `new ${calleeId}(${sid})`
     }
   }
 
@@ -92,7 +96,10 @@ function toStringID(node: any, visited: VisitedMap): string | undefined {
     case 'object': {
       let { parent } = node
       let { sid } = node
+      const seenParents = new Set<any>([node])
       while (parent && parent.vtype !== 'scope' && parent.vtype !== 'fclos' && !parent.type) {
+        if (seenParents.has(parent)) break
+        seenParents.add(parent)
         sid = `${toStringIDCached(parent, visited)}.${sid}`
         parent = parent.parent
       }
@@ -101,20 +108,21 @@ function toStringID(node: any, visited: VisitedMap): string | undefined {
     }
     case 'union': {
       let id = '{'
-      for (const val of node.value) {
-        id += `${toStringIDCached(val, visited)}|`
+      if (node.value && typeof node.value[Symbol.iterator] === 'function') {
+        for (const val of node.value) {
+          id += `${toStringIDCached(val, visited)}|`
+        }
       }
       id += '}'
       return id
     }
     case 'BVT': {
       let id = 'bvt{'
-      for (const x in node.children) {
-        const child = node.children[x]
-        // if (child.vtype === 'union')
-        //     continue;
-        // else
-        id += `${toStringIDCached(child, visited)},`
+      if (node.children && typeof node.children === 'object') {
+        for (const x of Object.keys(node.children)) {
+          const child = node.children[x]
+          id += `${toStringIDCached(child, visited)},`
+        }
       }
       id += '}'
       return id
