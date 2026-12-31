@@ -56,7 +56,21 @@ const moduleCandidatesCache = new Map<string, string[]>()
  * @param fileList
  */
 function getFileListHash(fileList: string[]): string {
-  return `${fileList.length}_${fileList[0] || ''}_${fileList[fileList.length - 1] || ''}`
+  let h1 = 0x811c9dc5
+  let h2 = 5381
+  for (let i = 0; i < fileList.length; i++) {
+    const s = fileList[i] || ''
+    for (let j = 0; j < s.length; j++) {
+      const ch = s.charCodeAt(j)
+      h1 ^= ch
+      h1 = Math.imul(h1, 0x01000193)
+      h2 = (Math.imul(h2, 33) ^ ch) | 0
+    }
+    h1 ^= 0x7c
+    h1 = Math.imul(h1, 0x01000193)
+    h2 = (Math.imul(h2, 33) ^ 0x7c) | 0
+  }
+  return `${fileList.length}_${h1 >>> 0}_${h2 >>> 0}`
 }
 
 /**
@@ -241,7 +255,7 @@ function buildSearchPaths(sourceFile: string, fileList: string[], projectRoot: s
       const initFile = path.normalize(path.join(dir, '__init__.py'))
       const inFileList = fileExists(fileList, initFile)
       // 磁盘兜底：fileList 之外的 __init__.py 用 fs.existsSync 探测，只推进 topPkgDir 不加入 searchPaths
-      const onDiskOnly = !inFileList && (fs.existsSync && fs.existsSync(initFile))
+      const onDiskOnly = !inFileList && fs.existsSync && fs.existsSync(initFile)
       const hasInit = inFileList || onDiskOnly
 
       // 从包内（有 __init__.py）跨到包外（无 __init__.py），
@@ -411,10 +425,8 @@ function getAllAbsoluteImportCandidates(
     return candidates
   }
 
-  if (!fileListCache) {
-    const root = findProjectRoot(fileList, Config.maindir || process.cwd())
-    ensureFileListCache(fileList, root)
-  }
+  const root = findProjectRoot(fileList, Config.maindir || process.cwd())
+  ensureFileListCache(fileList, root)
 
   for (const searchPath of searchPaths) {
     candidates.push(...buildModuleCandidates(searchPath, modulePath, fileList, fieldName))
@@ -453,35 +465,23 @@ const resolveRelativeTarget = (
     dotIndex++
   }
 
-  // 计算目标目录
+  // 计算目标目录（兼容 Windows 盘符根如 C:\ 与 POSIX 根 /）
   let targetDir = currentDir
   if (upLevels > 1) {
     const levelsToGoUp = upLevels - 1
-    const normalizedDir = path.normalize(currentDir)
-    const isAbsolute = path.isAbsolute(normalizedDir)
-    const parts = normalizedDir.split(path.sep).filter((p: string) => p !== '')
-
-    const targetLevel = parts.length - levelsToGoUp
-
-    if (targetLevel < 0) {
-      return { targetDir: null, modulePath: '', invalid: true }
-    }
-
-    if (targetLevel === 0) {
-      targetDir = isAbsolute ? path.sep : '.'
-    } else {
-      const targetParts = parts.slice(0, targetLevel)
-      if (isAbsolute) {
-        targetDir = path.sep + targetParts.join(path.sep)
-      } else {
-        targetDir = targetParts.join(path.sep) || '.'
+    let cursor = path.normalize(currentDir)
+    const isRelCursor = !path.isAbsolute(cursor)
+    for (let i = 0; i < levelsToGoUp; i++) {
+      if (isRelCursor && (cursor === '.' || cursor === '')) {
+        return { targetDir: null, modulePath: '', invalid: true }
       }
+      const parentDir = path.dirname(cursor)
+      if (parentDir === cursor) {
+        return { targetDir: null, modulePath: '', invalid: true }
+      }
+      cursor = parentDir
     }
-
-    const normalizedTarget = path.normalize(targetDir)
-    if (normalizedTarget === normalizedDir && levelsToGoUp > 0) {
-      return { targetDir: null, modulePath: '', invalid: true }
-    }
+    targetDir = cursor
   }
 
   if (dotIndex > 0) {
@@ -521,10 +521,8 @@ function getAllRelativeImportCandidates(
     return candidates
   }
 
-  if (!fileListCache) {
-    const root = findProjectRoot(fileList, Config.maindir || process.cwd())
-    ensureFileListCache(fileList, root)
-  }
+  const root = findProjectRoot(fileList, Config.maindir || path.dirname(currentFile))
+  ensureFileListCache(fileList, root)
 
   const { targetDir, modulePath: parsedModulePath, invalid } = resolveRelativeTarget(relativePath, currentFile)
   if (invalid || !targetDir) {
@@ -566,6 +564,9 @@ function resolveRelativeImport(
   if (!relativePath || !currentFile || !fileList) {
     return null
   }
+
+  const root = findProjectRoot(fileList, Config.maindir || path.dirname(currentFile))
+  ensureFileListCache(fileList, root)
 
   const { targetDir, modulePath: parsedModulePath, invalid } = resolveRelativeTarget(relativePath, currentFile)
   if (invalid || !targetDir) {
