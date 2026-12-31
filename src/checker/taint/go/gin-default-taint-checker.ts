@@ -19,6 +19,55 @@ const TaintOutputStrategyGinDefault = require('../../common/output/taint-output-
 
 const TAINT_TAG_NAME_GIN_DEFAULT = 'GO_INPUT'
 
+function normalizeRelPath(p: unknown): string {
+  if (typeof p !== 'string') return ''
+  return p
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .replace(/^\/+/, '')
+}
+
+function matchesEntrypointFilePath(sourcefile: unknown, maindirPrefix: unknown, targetPath: unknown): boolean {
+  if (typeof sourcefile !== 'string' || typeof targetPath !== 'string' || !targetPath) {
+    return false
+  }
+  const normSource = sourcefile.replace(/\\/g, '/')
+  const normTarget = normalizeRelPath(targetPath)
+  if (!normTarget) return false
+  const extracted = normalizeRelPath(FileUtil.extractAfterSubstring(sourcefile, maindirPrefix))
+  return extracted === normTarget || normSource === normTarget || normSource.endsWith(`/${normTarget}`)
+}
+
+function mergeUniqueRuleList(existing: any, incoming: any[]): any[] {
+  const baseList = Array.isArray(existing) ? existing : existing ? [existing] : []
+  const combined = [...baseList, ...incoming.filter(Boolean)]
+  const seen = new Set<string>()
+  const deduped: any[] = []
+  for (const item of combined) {
+    const key = JSON.stringify(item)
+    if (!seen.has(key)) {
+      seen.add(key)
+      deduped.push(item)
+    }
+  }
+  return deduped
+}
+
+function pushUniqueEntryPoint(targetList: any[], ep: any): void {
+  if (!ep) return
+  const epSym = ep.entryPointSymVal
+  const exists = targetList.some(
+    (existing) =>
+      existing &&
+      existing.entryPointSymVal === epSym &&
+      existing.functionName === ep.functionName &&
+      existing.filePath === ep.filePath
+  )
+  if (!exists) {
+    targetList.push(ep)
+  }
+}
+
 /**
  * Gin taint_flow checker
  */
@@ -40,6 +89,11 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
     const { topScope } = analyzer
     this.prepareEntryPoints(analyzer, topScope)
     this.addSourceTagForSourceScope(TAINT_TAG_NAME_GIN_DEFAULT, this.sourceScope.value)
@@ -56,7 +110,10 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const taintSource = this.checkerRuleConfigContent.sources?.TaintSource
+    void analyzer
+    void state
+    if (!info) return
+    const taintSource = this.checkerRuleConfigContent?.sources?.TaintSource
 
     IntroduceTaint.introduceTaintAtMemberAccess(info.res, node, scope, taintSource)
   }
@@ -68,7 +125,11 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param topScope
    */
   prepareEntryPoints(analyzer: any, topScope: any) {
-    const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent || {}
+    if (!analyzer) return
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    analyzer.ruleEntrypoints = analyzer.ruleEntrypoints || []
+    const packageRoot = topScope?.context?.packages
+    const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent
 
     const {
       TaintSource: TaintSourceRules,
@@ -76,64 +137,69 @@ class GinDefaultTaintChecker extends TaintChecker {
       FuncCallReturnValueTaintSource: FuncCallReturnValueTaintSourceRules,
     } = ruleConfigSources || {}
 
-    if (Config.entryPointMode !== 'SELF_COLLECT') {
-      // 添加rule_config中的route入口
+    if (Config.entryPointMode !== 'SELF_COLLECT' && packageRoot) {
       if (!_.isEmpty(ruleConfigEntryPoints)) {
         for (const entrypoint of ruleConfigEntryPoints) {
+          if (!entrypoint || !entrypoint.filePath || !entrypoint.functionName) continue
           let entryPointSymVal
           if (entrypoint.funcReceiverType) {
             entryPointSymVal = AstUtil.satisfy(
-              topScope.context.packages,
+              packageRoot,
               (n: any) =>
-                n.vtype === 'fclos' &&
-                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
+                n?.vtype === 'fclos' &&
+                matchesEntrypointFilePath(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix, entrypoint.filePath) &&
                 n?.parent?.ast?.node?.type === 'ClassDefinition' &&
                 n?.parent?.ast?.node?.id?.name === entrypoint.funcReceiverType &&
-                n?.ast?.node?.id.name === entrypoint.functionName,
-              (node: any, prop: any) => prop === '_field',
+                n?.ast?.node?.id?.name === entrypoint.functionName,
+              (_node: any, prop: any) => prop === '_field',
               null,
-              false
+              true
             )
           } else {
             entryPointSymVal = AstUtil.satisfy(
-              topScope.context.packages,
+              packageRoot,
               (n: any) =>
-                n.vtype === 'fclos' &&
-                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
-                n?.ast?.node?.id.name === entrypoint.functionName,
-              (node: any, prop: any) => prop === '_field',
+                n?.vtype === 'fclos' &&
+                matchesEntrypointFilePath(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix, entrypoint.filePath) &&
+                n?.ast?.node?.id?.name === entrypoint.functionName,
+              (_node: any, prop: any) => prop === '_field',
               null,
-              false
+              true
             )
           }
           if (_.isEmpty(entryPointSymVal)) {
             continue
           }
-          if (Array.isArray(entryPointSymVal)) {
-            entryPointSymVal = _.uniqBy(entryPointSymVal, (value: any) => value.ast.fdef)
-          } else {
-            entryPointSymVal = [entryPointSymVal]
-          }
+          const matchedSyms = Array.isArray(entryPointSymVal)
+            ? _.uniqBy(entryPointSymVal, (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value)
+            : [entryPointSymVal]
 
-          const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
-          entryPoint.scopeVal = entryPointSymVal[0].parent
-          entryPoint.argValues = []
-          entryPoint.functionName = entrypoint.functionName
-          entryPoint.filePath = entrypoint.filePath
-          entryPoint.attribute = entrypoint.attribute
-          entryPoint.packageName = entrypoint.packageName
-          entryPoint.entryPointSymVal = entryPointSymVal[0]
-          analyzer.ruleEntrypoints.push(entryPoint)
+          for (const sym of matchedSyms) {
+            if (!sym) continue
+            const entryPoint = new EntryPoint(Constant.ENGIN_START_FUNCALL)
+            entryPoint.scopeVal = sym.parent
+            entryPoint.argValues = []
+            entryPoint.functionName = entrypoint.functionName
+            entryPoint.filePath = entrypoint.filePath
+            entryPoint.attribute = entrypoint.attribute
+            entryPoint.packageName = entrypoint.packageName
+            entryPoint.funcReceiverType = sym.funcReceiverType || entrypoint.funcReceiverType
+            entryPoint.entryPointSymVal = sym
+            pushUniqueEntryPoint(analyzer.ruleEntrypoints, entryPoint)
+          }
         }
       }
     }
-    if (Config.entryPointMode !== 'ONLY_CUSTOM') {
-      const ginDefaultEntrypoint = GinEntryPoint.getGinDefaultEntrypoint(topScope.context.packages)
-      analyzer.ruleEntrypoints.push(...ginDefaultEntrypoint)
+    if (Config.entryPointMode !== 'ONLY_CUSTOM' && packageRoot) {
+      const ginDefaultEntrypoint = GinEntryPoint.getGinDefaultEntrypoint(packageRoot)
+      if (Array.isArray(ginDefaultEntrypoint)) {
+        for (const ep of ginDefaultEntrypoint) {
+          pushUniqueEntryPoint(analyzer.ruleEntrypoints, ep)
+        }
+      }
 
-      // 添加source
       const { TaintSource, FuncCallArgTaintSource, FuncCallReturnValueTaintSource } =
-        GinEntryPoint.getGinEntryPointAndSource(topScope.context.packages)
+        GinEntryPoint.getGinEntryPointAndSource(packageRoot) || {}
 
       if (
         _.isEmpty(TaintSource) &&
@@ -147,39 +213,28 @@ class GinDefaultTaintChecker extends TaintChecker {
         return
       }
 
-      if (!_.isEmpty(TaintSource)) {
+      if (Array.isArray(TaintSource) && !_.isEmpty(TaintSource)) {
         this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-        this.checkerRuleConfigContent.sources.TaintSource = this.checkerRuleConfigContent.sources.TaintSource || []
-        this.checkerRuleConfigContent.sources.TaintSource = Array.isArray(
-          this.checkerRuleConfigContent.sources.TaintSource
+        this.checkerRuleConfigContent.sources.TaintSource = mergeUniqueRuleList(
+          this.checkerRuleConfigContent.sources.TaintSource,
+          TaintSource
         )
-          ? this.checkerRuleConfigContent.sources.TaintSource
-          : [this.checkerRuleConfigContent.sources.TaintSource]
-        this.checkerRuleConfigContent.sources.TaintSource.push(...TaintSource)
       }
 
-      if (!_.isEmpty(FuncCallArgTaintSource)) {
+      if (Array.isArray(FuncCallArgTaintSource) && !_.isEmpty(FuncCallArgTaintSource)) {
         this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-        this.checkerRuleConfigContent.sources.FuncCallArgTaintSource =
-          this.checkerRuleConfigContent.sources.FuncCallArgTaintSource || []
-        this.checkerRuleConfigContent.sources.FuncCallArgTaintSource = Array.isArray(
-          this.checkerRuleConfigContent.sources.FuncCallArgTaintSource
+        this.checkerRuleConfigContent.sources.FuncCallArgTaintSource = mergeUniqueRuleList(
+          this.checkerRuleConfigContent.sources.FuncCallArgTaintSource,
+          FuncCallArgTaintSource
         )
-          ? this.checkerRuleConfigContent.sources.FuncCallArgTaintSource
-          : [this.checkerRuleConfigContent.sources.FuncCallArgTaintSource]
-        this.checkerRuleConfigContent.sources.FuncCallArgTaintSource.push(...FuncCallArgTaintSource)
       }
 
-      if (!_.isEmpty(FuncCallReturnValueTaintSource)) {
+      if (Array.isArray(FuncCallReturnValueTaintSource) && !_.isEmpty(FuncCallReturnValueTaintSource)) {
         this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource =
-          this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource || []
-        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource = Array.isArray(
-          this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource
+        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource = mergeUniqueRuleList(
+          this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource,
+          FuncCallReturnValueTaintSource
         )
-          ? this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource
-          : [this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource]
-        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource.push(...FuncCallReturnValueTaintSource)
       }
     }
   }
@@ -193,6 +248,11 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtFunctionDefinition(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void node
+    void state
+    if (!info?.fclos) return
     CommonUtil.fillSourceScope(info.fclos, this.sourceScope)
   }
 
@@ -205,13 +265,16 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
+    if (!info || !node) return
     const { fclos, callInfo } = info
-    const calleeObject = fclos.object
+    const calleeObject = fclos?.object
     this.checkByNameAndClassMatch(node, fclos, callInfo, scope, state, analyzer)
-    const funcCallArgTaintSource = this.checkerRuleConfigContent.sources?.FuncCallArgTaintSource
-    IntroduceTaint.introduceFuncArgTaintByRuleConfig(calleeObject, node, callInfo, funcCallArgTaintSource)
+    const funcCallArgTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallArgTaintSource
+    if (calleeObject) {
+      IntroduceTaint.introduceFuncArgTaintByRuleConfig(calleeObject, node, callInfo, funcCallArgTaintSource)
+    }
 
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
+    if (Config.entryPointMode === 'ONLY_CUSTOM' || !analyzer) return
     const argvalues = getLegacyArgValues(callInfo)
     this.collectRouteRegistry(node, calleeObject, argvalues, scope, analyzer)
   }
@@ -226,6 +289,7 @@ class GinDefaultTaintChecker extends TaintChecker {
    */
   collectRouteRegistry(callExpNode: any, calleeObject: any, argValues: any, scope: any, analyzer: any) {
     if (
+      !analyzer ||
       !callExpNode ||
       !callExpNode.callee ||
       callExpNode.callee.type !== 'MemberAccess' ||
@@ -237,9 +301,10 @@ class GinDefaultTaintChecker extends TaintChecker {
       return null
     const routeFCloses = GinEntryPoint.collectRouteRegistry(callExpNode, calleeObject, argValues, scope)
     if (routeFCloses) {
+      analyzer.entryPoints = analyzer.entryPoints || []
       for (const routeFClos of routeFCloses) {
         const entryPoint = completeEntryPoint(routeFClos)
-        analyzer.entryPoints.push(entryPoint)
+        pushUniqueEntryPoint(analyzer.entryPoints, entryPoint)
       }
     }
   }
@@ -253,8 +318,12 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void state
+    if (!info) return
     const { fclos, ret } = info
-    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent.sources?.FuncCallReturnValueTaintSource
+    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallReturnValueTaintSource
     IntroduceTaint.introduceTaintAtFuncCallReturnValue(fclos, node, ret, funcCallReturnValueTaintSource)
   }
 
@@ -267,27 +336,38 @@ class GinDefaultTaintChecker extends TaintChecker {
    * @param info
    */
   triggerAtSymbolInterpretOfEntryPointAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
-    if (info?.entryPoint.functionName === 'main') GinEntryPoint.clearProcessedRouteRegistry()
+    void analyzer
+    void scope
+    void node
+    void state
+    if (info?.entryPoint?.functionName === 'main') GinEntryPoint.clearProcessedRouteRegistry()
   }
 
   /**
    * check if sink or not by name and class
    * @param node
    * @param fclos
-   * @param argvalues
+   * @param callInfo
    * @param scope
    * @param state
+   * @param analyzer
    */
-  checkByNameAndClassMatch(node: any, fclos: any, callInfo: CallInfo | undefined, scope: any, state?: any, analyzer?: any) {
-    if (fclos === undefined) {
+  checkByNameAndClassMatch(
+    node: any,
+    fclos: any,
+    callInfo: CallInfo | undefined,
+    scope: any,
+    state?: any,
+    analyzer?: any
+  ) {
+    if (!node || fclos === undefined) {
       return
     }
-    const rules = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
+    const rules = this.checkerRuleConfigContent?.sinks?.FuncCallTaintSink
 
-    if (!rules || !callInfo) return
-    let rule = matchSinkAtFuncCallWithCalleeType(node, fclos, rules, scope, callInfo, analyzer)
-    rule = rule.length > 0 ? rule[0] : null
-    if (rule) {
+    if (!Array.isArray(rules) || rules.length === 0 || !callInfo) return
+    const matchedRules = matchSinkAtFuncCallWithCalleeType(node, fclos, rules, scope, callInfo, analyzer)
+    for (const rule of Array.isArray(matchedRules) ? matchedRules : []) {
       const args = BasicRuleHandler.prepareArgs(callInfo, fclos, rule)
       const sanitizers = SanitizerChecker.findSanitizerByIds(rule.sanitizerIds)
       const ndResultWithMatchedSanitizerTagsArray = SanitizerChecker.findTagAndMatchedSanitizer(
@@ -323,7 +403,6 @@ class GinDefaultTaintChecker extends TaintChecker {
           if (!TaintOutputStrategyGinDefault.isNewFinding(this.resultManager, taintFlowFinding)) continue
           this.resultManager.newFinding(taintFlowFinding, TaintOutputStrategyGinDefault.outputStrategyId)
         }
-        return true
       }
     }
   }

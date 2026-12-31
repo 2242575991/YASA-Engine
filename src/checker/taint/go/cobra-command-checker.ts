@@ -14,7 +14,6 @@ import type {
   VariableDeclaration,
 } from '../../../types/uast'
 
-const _ = require('lodash')
 const completeEntryPoint = require('../common-kit/entry-points-util')
 const config = require('../../../config')
 const Checker = require('../../common/checker')
@@ -115,7 +114,9 @@ function isCobraCommandValue(value: unknown): boolean {
 
 function resolveReceiverValue(analyzer: unknown, scope: unknown, node: unknown, state: unknown): unknown {
   const receiverNode = getMemberReceiver(node)
-  const processInstruction = (analyzer as { processInstruction?: (scope: unknown, node: unknown, state: unknown) => unknown } | undefined)?.processInstruction
+  const processInstruction = (
+    analyzer as { processInstruction?: (scope: unknown, node: unknown, state: unknown) => unknown } | undefined
+  )?.processInstruction
   if (!receiverNode || typeof processInstruction !== 'function') return undefined
   return processInstruction.call(analyzer, scope, receiverNode, state)
 }
@@ -165,12 +166,13 @@ function expandFactoryStatements(statement: Node): Node[] {
   return result
 }
 
-function isFunctionReturningCobraCommand(node: GoFunctionDefinition): boolean {
+function isFunctionReturningCobraCommand(node: GoFunctionDefinition | undefined): boolean {
+  if (!node) return false
   return isCobraCommandType(node.returnType ?? node.varType)
 }
 
-function collectCobraFactoryActions(node: GoFunctionDefinition): CobraFactoryAction[] {
-  if (!isFunctionReturningCobraCommand(node)) return []
+function collectCobraFactoryActions(node: GoFunctionDefinition | undefined): CobraFactoryAction[] {
+  if (!node || !isFunctionReturningCobraCommand(node)) return []
 
   const commandVars = new Set<string>()
   const returnedVars = new Set<string>()
@@ -178,43 +180,47 @@ function collectCobraFactoryActions(node: GoFunctionDefinition): CobraFactoryAct
   collectReturnedIdentifiers(node, returnedVars)
 
   const actions: CobraFactoryAction[] = []
-  getStatementList(node).flatMap(expandFactoryStatements).forEach((statement) => {
-    if (isVariableDeclaration(statement) && isCobraCommandNewExpression(statement.init)) {
-      const varName = getAssignedName(statement.id)
-      if (varName) commandVars.add(varName)
-      return
-    }
+  getStatementList(node)
+    .flatMap(expandFactoryStatements)
+    .forEach((statement) => {
+      if (isVariableDeclaration(statement) && isCobraCommandNewExpression(statement.init)) {
+        const varName = getAssignedName(statement.id)
+        if (varName) commandVars.add(varName)
+        return
+      }
 
-    if (isVariableDeclaration(statement) && isReferenceExpression(statement.init)) {
-      const aliasName = getAssignedName(statement.id)
-      const aliasTargets = hasSequenceArgument(statement.init)
-        ? statement.init.argument.expressions
-          .filter((expression) => isVariableDeclaration(expression) && isCobraCommandNewExpression(expression.init))
-          .map((expression) => getAssignedName((expression as VariableDeclaration).id))
-          .filter((name): name is string => typeof name === 'string')
-        : []
-      if (aliasName && aliasTargets.length > 0) aliases.set(aliasName, new Set(aliasTargets))
-      return
-    }
+      if (isVariableDeclaration(statement) && isReferenceExpression(statement.init)) {
+        const aliasName = getAssignedName(statement.id)
+        const aliasTargets = hasSequenceArgument(statement.init)
+          ? statement.init.argument.expressions
+              .filter((expression) => isVariableDeclaration(expression) && isCobraCommandNewExpression(expression.init))
+              .map((expression) => getAssignedName((expression as VariableDeclaration).id))
+              .filter((name): name is string => typeof name === 'string')
+          : []
+        if (aliasName && aliasTargets.length > 0) aliases.set(aliasName, new Set(aliasTargets))
+        return
+      }
 
-    if (!isAssignmentExpression(statement) || !isFunctionDefinition(statement.right)) return
-    const receiverName = getAssignedName(getMemberReceiver(statement.left))
-    const action = getMemberPropertyName(statement.left)
-    if (!receiverName || !action || !cobraActions.includes(action)) return
-    if (returnedVars.size > 0) {
-      const receiverIsReturned = returnedVars.has(receiverName)
-      const receiverAliasReturned = [...aliases.entries()].some(([alias, targets]) => returnedVars.has(alias) && targets.has(receiverName))
-      if (!receiverIsReturned && !receiverAliasReturned) return
-    }
-    if (!commandVars.has(receiverName)) return
-    actions.push({ action, fdef: statement.right })
-  })
+      if (!isAssignmentExpression(statement) || !isFunctionDefinition(statement.right)) return
+      const receiverName = getAssignedName(getMemberReceiver(statement.left))
+      const action = getMemberPropertyName(statement.left)
+      if (!receiverName || !action || !cobraActions.includes(action)) return
+      if (returnedVars.size > 0) {
+        const receiverIsReturned = returnedVars.has(receiverName)
+        const receiverAliasReturned = [...aliases.entries()].some(
+          ([alias, targets]) => returnedVars.has(alias) && targets.has(receiverName)
+        )
+        if (!receiverIsReturned && !receiverAliasReturned) return
+      }
+      if (!commandVars.has(receiverName)) return
+      actions.push({ action, fdef: statement.right })
+    })
 
   return actions
 }
 
 /**
- * cobra.Command bulitIn checker
+ * cobra.Command builtIn checker
  * 为第三方库方法cobra.command做建模，添加entryPoints
  */
 class cobraCommandChecker extends Checker {
@@ -237,9 +243,9 @@ class cobraCommandChecker extends Checker {
    * @param fClos
    */
   ifIgnoreEntryPoint(fClos: any): boolean {
-    if (!fClos.ast.fdef?.loc) return true
-    // todo：this.func{call this.f1()}，this.f1依赖于this的符号值，但注册this.func时，目前的hash无法反映不同this符号值的区别，如alarm_center/pkg/app/app.go的#173行
-    const hash = JSON.stringify(fClos.ast.fdef.loc)
+    const loc = fClos?.ast?.fdef?.loc ?? fClos?.ast?.node?.loc
+    if (!loc) return true
+    const hash = JSON.stringify(loc)
     if (processedBuiltInRegistry.has(hash)) return true
     processedBuiltInRegistry.add(hash)
     return false
@@ -248,23 +254,27 @@ class cobraCommandChecker extends Checker {
   /**
    *
    * @param analyzer
-   * @param node
    * @param scope
+   * @param node
    * @param state
    * @param info
    */
   triggerAtVariableDeclaration(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void scope
+    void node
+    void state
+    if (!analyzer || !info || config.entryPointMode === 'ONLY_CUSTOM') return
     const { initVal } = info
-    if (config.entryPointMode === 'ONLY_CUSTOM') return
-    if (!cobraCommandQid.test(initVal?.qid) || !initVal.members || initVal.members.size === 0) return
+    if (!cobraCommandQid.test(initVal?.qid) || !initVal?.members || initVal.members.size === 0) return
     const initField = initVal.value
+    if (!initField || typeof initField !== 'object') return
 
     const preEntryPoints: EntryPoint[] = []
     const postEntryPoints: EntryPoint[] = []
 
     const processActions = (actions: string[], targetEntryPoints: EntryPoint[]) => {
       actions.forEach((action: string) => {
-        if (initField.hasOwnProperty(action) && initField[action]?.vtype === 'fclos') {
+        if (Object.prototype.hasOwnProperty.call(initField, action) && initField[action]?.vtype === 'fclos') {
           const ep = initField[action]
           if (this.ifIgnoreEntryPoint(ep)) return
           targetEntryPoints.push(completeEntryPoint(ep, true))
@@ -273,6 +283,7 @@ class cobraCommandChecker extends Checker {
     }
     processActions(preAction, preEntryPoints)
     processActions(postAction, postEntryPoints)
+    analyzer.entryPoints = analyzer.entryPoints || []
     analyzer.entryPoints.push(...preEntryPoints, ...postEntryPoints)
   }
 
@@ -284,11 +295,17 @@ class cobraCommandChecker extends Checker {
    * @param state
    * @param info
    */
-  triggerAtAssignment(analyzer: AnalyzerLike, scope: unknown, node: AssignmentExpression, state: unknown, info: { lvalue?: unknown; rvalue?: FClosLike }): void {
-    const { lvalue, rvalue } = info
-    if (config.entryPointMode === 'ONLY_CUSTOM') {
-      return // 不路由自采集
+  triggerAtAssignment(
+    analyzer: AnalyzerLike,
+    scope: unknown,
+    node: AssignmentExpression,
+    state: unknown,
+    info: { lvalue?: unknown; rvalue?: FClosLike }
+  ): void {
+    if (!analyzer || !info || config.entryPointMode === 'ONLY_CUSTOM') {
+      return
     }
+    const { lvalue, rvalue } = info
     if (rvalue?.vtype !== 'fclos') {
       return
     }
@@ -307,16 +324,24 @@ class cobraCommandChecker extends Checker {
     if (this.ifIgnoreEntryPoint(rvalue)) {
       return
     }
+    analyzer.entryPoints = analyzer.entryPoints || []
     analyzer.entryPoints.push(completeEntryPoint(rvalue, true))
   }
-
 
   /**
    * 静态收集返回 cobra.Command 的工厂函数内 action 闭包。
    */
-  triggerAtFunctionDefinition(analyzer: AnalyzerLike, scope: unknown, node: GoFunctionDefinition, state: unknown, info: { fclos?: FClosLike }): void {
-    if (config.entryPointMode === 'ONLY_CUSTOM') return
+  triggerAtFunctionDefinition(
+    analyzer: AnalyzerLike,
+    scope: unknown,
+    node: GoFunctionDefinition,
+    state: unknown,
+    info: { fclos?: FClosLike }
+  ): void {
+    void info
+    if (!analyzer || !node || config.entryPointMode === 'ONLY_CUSTOM') return
     const actions = collectCobraFactoryActions(node)
+    analyzer.entryPoints = analyzer.entryPoints || []
     actions.forEach(({ fdef }) => {
       const fclos = analyzer.processInstruction?.(scope, fdef, state) as FClosLike | undefined
       const entryPoint = fclos?.vtype === 'fclos' ? fclos : { vtype: 'fclos', ast: { fdef, node: fdef } }
@@ -334,7 +359,11 @@ class cobraCommandChecker extends Checker {
    * @param info
    */
   triggerAtSymbolInterpretOfEntryPointAfter(analyzer: any, scope: any, node: any, state: any, info: any): void {
-    if (info?.entryPoint.functionName === 'main') processedBuiltInRegistry.clear()
+    void analyzer
+    void scope
+    void node
+    void state
+    if (info?.entryPoint?.functionName === 'main') processedBuiltInRegistry.clear()
   }
 }
 
