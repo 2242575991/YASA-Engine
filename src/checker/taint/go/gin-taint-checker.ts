@@ -23,6 +23,11 @@ const logger = require('../../../util/logger')(__filename)
 
 const TAINT_TAG_NAME_GIN = 'GO_INPUT'
 
+function normalizeRelativeGoPath(p: unknown): string {
+  if (typeof p !== 'string') return ''
+  return p.replace(/\\/g, '/').replace(/^\/+/, '')
+}
+
 /**
  * Gin taint_flow checker
  */
@@ -37,14 +42,15 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * starter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
     const { topScope } = analyzer
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     this.prepareEntryPoints(analyzer, topScope)
     this.addSourceTagForSourceScope(TAINT_TAG_NAME_GIN, this.sourceScope.value)
     this.addSourceTagForcheckerRuleConfigContent(TAINT_TAG_NAME_GIN, this.checkerRuleConfigContent)
@@ -52,27 +58,17 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * MemberAccess trigger
-   *
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const taintSource = this.checkerRuleConfigContent.sources?.TaintSource
-
+    void analyzer
+    void state
+    if (!info) return
+    const taintSource = this.checkerRuleConfigContent?.sources?.TaintSource
     IntroduceTaint.introduceTaintAtMemberAccess(info.res, node, scope, taintSource)
   }
 
-
   /**
    * Identifier trigger（识别自定义配置中的形参 / 局部变量 source）
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtIdentifier(
     analyzer: BaseAnalyzer,
@@ -81,21 +77,22 @@ class GinTaintChecker extends TaintChecker {
     state: State,
     info: { res: Value }
   ): void {
+    void state
+    if (!info) return
     const before = Boolean(info.res?.taint?.isTaintedRec)
     info.res = IntroduceTaint.introduceTaintAtIdentifier(analyzer, scope, node, info.res, this.sourceScope.value)
-    if (!before && info.res?.taint?.isTaintedRec && node.loc?.sourcefile) {
+    if (!before && info.res?.taint?.isTaintedRec && node?.loc?.sourcefile) {
       info.res = SourceLine.addSrcLineInfo(info.res, node, node.loc.sourcefile, 'SOURCE: ', node.name)
     }
   }
 
   /**
    * set entry-points and taint-source from rule-config.json
-   * for Gin application's taint check
-   * @param analyzer
-   * @param topScope
    */
   prepareEntryPoints(analyzer: any, topScope: any) {
-    const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent || {}
+    if (!analyzer) return
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const { entrypoints: ruleConfigEntryPoints, sources: ruleConfigSources } = this.checkerRuleConfigContent
 
     const {
       TaintSource: TaintSourceRules,
@@ -103,31 +100,40 @@ class GinTaintChecker extends TaintChecker {
       FuncCallReturnValueTaintSource: FuncCallReturnValueTaintSourceRules,
     } = ruleConfigSources || {}
 
+    const packages = topScope?.context?.packages
+    analyzer.ruleEntrypoints = analyzer.ruleEntrypoints || []
+    analyzer.entryPoints = analyzer.entryPoints || []
+
     // 添加rule_config中的route入口
-    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
+    if (packages && !_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
       for (const entrypoint of ruleConfigEntryPoints) {
+        const expectedFile = normalizeRelativeGoPath(entrypoint.filePath)
         let entryPointSymVal
         if (entrypoint.funcReceiverType) {
           entryPointSymVal = AstUtil.satisfy(
-            topScope.context.packages,
+            packages,
             (n: any) =>
-              n.vtype === 'fclos' &&
-              FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
+              n?.vtype === 'fclos' &&
+              normalizeRelativeGoPath(
+                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix)
+              ) === expectedFile &&
               n?.parent?.ast?.node?.type === 'ClassDefinition' &&
               n?.parent?.ast?.node?.id?.name === entrypoint.funcReceiverType &&
-              n?.ast?.node?.id.name === entrypoint.functionName,
-            (node: any, prop: any) => prop === '_field',
+              n?.ast?.node?.id?.name === entrypoint.functionName,
+            (_node: any, prop: any) => prop === '_field',
             null,
             false
           )
         } else {
           entryPointSymVal = AstUtil.satisfy(
-            topScope.context.packages,
+            packages,
             (n: any) =>
-              n.vtype === 'fclos' &&
-              FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
-              n?.ast?.node?.id.name === entrypoint.functionName,
-            (node: any, prop: any) => prop === '_field',
+              n?.vtype === 'fclos' &&
+              normalizeRelativeGoPath(
+                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix)
+              ) === expectedFile &&
+              n?.ast?.node?.id?.name === entrypoint.functionName,
+            (_node: any, prop: any) => prop === '_field',
             null,
             false
           )
@@ -136,7 +142,10 @@ class GinTaintChecker extends TaintChecker {
           continue
         }
         if (Array.isArray(entryPointSymVal)) {
-          entryPointSymVal = _.uniqBy(entryPointSymVal, (value: any) => value.ast.fdef)
+          entryPointSymVal = _.uniqBy(
+            entryPointSymVal,
+            (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value?.qid ?? value
+          )
         } else {
           entryPointSymVal = [entryPointSymVal]
         }
@@ -153,13 +162,13 @@ class GinTaintChecker extends TaintChecker {
       }
     }
 
-    // CHA fallback 依赖接口层级；自定义入口同样需要穿透 interface 调用。
     if (analyzer.typeResolver?.findClassHierarchy) {
       analyzer.classHierarchyMap = analyzer.typeResolver.findClassHierarchy(analyzer, null)
     }
 
+    if (!packages) return
     const { TaintSource, FuncCallArgTaintSource, FuncCallReturnValueTaintSource } =
-      GinEntryPoint.getGinEntryPointAndSource(topScope.context.packages)
+      GinEntryPoint.getGinEntryPointAndSource(packages)
     const shouldLoadAllDefaultSources = Config.entryPointMode !== 'ONLY_CUSTOM'
 
     if (
@@ -213,29 +222,25 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * FunctionDefinition trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionDefinition(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void node
+    void state
+    if (!info?.fclos) return
     CommonUtil.fillSourceScope(info.fclos, this.sourceScope)
   }
 
   /**
    * FunctionCall trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
+    if (!info) return
     const { fclos, callInfo } = info
-    const calleeObject = fclos.object
+    const calleeObject = fclos?.object
     this.checkByNameAndClassMatch(node, fclos, callInfo, scope, state, analyzer)
-    const funcCallArgTaintSource = this.checkerRuleConfigContent.sources?.FuncCallArgTaintSource
+    const funcCallArgTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallArgTaintSource
     IntroduceTaint.introduceFuncArgTaintByRuleConfig(calleeObject, node, callInfo, funcCallArgTaintSource, fclos)
 
     if (Config.entryPointMode === 'ONLY_CUSTOM') return
@@ -245,14 +250,10 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * 路由entryPoint自采集
-   * @param callExpNode
-   * @param calleeObject
-   * @param argValues
-   * @param scope
-   * @param analyzer
    */
   collectRouteRegistry(callExpNode: any, calleeObject: any, argValues: any, scope: any, analyzer: any) {
     if (
+      !analyzer ||
       !callExpNode ||
       !callExpNode.callee ||
       callExpNode.callee.type !== 'MemberAccess' ||
@@ -264,6 +265,7 @@ class GinTaintChecker extends TaintChecker {
       return null
     const routeFCloses = GinEntryPoint.collectRouteRegistry(callExpNode, calleeObject, argValues, scope)
     if (routeFCloses) {
+      analyzer.entryPoints = analyzer.entryPoints || []
       for (const routeFClos of routeFCloses) {
         const entryPoint = completeEntryPoint(routeFClos)
         analyzer.entryPoints.push(entryPoint)
@@ -273,41 +275,38 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * FunctionCallAfter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void state
+    if (!info) return
     const { fclos, ret } = info
-    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent.sources?.FuncCallReturnValueTaintSource
-
+    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallReturnValueTaintSource
     IntroduceTaint.introduceTaintAtFuncCallReturnValue(fclos, node, ret, funcCallReturnValueTaintSource)
   }
 
   /**
    * 每次运行完main后清空hash
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtSymbolInterpretOfEntryPointAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
-    if (info?.entryPoint.functionName === 'main') {
+    void scope
+    void node
+    void state
+    if (info?.entryPoint?.functionName === 'main' && analyzer) {
       GinEntryPoint.clearProcessedRouteRegistry()
-      // main 执行完后，检查是否有自动采集到的 gin 路由 entrypoint
-      // 若无（CLI 框架回调链导致路由注册代码不可达），使用 *gin.Context 参数签名全局搜索作为 fallback
-      const autoCollectedCount = analyzer.entryPoints.filter(
-        (ep: any) => ep.functionName !== 'main'
-      ).length
+      analyzer.entryPoints = analyzer.entryPoints || []
+      const autoCollectedCount = analyzer.entryPoints.filter((ep: any) => ep?.functionName !== 'main').length
       if (autoCollectedCount === 0) {
-        const { topScope } = analyzer
-        const fallbackEntrypoints = GinEntryPoint.getGinDefaultEntrypoint(topScope.context.packages)
+        const packages = analyzer.topScope?.context?.packages
+        if (!packages) return
+        const fallbackEntrypoints = GinEntryPoint.getGinDefaultEntrypoint(packages)
         if (!_.isEmpty(fallbackEntrypoints)) {
           analyzer.entryPoints.push(...fallbackEntrypoints)
-          logger.info('[gin-taint-checker] route auto-collection found 0 routes after main, fallback to gin.Context signature scan: %d entrypoints', fallbackEntrypoints.length)
+          logger.info(
+            '[gin-taint-checker] route auto-collection found 0 routes after main, fallback to gin.Context signature scan: %d entrypoints',
+            fallbackEntrypoints.length
+          )
         }
       }
     }
@@ -315,23 +314,24 @@ class GinTaintChecker extends TaintChecker {
 
   /**
    * check if sink or not by name and class
-   * @param node
-   * @param fclos
-   * @param argvalues
-   * @param scope
-   * @param state
    */
-  checkByNameAndClassMatch(node: any, fclos: any, callInfo: CallInfo | undefined, scope: any, state?: any, analyzer?: any) {
+  checkByNameAndClassMatch(
+    node: any,
+    fclos: any,
+    callInfo: CallInfo | undefined,
+    scope: any,
+    state?: any,
+    analyzer?: any
+  ) {
     if (fclos === undefined) {
       return
     }
-    const rules = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
+    const rules = this.checkerRuleConfigContent?.sinks?.FuncCallTaintSink
 
     if (!rules || !callInfo) return
     const matchedRules = matchSinkAtFuncCallWithCalleeType(node, fclos, rules, scope, callInfo, analyzer)
     if (matchedRules.length === 0) return
 
-    // 遍历所有匹配的 sink 规则，不同规则可能检查不同参数位置（vague calleeType 可能遮蔽 specific 规则）
     for (const rule of matchedRules) {
       const args = BasicRuleHandler.prepareArgs(callInfo, fclos, rule)
       const sanitizers = SanitizerChecker.findSanitizerByIds(rule.sanitizerIds)

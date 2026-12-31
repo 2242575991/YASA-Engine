@@ -18,6 +18,12 @@ const TaintChecker = require('../taint-checker')
 const TaintOutputStrategy = require('../../common/output/taint-output-strategy')
 
 const TAINT_TAG_NAME = 'GO_INPUT'
+
+function normalizeRelativeGoPath(p: unknown): string {
+  if (typeof p !== 'string') return ''
+  return p.replace(/\\/g, '/').replace(/^\/+/, '')
+}
+
 /**
  * Go framework checker
  */
@@ -35,14 +41,15 @@ class GoDefaultTaintChecker extends TaintChecker {
 
   /**
    * starter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
     const { topScope } = analyzer
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     this.prepareEntryPoints(topScope, analyzer)
     analyzer.mainEntryPoints = this.entryPoints
     this.addSourceTagForSourceScope(TAINT_TAG_NAME, this.sourceScope.value)
@@ -50,33 +57,37 @@ class GoDefaultTaintChecker extends TaintChecker {
   }
 
   /**
-   * 添加main entryPoints
-   * @param topScope
-   * @param analyzer
+   * 添加main entryPoints、callGraph边界入口及用户自定义entrypoint
    */
   prepareEntryPoints(topScope: any, analyzer: any) {
-    if (Config.entryPointMode === 'ONLY_CUSTOM') return
-    // 添加main入口
-    let mainEntryPoints = GoEntryPoint.getMainEntryPoints(topScope.context.packages)
-    if (_.isEmpty(mainEntryPoints)) {
-      logger.info('[go-default-taint-checker]EntryPoints are not found')
-      return
-    }
-    if (Array.isArray(mainEntryPoints)) {
-      mainEntryPoints = _.uniqBy(mainEntryPoints, (value: any) => value.ast.fdef)
-    } else {
-      mainEntryPoints = [mainEntryPoints]
-    }
-    mainEntryPoints.forEach((main: any) => {
-      if (main) {
-        const entryPoint = completeEntryPoint(main)
-        this.entryPoints.push(entryPoint)
-      }
-    })
+    this.entryPoints = []
+    if (!analyzer) return
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const packages = topScope?.context?.packages
 
-    // 使用callGraph边界作为entrypoint
     if (Config.entryPointMode !== 'ONLY_CUSTOM') {
-      // 始终构建 classHierarchyMap，CHA fallback dispatch 需要
+      let mainEntryPoints = packages ? GoEntryPoint.getMainEntryPoints(packages) : []
+      if (_.isEmpty(mainEntryPoints)) {
+        logger.info(
+          '[go-default-taint-checker]Main EntryPoints are not found, continuing with callGraph/custom entrypoints'
+        )
+      } else {
+        if (Array.isArray(mainEntryPoints)) {
+          mainEntryPoints = _.uniqBy(
+            mainEntryPoints,
+            (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value?.qid ?? value
+          )
+        } else {
+          mainEntryPoints = [mainEntryPoints]
+        }
+        mainEntryPoints.forEach((main: any) => {
+          if (main) {
+            const entryPoint = completeEntryPoint(main)
+            this.entryPoints.push(entryPoint)
+          }
+        })
+      }
+
       if (analyzer.typeResolver?.findClassHierarchy) {
         analyzer.classHierarchyMap = analyzer.typeResolver.findClassHierarchy(analyzer, null)
       }
@@ -92,33 +103,38 @@ class GoDefaultTaintChecker extends TaintChecker {
       this.entryPoints.push(...fullCallGraphEntrypoint)
     }
 
-    // 使用用户规则中指定的entrypoint
+    // 使用用户规则中指定的entrypoint（ONLY_CUSTOM 和 BOTH 模式下均生效）
     const { entrypoints: ruleConfigEntryPoints } = this.checkerRuleConfigContent
-    // 添加rule_config中的route入口
-    if (!_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
+    if (packages && !_.isEmpty(ruleConfigEntryPoints) && Config.entryPointMode !== 'SELF_COLLECT') {
+      analyzer.ruleEntrypoints = analyzer.ruleEntrypoints || []
       for (const entrypoint of ruleConfigEntryPoints) {
+        const expectedFile = normalizeRelativeGoPath(entrypoint.filePath)
         let entryPointSymVal
         if (entrypoint.funcReceiverType) {
           entryPointSymVal = AstUtil.satisfy(
-            topScope.context.packages,
+            packages,
             (n: any) =>
-              n.vtype === 'fclos' &&
-              FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
+              n?.vtype === 'fclos' &&
+              normalizeRelativeGoPath(
+                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix)
+              ) === expectedFile &&
               n?.parent?.ast?.node?.type === 'ClassDefinition' &&
               n?.parent?.ast?.node?.id?.name === entrypoint.funcReceiverType &&
-              n?.ast?.node?.id.name === entrypoint.functionName,
-            (node: any, prop: any) => prop === '_field',
+              n?.ast?.node?.id?.name === entrypoint.functionName,
+            (_node: any, prop: any) => prop === '_field',
             null,
             false
           )
         } else {
           entryPointSymVal = AstUtil.satisfy(
-            topScope.context.packages,
+            packages,
             (n: any) =>
-              n.vtype === 'fclos' &&
-              FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix) === entrypoint.filePath &&
-              n?.ast?.node?.id.name === entrypoint.functionName,
-            (node: any, prop: any) => prop === '_field',
+              n?.vtype === 'fclos' &&
+              normalizeRelativeGoPath(
+                FileUtil.extractAfterSubstring(n?.ast?.node?.loc?.sourcefile, Config.maindirPrefix)
+              ) === expectedFile &&
+              n?.ast?.node?.id?.name === entrypoint.functionName,
+            (_node: any, prop: any) => prop === '_field',
             null,
             false
           )
@@ -127,7 +143,10 @@ class GoDefaultTaintChecker extends TaintChecker {
           continue
         }
         if (Array.isArray(entryPointSymVal)) {
-          entryPointSymVal = _.uniqBy(entryPointSymVal, (value: any) => value.ast.fdef)
+          entryPointSymVal = _.uniqBy(
+            entryPointSymVal,
+            (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value?.qid ?? value
+          )
         } else {
           entryPointSymVal = [entryPointSymVal]
         }
@@ -147,67 +166,61 @@ class GoDefaultTaintChecker extends TaintChecker {
 
   /**
    * MemberAccess trigger
-   * @param analyzer
-   * @param node
-   * @param scope
-   * @param state
-   * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const taintSource = this.checkerRuleConfigContent.sources?.TaintSource
+    void analyzer
+    void state
+    if (!info) return
+    const taintSource = this.checkerRuleConfigContent?.sources?.TaintSource
     IntroduceTaint.introduceTaintAtMemberAccess(info.res, node, scope, taintSource)
   }
 
   /**
    * FunctionCall trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallBefore(analyzer: any, scope: any, node: any, state: any, info: any) {
+    if (!info) return
     const { fclos, callInfo } = info
     const calleeObject = fclos?.object
     this.checkByNameAndClassMatch(node, fclos, callInfo, scope, state, analyzer)
-    const funcCallArgTaintSource = this.checkerRuleConfigContent.sources?.FuncCallArgTaintSource
+    const funcCallArgTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallArgTaintSource
     IntroduceTaint.introduceFuncArgTaintByRuleConfig(calleeObject, node, callInfo, funcCallArgTaintSource, fclos)
   }
 
   /**
    * FunctionCallAfter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void state
+    if (!info) return
     const { fclos, ret } = info
-    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent.sources?.FuncCallReturnValueTaintSource
-
+    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallReturnValueTaintSource
     IntroduceTaint.introduceTaintAtFuncCallReturnValue(fclos, node, ret, funcCallReturnValueTaintSource)
   }
 
   /**
    * check if sink or not by name and class
-   * @param node
-   * @param fclos
-   * @param argvalues
-   * @param scope
-   * @param state
    */
-  checkByNameAndClassMatch(node: any, fclos: any, callInfo: CallInfo | undefined, scope: any, state?: any, analyzer?: any) {
+  checkByNameAndClassMatch(
+    node: any,
+    fclos: any,
+    callInfo: CallInfo | undefined,
+    scope: any,
+    state?: any,
+    analyzer?: any
+  ) {
     if (fclos === undefined) {
       return
     }
-    const rules = this.checkerRuleConfigContent.sinks?.FuncCallTaintSink
+    const rules = this.checkerRuleConfigContent?.sinks?.FuncCallTaintSink
 
     if (!rules || !callInfo) return
-    let rule = matchSinkAtFuncCallWithCalleeType(node, fclos, rules, scope, callInfo, analyzer)
-    rule = rule.length > 0 ? rule[0] : null
+    const matchedRules = matchSinkAtFuncCallWithCalleeType(node, fclos, rules, scope, callInfo, analyzer)
+    if (!Array.isArray(matchedRules) || matchedRules.length === 0) return
 
-    if (rule) {
+    for (const rule of matchedRules) {
       const args = BasicRuleHandler.prepareArgs(callInfo, fclos, rule)
       const sanitizers = SanitizerChecker.findSanitizerByIds((rule as any).sanitizerIds)
       const ndResultWithMatchedSanitizerTagsArray = SanitizerChecker.findTagAndMatchedSanitizer(
@@ -219,45 +232,45 @@ class GoDefaultTaintChecker extends TaintChecker {
         true,
         sanitizers
       )
-      if (ndResultWithMatchedSanitizerTagsArray) {
-        for (const ndResultWithMatchedSanitizerTags of ndResultWithMatchedSanitizerTagsArray) {
-          const { nd } = ndResultWithMatchedSanitizerTags
-          const { matchedSanitizerTags } = ndResultWithMatchedSanitizerTags
-          let ruleName = (rule as any).fsig
-          if (typeof (rule as any).attribute !== 'undefined') {
-            const attrStr = Array.isArray((rule as any).attribute) ? (rule as any).attribute.join(',') : (rule as any).attribute
-            ruleName += `\nSINK Attribute: ${attrStr}`
-          }
-          const taintFlowFinding = this.buildTaintFinding(
-            this.getCheckerId(),
-            this.desc,
-            node,
-            nd,
-            fclos,
-            TAINT_TAG_NAME,
-            ruleName,
-            matchedSanitizerTags,
-            state?.callstack,
-            state?.callsites
-          )
-
-          if (!TaintOutputStrategy.isNewFinding(this.resultManager, taintFlowFinding)) continue
-          this.resultManager.newFinding(taintFlowFinding, TaintOutputStrategy.outputStrategyId)
+      if (!ndResultWithMatchedSanitizerTagsArray || ndResultWithMatchedSanitizerTagsArray.length === 0) continue
+      let ruleProducedFinding = false
+      for (const ndResultWithMatchedSanitizerTags of ndResultWithMatchedSanitizerTagsArray) {
+        const { nd } = ndResultWithMatchedSanitizerTags
+        const { matchedSanitizerTags } = ndResultWithMatchedSanitizerTags
+        let ruleName = (rule as any).fsig
+        if (typeof (rule as any).attribute !== 'undefined') {
+          const attrStr = Array.isArray((rule as any).attribute)
+            ? (rule as any).attribute.join(',')
+            : (rule as any).attribute
+          ruleName += `\nSINK Attribute: ${attrStr}`
         }
-        return true
+        const taintFlowFinding = this.buildTaintFinding(
+          this.getCheckerId(),
+          this.desc,
+          node,
+          nd,
+          fclos,
+          TAINT_TAG_NAME,
+          ruleName,
+          matchedSanitizerTags,
+          state?.callstack,
+          state?.callsites
+        )
+
+        if (!TaintOutputStrategy.isNewFinding(this.resultManager, taintFlowFinding)) continue
+        this.resultManager.newFinding(taintFlowFinding, TaintOutputStrategy.outputStrategyId)
+        ruleProducedFinding = true
       }
+      if (ruleProducedFinding) return true
     }
   }
 
   /**
    *
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtIdentifier(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void state
+    if (!info) return
     IntroduceTaint.introduceTaintAtIdentifierDirect(analyzer, scope, node, info.res, this.sourceScope.value)
   }
 }
