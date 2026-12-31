@@ -23,11 +23,16 @@ export class InMemoryLocalResultBuffer implements LocalResultBuffer {
   private findingsByStrategy: Record<string, Finding[]>
 
   constructor() {
-    this.findingsByStrategy = {}
+    this.findingsByStrategy = Object.create(null) as Record<string, Finding[]>
   }
 
   append(strategyId: string, finding: Finding): void {
-    const bucket = this.findingsByStrategy[strategyId] ?? []
+    if (typeof strategyId !== 'string' || !strategyId) return
+    if (!finding || typeof finding !== 'object') return
+    const existing = Object.prototype.hasOwnProperty.call(this.findingsByStrategy, strategyId)
+      ? this.findingsByStrategy[strategyId]
+      : undefined
+    const bucket = Array.isArray(existing) ? existing : []
     bucket.push(finding)
     this.findingsByStrategy[strategyId] = bucket
   }
@@ -37,7 +42,7 @@ export class InMemoryLocalResultBuffer implements LocalResultBuffer {
   }
 
   clear(): void {
-    this.findingsByStrategy = {}
+    this.findingsByStrategy = Object.create(null) as Record<string, Finding[]>
   }
 }
 

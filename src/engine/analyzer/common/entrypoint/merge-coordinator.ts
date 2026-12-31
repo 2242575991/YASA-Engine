@@ -17,6 +17,7 @@ const dedupRegistry = new Map<string, IsNewFindingFn>()
  * 供各 OutputStrategy 模块加载时调用。
  */
 export function registerDedupFunction(strategyId: string, fn: IsNewFindingFn): void {
+  if (typeof strategyId !== 'string' || !strategyId || typeof fn !== 'function') return
   dedupRegistry.set(strategyId, fn)
 }
 
@@ -26,21 +27,31 @@ export function registerDedupFunction(strategyId: string, fn: IsNewFindingFn): v
  * 通过的才写入全局。未注册 dedup 函数的 strategyId 直接写入。
  */
 export function mergeBufferToGlobal(
-  buffer: LocalResultBuffer,
-  globalResultManager: IResultManager,
+  buffer: LocalResultBuffer | null | undefined,
+  globalResultManager: IResultManager | null | undefined
 ): void {
-  const allFindings = buffer.getFindings()
+  if (!buffer) return
+  if (!globalResultManager || typeof globalResultManager.newFinding !== 'function') {
+    buffer.clear?.()
+    return
+  }
+  const allFindings = buffer.getFindings?.()
+  if (!allFindings || typeof allFindings !== 'object') {
+    buffer.clear?.()
+    return
+  }
   for (const strategyId of Object.keys(allFindings)) {
     const findings = allFindings[strategyId]
-    if (!findings || findings.length === 0) continue
+    if (!Array.isArray(findings) || findings.length === 0) continue
 
     const dedupFn = dedupRegistry.get(strategyId)
     for (const finding of findings) {
+      if (!finding || typeof finding !== 'object') continue
       if (dedupFn) {
         if (!dedupFn(globalResultManager, finding)) continue
       }
       globalResultManager.newFinding(finding as Record<string, any>, strategyId)
     }
   }
-  buffer.clear()
+  buffer.clear?.()
 }
