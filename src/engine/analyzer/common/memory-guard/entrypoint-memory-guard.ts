@@ -46,12 +46,14 @@ export interface MemoryGuardState {
 /** 创建默认护栏状态。enabled / deltaLimitMb 从 Config 读取。 */
 export function createMemoryGuardState(): MemoryGuardState {
   const enabled = !!Config.entrypointMemoryGuard
-  const limitMb = typeof Config.entrypointMemoryLimitMB === 'number' && Config.entrypointMemoryLimitMB > 0
-    ? Config.entrypointMemoryLimitMB
-    : 10240
-  const deltaLimitMb = typeof Config.entrypointMemoryLimitDeltaMB === 'number' && Config.entrypointMemoryLimitDeltaMB > 0
-    ? Config.entrypointMemoryLimitDeltaMB
-    : 2048
+  const limitMb =
+    typeof Config.entrypointMemoryLimitMB === 'number' && Config.entrypointMemoryLimitMB > 0
+      ? Config.entrypointMemoryLimitMB
+      : 10240
+  const deltaLimitMb =
+    typeof Config.entrypointMemoryLimitDeltaMB === 'number' && Config.entrypointMemoryLimitDeltaMB > 0
+      ? Config.entrypointMemoryLimitDeltaMB
+      : 2048
   return {
     enabled,
     limitMb,
@@ -70,11 +72,7 @@ export function createMemoryGuardState(): MemoryGuardState {
 /**
  * 在入口开始前重置护栏状态：记录基线堆、清 exceeded、设置 label。
  */
-export function resetForEntryPoint(
-  state: MemoryGuardState,
-  entryPointLabel: string,
-  now: number = Date.now()
-): void {
+export function resetForEntryPoint(state: MemoryGuardState, entryPointLabel: string, now: number = Date.now()): void {
   state.entryPointLabel = entryPointLabel
   state.entryPointStartMs = now
   state.exceeded = false
@@ -98,10 +96,7 @@ export function resetForEntryPoint(
  * @param now    可选，调用方传入时间戳（测试用）
  * @returns      是否超阈
  */
-export function probeMemoryAndUpdate(
-  state: MemoryGuardState,
-  now: number = Date.now()
-): boolean {
+export function probeMemoryAndUpdate(state: MemoryGuardState, now: number = Date.now()): boolean {
   if (!state.enabled) return false
   if (state.exceeded) return true
   // processModule 阶段未 reset baseline，guard 不生效（避免误杀 entrypoint 收集）
@@ -143,12 +138,20 @@ export function flushFindingsToReport(
   reportDirOverride?: string
 ): number {
   if (!resultManager) return 0
-  const reportDir = reportDirOverride ?? config.reportDir
+  const reportDir = reportDirOverride ?? config?.reportDir
   if (!reportDir) {
     logger.warn('[memory-guard] flush skipped: reportDir not configured')
     return 0
   }
-  const findings = resultManager.getFindings()
+  const rawFindings =
+    typeof resultManager.getFindings === 'function' ? resultManager.getFindings() : resultManager.findings
+  const findings = rawFindings && typeof rawFindings === 'object' ? rawFindings : {}
+  if (!resultManager.sarifResultsAccumulator || typeof resultManager.sarifResultsAccumulator !== 'object') {
+    resultManager.sarifResultsAccumulator = {}
+  }
+  if (!resultManager.dedupIndex || typeof resultManager.dedupIndex !== 'object') {
+    resultManager.dedupIndex = {}
+  }
   let total = 0
   for (const key of Object.keys(findings)) {
     const list = findings[key]
@@ -190,36 +193,38 @@ export function flushFindingsToReport(
         resultManager.dedupIndex[strategyId].push(finding)
       }
     }
-    resultManager.clearFindingsKeepDedup()
+    if (typeof resultManager.clearFindingsKeepDedup === 'function') {
+      resultManager.clearFindingsKeepDedup()
+    } else if (typeof resultManager.clearFindings === 'function') {
+      resultManager.clearFindings()
+    }
   }
 
   return total
 }
 
 /** 合并 SARIF results 到 accumulator（按 strategyId 累积 runs[0].results） */
-function mergeSarifResults(
-  accumulator: Record<string, any>,
-  strategyId: string,
-  newResults: any
-): void {
-  if (!newResults?.runs?.[0]?.results) return
+export function mergeSarifResults(accumulator: Record<string, any>, strategyId: string, newResults: any): void {
+  if (!accumulator || typeof accumulator !== 'object') return
+  if (!Array.isArray(newResults?.runs?.[0]?.results)) return
   const existing = accumulator[strategyId]
-  if (!existing) {
-    accumulator[strategyId] = newResults
+  if (existing && (existing === newResults || existing.runs?.[0]?.results === newResults.runs[0].results)) {
     return
   }
-  if (!existing.runs?.[0]?.results) {
-    accumulator[strategyId] = newResults
+  const incomingItems = [...newResults.runs[0].results]
+  if (!existing || !Array.isArray(existing.runs?.[0]?.results)) {
+    const clonedRuns = newResults.runs.map((run: any, idx: number) =>
+      idx === 0 ? { ...run, results: [...incomingItems] } : run
+    )
+    accumulator[strategyId] = { ...newResults, runs: clonedRuns }
     return
   }
-  existing.runs[0].results.push(...newResults.runs[0].results)
+  existing.runs[0].results.push(...incomingItems)
 }
 
 /** 写 accumulator 到 report 目录（checkpoint，覆盖写） */
-function writeAccumulatedResults(
-  resultManager: IResultManager,
-  reportDir: string
-): void {
+function writeAccumulatedResults(resultManager: IResultManager, reportDir: string): void {
+  if (!resultManager.sarifResultsAccumulator || typeof resultManager.sarifResultsAccumulator !== 'object') return
   const OutputStrategyAutoRegister = require('../output-strategy-auto-register')
   const registry = new OutputStrategyAutoRegister()
   registry.autoRegisterAllStrategies()
