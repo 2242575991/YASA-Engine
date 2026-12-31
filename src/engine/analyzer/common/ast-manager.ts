@@ -27,6 +27,9 @@ class ASTManager {
     if (typeof ast === 'string') {
       ast = UastSpec.identifier(ast)
     }
+    if (!ast || typeof ast !== 'object') {
+      return null
+    }
     // 确保 _meta 对象存在
     if (!ast._meta) {
       ast._meta = {}

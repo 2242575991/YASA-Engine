@@ -1,4 +1,4 @@
-import { yasaError } from "../../../util/format-util"
+import { yasaError } from '../../../util/format-util'
 
 const { md5 } = require('../../../util/hash-util')
 const { yasaWarning } = require('../../../util/format-util')
@@ -26,21 +26,22 @@ class SymbolTableManager {
    * @returns UUID，如果无法计算则返回 null
    */
   calculateUUID(unit: any, qidSuffix?: string): string | null {
-    if (!unit) {
+    if (!unit || typeof unit !== 'object') {
       return null
     }
 
     const parts: string[] = []
 
-    const astNodehash = unit.ast?.node?._meta?.nodehash || ''
+    const astNodehash =
+      unit.ast?.node?._meta?.nodehash || unit.ast?.fdef?._meta?.nodehash || unit.ast?._meta?.nodehash || ''
     parts.push(astNodehash)
 
     // Value 类型名（constructor.name），比 vtype 更精确地区分不同 Value 子类
     const valueType = unit.constructor?.name || ''
     parts.push(valueType)
 
-    // qid
-    let qid = unit.qid || ''
+    // qid（兼容原始或反序列化单元上的 _qid 回退）
+    let qid = unit.qid || unit._qid || ''
     if (qidSuffix && qidSuffix !== '') {
       qid += qidSuffix
     }
@@ -71,7 +72,9 @@ class SymbolTableManager {
     const existing = this.symbolMap.get(uuid)
     if (existing && existing !== unit) {
       if (existing.vtype !== unit.vtype || existing.constructor?.name !== unit.constructor?.name) {
-        yasaError(`UUID cross-type collision: ${uuid} (qid=${unit.qid}, vtype=${unit.vtype}, ctor=${unit.constructor?.name}) overwrites (vtype=${existing.vtype}, ctor=${existing.constructor?.name})`)
+        yasaError(
+          `UUID cross-type collision: ${uuid} (qid=${unit.qid}, vtype=${unit.vtype}, ctor=${unit.constructor?.name}) overwrites (vtype=${existing.vtype}, ctor=${existing.constructor?.name})`
+        )
       }
     }
 
