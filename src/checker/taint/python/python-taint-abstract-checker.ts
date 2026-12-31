@@ -126,29 +126,37 @@ class PythonTaintAbstractChecker extends TaintChecker {
       return
     }
     rules.some((rule: any): boolean => {
-      if (typeof rule.fsig !== 'string') {
+      if (!rule || typeof rule !== 'object') {
+        return false
+      }
+      const hasFsig = typeof rule.fsig === 'string' && rule.fsig.length > 0
+      const hasFregex = typeof rule.fregex === 'string' && rule.fregex.length > 0
+      if (!hasFsig && !hasFregex) {
         return false
       }
       const callFull = this.getObj(fclos)
-      if (typeof callFull === 'undefined') {
+      if (typeof callFull !== 'string' || callFull.length === 0) {
         return false
       }
-      if (rule.fsig) {
+      const stripped = QidUnifyUtil.removeParenthesesFromString(callFull)
+      if (hasFsig) {
         if (rule.fsig === callFull) {
           this.findArgsAndAddNewFinding(node, callInfo, fclos, rule, state)
           return true
         }
         // 去除参数元数据后匹配：无 '.' 的裸函数名只精确匹配，有 '.' 的允许后缀匹配
-        const stripped = QidUnifyUtil.removeParenthesesFromString(callFull)
         if (stripped === rule.fsig || (rule.fsig.includes('.') && stripped.endsWith(`.${rule.fsig}`))) {
           this.findArgsAndAddNewFinding(node, callInfo, fclos, rule, state)
           return true
         }
-      } else {
-        if (!rule.fregex) {
+      } else if (hasFregex) {
+        const isMemberCall =
+          node?.callee?.type === 'MemberAccess' || fclos?.type === 'MemberAccess' || stripped.includes('.')
+        if (!isMemberCall) {
           return false
         }
-        if (callFull.type === 'MemberAccess' && matchRegex(rule.fregex, fclos.qid)) {
+        const candidates = [typeof fclos?.qid === 'string' ? fclos.qid : '', callFull, stripped].filter(Boolean)
+        if (candidates.some((target) => matchRegex(rule.fregex, target))) {
           this.findArgsAndAddNewFinding(node, callInfo, fclos, rule, state)
           return true
         }
@@ -160,27 +168,36 @@ class PythonTaintAbstractChecker extends TaintChecker {
   /**
    * get obj
    * @param fclos
+   * @param visited
    */
-  getObj(fclos: any): any {
-    if (typeof fclos?.sid !== 'undefined' && typeof fclos?.qid === 'undefined' && typeof fclos?._this === 'undefined') {
-      const index = fclos?.sid.indexOf('>.')
-      return index !== -1 ? fclos?.sid.substring(index + 2) : fclos?.sid
+  getObj(fclos: any, visited: Set<any> = new Set()): any {
+    if (!fclos || typeof fclos !== 'object' || visited.has(fclos)) {
+      return undefined
     }
-    if (typeof fclos?.qid !== 'undefined' && typeof fclos.qid === 'string') {
+    visited.add(fclos)
+    if (typeof fclos.sid === 'string' && typeof fclos.qid === 'undefined' && typeof fclos._this === 'undefined') {
+      const index = fclos.sid.indexOf('>.')
+      return index !== -1 ? fclos.sid.substring(index + 2) : fclos.sid
+    }
+    if (typeof fclos.qid === 'string') {
       const index = fclos.qid.indexOf('>.')
-      const result = index !== -1 ? fclos?.qid.substring(index + 2) : fclos?.qid
+      const result = index !== -1 ? fclos.qid.substring(index + 2) : fclos.qid
       return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(result)
     }
-    if (!(fclos === fclos?._this)) {
-      return this.getObj(fclos._this)
+    if (fclos._this && typeof fclos._this === 'object' && fclos._this !== fclos) {
+      const delegated = this.getObj(fclos._this, visited)
+      if (typeof delegated === 'string' && delegated.length > 0) {
+        return delegated
+      }
     }
-    if (typeof fclos?.sid === 'string') {
-      const index = fclos?.sid.indexOf('>.')
-      const result = index !== -1 ? fclos?.sid.substring(index + 2) : fclos?.sid
+    if (typeof fclos.sid === 'string') {
+      const index = fclos.sid.indexOf('>.')
+      const result = index !== -1 ? fclos.sid.substring(index + 2) : fclos.sid
       if (result) {
         return QidUnifyUtil.qidUnifyByRemoveAngleAndPrefix(result)
       }
     }
+    return undefined
   }
 
   /**
@@ -208,7 +225,10 @@ class PythonTaintAbstractChecker extends TaintChecker {
       for (const ndResultWithMatchedSanitizerTags of ndResultWithMatchedSanitizerTagsArray) {
         const { nd } = ndResultWithMatchedSanitizerTags
         const { matchedSanitizerTags } = ndResultWithMatchedSanitizerTags
-        let ruleName = rule.fsig
+        let ruleName =
+          (typeof rule.fsig === 'string' && rule.fsig) ||
+          (typeof rule.fregex === 'string' && rule.fregex) ||
+          'FuncCallTaintSink'
         if (typeof rule.attribute !== 'undefined') {
           const attrStr = Array.isArray(rule.attribute) ? rule.attribute.join(',') : rule.attribute
           ruleName += `\nSINK Attribute: ${attrStr}`
