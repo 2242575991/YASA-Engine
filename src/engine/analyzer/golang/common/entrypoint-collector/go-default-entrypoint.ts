@@ -1,3 +1,4 @@
+const _ = require('lodash')
 const AstUtil = require('../../../../../util/ast-util')
 
 export {}
@@ -8,16 +9,20 @@ export {}
  * @returns {*[]}
  */
 function getMainEntryPoints(packageManager: any) {
-  const entryPoints: any[] = []
+  if (!packageManager) {
+    return []
+  }
   const mainEntryPoints = AstUtil.satisfy(
     packageManager,
-    (n: any) => n.ast?.node?.id?.name === 'main' && n.vtype === 'fclos',
-    (node: any, prop: any) => prop === '_field',
+    (n: any) => n?.ast?.node?.id?.name === 'main' && n.vtype === 'fclos',
+    (_node: any, prop: any) => prop === '_field',
     null,
     true
   )
-  entryPoints.push(...(mainEntryPoints || []))
-  return entryPoints
+  if (!Array.isArray(mainEntryPoints) || mainEntryPoints.length === 0) {
+    return []
+  }
+  return _.uniqBy(mainEntryPoints, (n: any) => n?.ast?.fdef ?? n?.ast?.node ?? n)
 }
 
 module.exports = {
