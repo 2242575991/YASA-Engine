@@ -7,7 +7,7 @@ const Config = require('../../../config')
 const Checker = require('../../common/checker')
 
 /**
- * Go taint_flow checker
+ * Go taint_flow main entrypoint collector
  */
 class MainEntrypointCollectChecker extends Checker {
   entryPoints: EntryPoint[]
@@ -23,13 +23,13 @@ class MainEntrypointCollectChecker extends Checker {
 
   /**
    * starter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any): void {
+    void scope
+    void node
+    void state
+    void info
+    if (!analyzer) return
     const { topScope } = analyzer
     this.prepareEntryPoints(topScope)
     analyzer.mainEntryPoints = this.entryPoints
@@ -40,14 +40,19 @@ class MainEntrypointCollectChecker extends Checker {
    * @param topScope
    */
   prepareEntryPoints(topScope: any): void {
+    this.entryPoints = []
     if (Config.entryPointMode === 'ONLY_CUSTOM') return
-    // 添加main入口
-    let mainEntryPoints = GoEntryPoint.getMainEntryPoints(topScope.context.packages)
+    const packages = topScope?.context?.packages
+    if (!packages) return
+    let mainEntryPoints = GoEntryPoint.getMainEntryPoints(packages)
     if (_.isEmpty(mainEntryPoints)) {
       return
     }
     if (Array.isArray(mainEntryPoints)) {
-      mainEntryPoints = _.uniqBy(mainEntryPoints, (value: EntryPoint) => value.ast.fdef)
+      mainEntryPoints = _.uniqBy(
+        mainEntryPoints,
+        (value: any) => value?.ast?.fdef ?? value?.ast?.node ?? value?.qid ?? value
+      )
     } else {
       mainEntryPoints = [mainEntryPoints]
     }

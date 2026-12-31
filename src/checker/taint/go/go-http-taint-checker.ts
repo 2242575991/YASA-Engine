@@ -12,6 +12,36 @@ const TaintChecker = require('../taint-checker')
 
 const TAINT_TAG_NAME_GO_HTTP = 'GO_INPUT'
 
+function isHttpRequestDefiniteType(definiteType: unknown): boolean {
+  if (!definiteType) return false
+  const text =
+    typeof definiteType === 'string'
+      ? definiteType
+      : typeof (definiteType as { name?: unknown }).name === 'string'
+        ? String((definiteType as { name: string }).name)
+        : AstUtil.prettyPrint(definiteType)
+  if (typeof text !== 'string') return false
+  const normalized = text.trim()
+  return (
+    normalized === '*http.Request' ||
+    normalized === 'http.Request' ||
+    normalized === '*net/http.Request' ||
+    normalized === 'net/http.Request'
+  )
+}
+
+function appendUniqueRules(target: any[], incoming: any[]): any[] {
+  const existingKeys = new Set(target.map((item) => JSON.stringify(item)))
+  for (const rule of incoming) {
+    const key = JSON.stringify(rule)
+    if (!existingKeys.has(key)) {
+      existingKeys.add(key)
+      target.push(rule)
+    }
+  }
+  return target
+}
+
 /**
  * net/http taint_flow checker
  * 仅做 source 注入（*http.Request / *url.URL / url.Values）
@@ -28,14 +58,14 @@ class GoHttpTaintChecker extends TaintChecker {
 
   /**
    * starter trigger
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtStartOfAnalyze(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const { topScope } = analyzer
+    void scope
+    void node
+    void state
+    void info
+    const topScope = analyzer?.topScope
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
     this.prepareEntryPoints(analyzer, topScope)
     this.addSourceTagForSourceScope(TAINT_TAG_NAME_GO_HTTP, this.sourceScope.value)
     this.addSourceTagForcheckerRuleConfigContent(TAINT_TAG_NAME_GO_HTTP, this.checkerRuleConfigContent)
@@ -43,25 +73,17 @@ class GoHttpTaintChecker extends TaintChecker {
 
   /**
    * MemberAccess trigger（识别 r.URL 等字段 source）
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtMemberAccess(analyzer: any, scope: any, node: any, state: any, info: any) {
-    const taintSource = this.checkerRuleConfigContent.sources?.TaintSource
+    void analyzer
+    void state
+    if (!info) return
+    const taintSource = this.checkerRuleConfigContent?.sources?.TaintSource
     IntroduceTaint.introduceTaintAtMemberAccess(info.res, node, scope, taintSource)
   }
 
-
   /**
    * Identifier trigger（识别自定义配置中的形参 / 局部变量 source）
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtIdentifier(
     analyzer: BaseAnalyzer,
@@ -70,30 +92,29 @@ class GoHttpTaintChecker extends TaintChecker {
     state: State,
     info: { res: Value }
   ): void {
+    void state
+    if (!info) return
     IntroduceTaint.introduceTaintAtIdentifier(analyzer, scope, node, info.res, this.sourceScope.value)
   }
 
   /**
    * FunctionCallAfter trigger（识别 .Query() / .Get() / .FormValue() 返回值 source）
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionCallAfter(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void state
+    if (!info) return
     const { fclos, ret } = info
-    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent.sources?.FuncCallReturnValueTaintSource
+    const funcCallReturnValueTaintSource = this.checkerRuleConfigContent?.sources?.FuncCallReturnValueTaintSource
     IntroduceTaint.introduceTaintAtFuncCallReturnValue(fclos, node, ret, funcCallReturnValueTaintSource)
-    // 链式调用补偿：fclos.rtype.definiteType 为根 receiver 而非中间返回类型，
-    // 导致标准 calleeType 匹配失败。后续应在 source-util 层为链式调用的
-    // 中间返回类型建模（如 .Query() → url.Values），替代此 checker 层补偿。
+    // 链式调用补偿：支持 AST 类型节点与字符串 definiteType（如 *http.Request / *net/http.Request）
     if (
       ret &&
       !ret.taint?.hasTraces() &&
       node?.callee?.type === 'MemberAccess' &&
       node?.callee?.object?.type === 'CallExpression' &&
-      AstUtil.prettyPrint(fclos?.rtype?.definiteType) === '*http.Request'
+      isHttpRequestDefiniteType(fclos?.rtype?.definiteType)
     ) {
       const propName = node.callee.property?.name
       if (propName === 'Get' || propName === 'FormValue' || propName === 'PostFormValue') {
@@ -104,24 +125,24 @@ class GoHttpTaintChecker extends TaintChecker {
 
   /**
    * FunctionDefinition trigger（填充 sourceScope，跨函数 source 复用）
-   * @param analyzer
-   * @param scope
-   * @param node
-   * @param state
-   * @param info
    */
   triggerAtFunctionDefinition(analyzer: any, scope: any, node: any, state: any, info: any) {
+    void analyzer
+    void scope
+    void node
+    void state
+    if (!info?.fclos) return
     CommonUtil.fillSourceScope(info.fclos, this.sourceScope)
   }
 
   /**
    * 把 net/http default source 并入 checkerRuleConfigContent.sources
-   * 与 user rule-config 中的 source 共存（不去重，gin 路径同款行为）
-   * @param analyzer
-   * @param topScope
    */
   prepareEntryPoints(analyzer: any, topScope: any) {
-    const { sources: ruleConfigSources } = this.checkerRuleConfigContent || {}
+    void analyzer
+    void topScope
+    this.checkerRuleConfigContent = this.checkerRuleConfigContent || {}
+    const { sources: ruleConfigSources } = this.checkerRuleConfigContent
 
     const {
       TaintSource: TaintSourceRules,
@@ -146,27 +167,27 @@ class GoHttpTaintChecker extends TaintChecker {
       return
     }
 
+    this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
+
     if (!_.isEmpty(TaintSource)) {
-      this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-      this.checkerRuleConfigContent.sources.TaintSource = this.checkerRuleConfigContent.sources.TaintSource || []
-      this.checkerRuleConfigContent.sources.TaintSource = Array.isArray(
-        this.checkerRuleConfigContent.sources.TaintSource
-      )
-        ? this.checkerRuleConfigContent.sources.TaintSource
-        : [this.checkerRuleConfigContent.sources.TaintSource]
-      this.checkerRuleConfigContent.sources.TaintSource.push(...TaintSource)
+      const current = this.checkerRuleConfigContent.sources.TaintSource
+      const base = Array.isArray(current) ? current : current ? [current] : []
+      this.checkerRuleConfigContent.sources.TaintSource = appendUniqueRules(base, TaintSource)
+    }
+
+    if (!_.isEmpty(FuncCallArgTaintSource)) {
+      const current = this.checkerRuleConfigContent.sources.FuncCallArgTaintSource
+      const base = Array.isArray(current) ? current : current ? [current] : []
+      this.checkerRuleConfigContent.sources.FuncCallArgTaintSource = appendUniqueRules(base, FuncCallArgTaintSource)
     }
 
     if (!_.isEmpty(FuncCallReturnValueTaintSource)) {
-      this.checkerRuleConfigContent.sources = this.checkerRuleConfigContent.sources || {}
-      this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource =
-        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource || []
-      this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource = Array.isArray(
-        this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource
+      const current = this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource
+      const base = Array.isArray(current) ? current : current ? [current] : []
+      this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource = appendUniqueRules(
+        base,
+        FuncCallReturnValueTaintSource
       )
-        ? this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource
-        : [this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource]
-      this.checkerRuleConfigContent.sources.FuncCallReturnValueTaintSource.push(...FuncCallReturnValueTaintSource)
     }
   }
 }
