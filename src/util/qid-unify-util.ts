@@ -19,21 +19,23 @@ class QidUnifyUtil {
    */
   constructor(symbolOrValue?: SymbolLike | string) {
     if (typeof symbolOrValue === 'string') {
-      // 如果传入的是字符串，直接使用
       this.symbol = undefined
       this.value = symbolOrValue
     } else {
-      // 如果传入的是 SymbolLike 对象
       this.symbol = symbolOrValue
-      this.value = symbolOrValue?.qid || ''
+      this.value = typeof symbolOrValue?.qid === 'string' ? symbolOrValue.qid : ''
     }
   }
 
   /**
-   * 统一路径形式，将开头的"/"去掉，并将每一层目录替换成".", 即 /tp/2.func ==> tp.2.func
+   * 统一路径形式，支持 POSIX / 与 Windows \ 路径，即 /tp/2.func 或 C:\tp\2.func ==> tp.2.func
    */
   removePath(): QidUnifyUtil {
-    this.value = this.value?.replace(/^\//, '').replace(/\//g, '.')
+    this.value = (this.value || '')
+      .replace(/\\/g, '/')
+      .replace(/^[A-Za-z]:\/+/, '')
+      .replace(/^\/+/, '')
+      .replace(/\/+/g, '.')
     return this
   }
 
@@ -41,18 +43,15 @@ class QidUnifyUtil {
    * python中找不到import时，会以"syslib_from."开头
    */
   removeSyslibFrom(): QidUnifyUtil {
-    if (this.value.startsWith('syslib_from.')) {
-      this.value = this.value.replace('syslib_from.', '')
-    }
+    this.value = this.value.replace(/^syslib_from\./, '').replace(/\.syslib_from\./g, '.')
     return this
   }
 
   /**
-   * js-chair框架会将agg替换成Egg.Application，将ctx替换成Egg.Context，替换回来
+   * js-chair框架会将app替换成Egg.Application，将ctx替换成Egg.Context，全局替换回来
    */
   removeChair(): QidUnifyUtil {
-    this.value = this.value.replace('Egg.Application', 'app')
-    this.value = this.value.replace('Egg.Context', 'ctx')
+    this.value = this.value.replace(/Egg\.Application/g, 'app').replace(/Egg\.Context/g, 'ctx')
     return this
   }
 
@@ -88,7 +87,6 @@ class QidUnifyUtil {
       return this
     }
 
-    // 当符号值类型为symbol时，直接返回sid
     if (this.symbol?.vtype === 'symbol') {
       this.value = this.symbol?.sid || ''
       return this
@@ -102,7 +100,6 @@ class QidUnifyUtil {
       if (curStr === `${preStr}_scope`) {
         continue
       }
-      // 移除掉多余的<block>
       if (
         curStr.startsWith('<block') ||
         curStr.startsWith('<fileblock_') ||
@@ -121,8 +118,6 @@ class QidUnifyUtil {
    * 类的实例会表示成*.<instance_xxx_xxx_..._endtag>.,去掉instance标签
    */
   removeInstance(): QidUnifyUtil {
-    // 匹配以 <instance_ 开头，以 _endtag> 结尾的字符串（中间可能包含 >，但不包含 .）
-    // 使用非贪婪匹配 [^.]*? 来匹配最短的从 <instance_ 到 _endtag> 的内容，排除 .
     this.value = this.value.replace(/<instance_[^.]*?_endtag>/g, '')
     return this
   }
@@ -144,14 +139,14 @@ class QidUnifyUtil {
   }
 
   /**
-   * 统一去掉<global>
+   * 统一去掉<global>及管理器前缀（全局替换）
    */
   removeGlobal(): QidUnifyUtil {
     this.value = this.value
-      .replace('<global>.', '')
-      .replace('packageManager.', '')
-      .replace('moduleManager.', '')
-      .replace('fileManager.', '')
+      .replace(/<global>\./g, '')
+      .replace(/packageManager\./g, '')
+      .replace(/moduleManager\./g, '')
+      .replace(/fileManager\./g, '')
     return this
   }
 
@@ -168,7 +163,6 @@ class QidUnifyUtil {
    */
   static qidUnifyForQL(symbolOrValue?: SymbolLike | string): string {
     if (typeof symbolOrValue === 'string') {
-      // 如果传入的是字符串，直接处理
       return new QidUnifyUtil(symbolOrValue)
         .removePath()
         .removeChair()
@@ -181,7 +175,7 @@ class QidUnifyUtil {
         .removeSyslibFrom()
         .get()
     }
-    let unifyID = symbolOrValue?.qid || ''
+    let unifyID = typeof symbolOrValue?.qid === 'string' ? symbolOrValue.qid : ''
     if (symbolOrValue?.vtype !== 'primitive' && symbolOrValue?.vtype !== 'uninitialized') {
       unifyID = new QidUnifyUtil(symbolOrValue)
         .removePath()
@@ -204,7 +198,6 @@ class QidUnifyUtil {
    */
   static qidUnifyByRemoveAngleAndPrefix(symbolOrValue?: SymbolLike | string): string {
     if (typeof symbolOrValue === 'string') {
-      // 如果传入的是字符串，直接处理
       return new QidUnifyUtil(symbolOrValue)
         .removeBlock()
         .removeInstance()
@@ -214,7 +207,7 @@ class QidUnifyUtil {
         .removeCloned()
         .get()
     }
-    let unifyID = symbolOrValue?.qid || ''
+    let unifyID = typeof symbolOrValue?.qid === 'string' ? symbolOrValue.qid : ''
     if (symbolOrValue?.vtype !== 'primitive' && symbolOrValue?.vtype !== 'uninitialized') {
       unifyID = new QidUnifyUtil(symbolOrValue)
         .removeBlock()
@@ -230,8 +223,6 @@ class QidUnifyUtil {
 
   /**
    * 静态方法，用于去掉字符串中的 instance 标签
-   * @param value 要处理的字符串
-   * @returns 处理后的字符串
    */
   static removeInstanceFromString(value: string): string {
     return new QidUnifyUtil(value).removeInstance().removeCopied().get()
@@ -239,7 +230,6 @@ class QidUnifyUtil {
 
   /**
    * 静态方法，去掉字符串中的圆括号及其内容
-   * @param value 要处理的字符串
    */
   static removeParenthesesFromString(value: string): string {
     return new QidUnifyUtil(value).removeParentheses().get()

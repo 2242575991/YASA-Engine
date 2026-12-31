@@ -1,5 +1,4 @@
 const is = require('is-type-of')
-const { handleException } = require('../engine/analyzer/common/exception-handler')
 
 type CaseStyle = 'lower' | 'upper' | 'camel' | ((filepath: string) => string[])
 
@@ -12,7 +11,6 @@ type CaseStyle = 'lower' | 'upper' | 'camel' | ((filepath: string) => string[])
  * @param root0.caseStyle
  */
 function getFilePathProperties(filepath: string, { caseStyle }: { caseStyle: CaseStyle }): string[] {
-  // if caseStyle is function, return the result of function
   if (typeof caseStyle === 'function') {
     const result = caseStyle(filepath)
     if (!is.array(result)) {
@@ -20,7 +18,6 @@ function getFilePathProperties(filepath: string, { caseStyle }: { caseStyle: Cas
     }
     return result
   }
-  // use default camelize
   return defaultCamelize(filepath, caseStyle)
 }
 
@@ -30,31 +27,28 @@ function getFilePathProperties(filepath: string, { caseStyle }: { caseStyle: Cas
  * @param caseStyle
  */
 function defaultCamelize(filepath: string, caseStyle: 'lower' | 'upper' | 'camel'): string[] {
-  if (typeof filepath !== 'string') {
+  if (typeof filepath !== 'string' || filepath.trim() === '') {
     return []
   }
-  const properties = filepath.substring(0, filepath.lastIndexOf('.')).split('/')
-  return properties.map((property) => {
-    // if(property.includes(".")){ // 去掉.并使其后面一个字母大写，如test.controller.ts变为testController
-    //     let parts = property.split('.');
-    //     property = parts.map((part, index) => {
-    //         if (index === 0) {
-    //             return part;
-    //         } else {
-    //             return part.charAt(0).toUpperCase() + part.slice(1);
-    //         }
-    //     }).join('');
-    // }
+  const segments = filepath
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((seg) => seg.length > 0)
+  if (segments.length === 0) {
+    return []
+  }
+  const lastSeg = segments[segments.length - 1]
+  const lastDot = lastSeg.lastIndexOf('.')
+  if (lastDot > 0) {
+    segments[segments.length - 1] = lastSeg.substring(0, lastDot)
+  }
+
+  return segments.map((rawProperty) => {
+    let property = rawProperty
     if (!/^[a-z0-9][a-z0-9._-]*$/i.test(property)) {
       throw new Error(`File path does not match naming convention: ${property} in ${filepath}`)
     }
 
-    // use default camelize, will capitalize the first letter
-    // foo_bar.js > FooBar
-    // fooBar.js  > FooBar
-    // FooBar.js  > FooBar
-    // FooBar.js  > FooBar
-    // FooBar.js  > fooBar (if lowercaseFirst is true)
     property = property.replace(/[_-][a-z]/gi, (s) => s?.substring(1).toUpperCase())
     let first = property[0]
     switch (caseStyle) {
@@ -78,7 +72,14 @@ function defaultCamelize(filepath: string, caseStyle: 'lower' | 'upper' | 'camel
  * @param packageName
  */
 function getPackageNameProperties(packageName: string): string[] {
-  return packageName.split('.')
+  if (typeof packageName !== 'string' || packageName.trim() === '') {
+    return []
+  }
+  return packageName
+    .replace(/\\/g, '/')
+    .replace(/\//g, '.')
+    .split('.')
+    .filter((part) => part.length > 0)
 }
 
 export { getFilePathProperties, getPackageNameProperties }
