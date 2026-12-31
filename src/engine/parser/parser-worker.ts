@@ -58,8 +58,27 @@ async function ensurePhpParserReady(): Promise<void> {
   phpInitialized = true
 }
 
+function normalizeWorkTime(workTime: number): number {
+  return Number.isFinite(workTime) && workTime >= 1 ? workTime : 1
+}
+
+function safeProcessSend(payload: WorkerResponse): boolean {
+  if (typeof process.send !== 'function' || process.connected === false) {
+    return false
+  }
+  try {
+    process.send(payload)
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function processParseTask(task: ParseTask): Promise<{ filepath: string; ast: any; error?: string }> {
-  if (task.config.maindirPrefix !== undefined) {
+  if (!task || typeof task !== 'object') {
+    return { filepath: '', ast: null, error: 'Invalid parse task' }
+  }
+  if (task.config?.maindirPrefix !== undefined) {
     config.maindirPrefix = task.config.maindirPrefix
   }
   try {
@@ -67,9 +86,18 @@ async function processParseTask(task: ParseTask): Promise<{ filepath: string; as
     if (task.language === 'php') {
       await ensurePhpParserReady()
     }
-    const result = parseFileCore(task.filepath, task.content, task.language, task.options, task.config)
-    deleteParent(result.ast)
-    return result
+    const result = parseFileCore(
+      task.filepath,
+      task.content,
+      task.language,
+      task.options || {},
+      task.config || { unit: '' }
+    )
+    if (result && typeof result === 'object') {
+      deleteParent(result.ast)
+      return result
+    }
+    return { filepath: task.filepath, ast: null }
   } catch (error) {
     return {
       filepath: task.filepath,
@@ -79,48 +107,57 @@ async function processParseTask(task: ParseTask): Promise<{ filepath: string; as
   }
 }
 
-// 主进程断开 IPC 时立即退出，防止子进程泄漏
-process.on('disconnect', () => process.exit(0))
+if (require.main === module) {
+  // 主进程断开 IPC 时立即退出，防止子进程泄漏
+  process.on('disconnect', () => process.exit(0))
 
-// 监听主进程消息
-process.on('message', async (message: WorkerMessage) => {
-  const messageReceiveTime = Date.now()
-  let messageSendTime = 0
-  let workStartTime = 0
-  let workEndTime = 0
+  // 监听主进程消息
+  process.on('message', async (message: WorkerMessage) => {
+    const messageReceiveTime = Date.now()
+    let messageSendTime = 0
+    let workStartTime = 0
+    let workEndTime = 0
 
-  try {
-    let result
+    try {
+      let result
 
-    if (message.type === 'parse') {
-      workStartTime = Date.now()
-      result = await processParseTask(message.task)
-      workEndTime = Date.now()
-    } else {
-      throw new Error(`Unknown message type: ${message.type}`)
+      if (message && message.type === 'parse') {
+        workStartTime = Date.now()
+        result = await processParseTask(message.task)
+        workEndTime = Date.now()
+      } else {
+        throw new Error(`Unknown message type: ${message?.type}`)
+      }
+
+      messageSendTime = Date.now()
+      const workTime = workEndTime - workStartTime
+      const messageTime = messageSendTime - messageReceiveTime
+      const validatedWorkTime = normalizeWorkTime(workTime)
+
+      safeProcessSend({
+        taskId: message.taskId,
+        success: true,
+        result,
+        workTime: validatedWorkTime,
+        messageTime,
+      } as WorkerResponse)
+    } catch (error) {
+      messageSendTime = Date.now()
+      const messageTime = messageSendTime - messageReceiveTime
+
+      safeProcessSend({
+        taskId: message?.taskId ?? -1,
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+        messageTime,
+      } as WorkerResponse)
     }
+  })
+}
 
-    messageSendTime = Date.now()
-    const workTime = workEndTime - workStartTime
-    const messageTime = messageSendTime - messageReceiveTime
-    const validatedWorkTime = workTime > 0 && workTime < 10000 ? workTime : 1
-
-    process.send!({
-      taskId: message.taskId,
-      success: true,
-      result,
-      workTime: validatedWorkTime,
-      messageTime,
-    } as WorkerResponse)
-  } catch (error) {
-    messageSendTime = Date.now()
-    const messageTime = messageSendTime - messageReceiveTime
-
-    process.send!({
-      taskId: message.taskId,
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-      messageTime,
-    } as WorkerResponse)
-  }
-})
+module.exports = {
+  deleteParent,
+  normalizeWorkTime,
+  processParseTask,
+  safeProcessSend,
+}
