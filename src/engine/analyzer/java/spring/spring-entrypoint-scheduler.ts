@@ -1,6 +1,10 @@
 import type { FunctionDefinition } from '../../../../types/uast'
 import type { DeadlinePlan, AttemptBudget } from '../../common/entrypoint/deadline-scheduler'
-import { runAllocatedAttempt, type AttemptRuntimeState, type AttemptRunResult } from '../../common/entrypoint/attempt-runner'
+import {
+  runAllocatedAttempt,
+  type AttemptRuntimeState,
+  type AttemptRunResult,
+} from '../../common/entrypoint/attempt-runner'
 
 // 调度分类只做轻量标记与裁剪，不把具体执行尝试计入预算。
 
@@ -24,20 +28,25 @@ export function buildSpringConcreteWorklist<TEntryPoint, TSymbol>(
   options: SpringEntryPointSchedulerOptions<TEntryPoint, TSymbol>
 ): SpringScheduledEntryPoint<TEntryPoint>[] {
   const worklist: SpringScheduledEntryPoint<TEntryPoint>[] = []
-  for (const entryPoint of options.entryPoints) {
+  const entryPoints = Array.isArray(options?.entryPoints) ? options.entryPoints : []
+  for (const entryPoint of entryPoints) {
     if (options.deadlinePlan && !options.deadlinePlan.canStartAnalysis()) break
     if (!options.isSupported(entryPoint)) continue
     const symbol = options.getSymbol(entryPoint)
     if (!symbol) continue
     const mark = options.mark(entryPoint)
-    if (mark.skipped) continue
+    if (mark?.skipped) continue
     if (options.deadlinePlan && !options.deadlinePlan.canStartAnalysis()) break
     if (options.canPrune(symbol)) {
       if (options.deadlinePlan && !options.deadlinePlan.canStartAnalysis()) break
       continue
     }
     if (options.deadlinePlan && !options.deadlinePlan.canStartAnalysis()) break
-    for (const overload of options.getOverloads(symbol)) worklist.push({ entryPoint, overload })
+    const overloads = options.getOverloads(symbol)
+    if (!Array.isArray(overloads)) continue
+    for (const overload of overloads) {
+      if (overload) worklist.push({ entryPoint, overload })
+    }
   }
   return worklist
 }
@@ -63,22 +72,27 @@ export function runSpringConcreteWorklist<TEntryPoint, TArgs, TState extends Att
   options: SpringConcreteAttemptOptions<TEntryPoint, TArgs, TState>
 ): AttemptRunResult[] {
   const results: AttemptRunResult[] = []
-  for (let index = 0; index < options.worklist.length; index++) {
-    const item = options.worklist[index]
+  const worklist = Array.isArray(options?.worklist) ? options.worklist : []
+  for (let index = 0; index < worklist.length; index++) {
+    const item = worklist[index]
     let args!: TArgs
-    results.push(runAllocatedAttempt({
-      plan: options.plan,
-      remainingAttempts: options.worklist.length - index,
-      configuredCapMs: options.quickCapMs,
-      state: options.state,
-      clock: options.clock,
-      prepareArgs: () => { args = options.getArgs(item); return args },
-      execute: () => options.execute(item, args, { epIndex: index + 1, epTotal: options.worklist.length }),
-      enqueueTimeout: (_overload, timeoutArgs) => options.enqueueTimeout(item, timeoutArgs),
-      overload: item.overload,
-      args,
-      entryPoint: item.entryPoint,
-    }))
+    results.push(
+      runAllocatedAttempt({
+        plan: options.plan,
+        remainingAttempts: worklist.length - index,
+        configuredCapMs: options.quickCapMs,
+        state: options.state,
+        clock: options.clock,
+        prepareArgs: () => {
+          args = options.getArgs(item)
+          return args
+        },
+        execute: () => options.execute(item, args, { epIndex: index + 1, epTotal: worklist.length }),
+        enqueueTimeout: (_overload, timeoutArgs) => options.enqueueTimeout(item, timeoutArgs),
+        overload: item.overload,
+        entryPoint: item.entryPoint,
+      })
+    )
   }
   return results
 }

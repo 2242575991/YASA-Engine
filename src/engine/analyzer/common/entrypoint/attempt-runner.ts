@@ -44,13 +44,15 @@ export function runAllocatedAttempt<TState extends AttemptRuntimeState, TOverloa
   const oldClock = options.state.entryPointClock
   const oldLatch = options.state.entryPointTimeoutLatch
   let timedOut = false
+  let attemptStarted = false
   const latch: TimeoutLatch = createTimeoutLatch()
   options.state.entryPointDeadline = budget.deadline
   options.state.entryPointClock = options.clock
   options.state.entryPointTimeoutLatch = latch
-  options.allocate?.(budget)
   try {
+    options.allocate?.(budget)
     options.onAttemptStart?.()
+    attemptStarted = true
     const setAttemptArgs = (args: TArgs): void => {
       attemptArgs = args
       if (options.attemptContext) options.attemptContext.args = args
@@ -72,13 +74,16 @@ export function runAllocatedAttempt<TState extends AttemptRuntimeState, TOverloa
         if (timeoutArgs !== undefined) options.enqueueTimeout(options.overload, timeoutArgs, options.entryPoint)
       }
     } finally {
-      options.onAttemptEnd?.()
-      if (oldDeadline === undefined) delete options.state.entryPointDeadline
-      else options.state.entryPointDeadline = oldDeadline
-      if (oldClock === undefined) delete options.state.entryPointClock
-      else options.state.entryPointClock = oldClock
-      if (oldLatch === undefined) delete options.state.entryPointTimeoutLatch
-      else options.state.entryPointTimeoutLatch = oldLatch
+      try {
+        if (attemptStarted) options.onAttemptEnd?.()
+      } finally {
+        if (oldDeadline === undefined) delete options.state.entryPointDeadline
+        else options.state.entryPointDeadline = oldDeadline
+        if (oldClock === undefined) delete options.state.entryPointClock
+        else options.state.entryPointClock = oldClock
+        if (oldLatch === undefined) delete options.state.entryPointTimeoutLatch
+        else options.state.entryPointTimeoutLatch = oldLatch
+      }
     }
   }
   return { allocated: true, timedOut }
