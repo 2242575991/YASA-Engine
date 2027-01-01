@@ -24,7 +24,7 @@ export interface PythonFrameworkCallContext {
 type UnknownRecord = Record<string, unknown>
 
 function asRecord(value: unknown): UnknownRecord | undefined {
-  return value && typeof value === 'object' ? value as UnknownRecord : undefined
+  return value && typeof value === 'object' ? (value as UnknownRecord) : undefined
 }
 
 function getStringField(value: unknown, field: string): string | undefined {
@@ -67,8 +67,18 @@ function getNodePosition(node: UnknownRecord | undefined): number {
   return typeof line === 'number' && typeof column === 'number' ? line * 1_000_000 + column : Number.MAX_SAFE_INTEGER
 }
 
+function unwrapRootStatements(root: UnknownRecord | undefined): unknown[] {
+  if (!root) return []
+  if (Array.isArray(root.body)) return root.body
+  const bodyRecord = asRecord(root.body)
+  if (bodyRecord?.type === 'ScopedStatement' && Array.isArray(bodyRecord.body)) {
+    return bodyRecord.body
+  }
+  return []
+}
+
 function getReceiverDeclaration(receiver: UnknownRecord): UnknownRecord | undefined {
-  let current = asRecord(asRecord(receiver.ast)?.node)
+  let current = asRecord(asRecord(receiver.ast)?.node) ?? asRecord(asRecord(receiver.ast)?.fdef)
   const visited = new Set<UnknownRecord>()
   while (current && !visited.has(current)) {
     visited.add(current)
@@ -81,28 +91,35 @@ function getReceiverDeclaration(receiver: UnknownRecord): UnknownRecord | undefi
 function hasNestedBinding(node: UnknownRecord | undefined, localName: string): boolean {
   const root = findRootNode(node)
   const referencePosition = getNodePosition(node)
-  const pending: Array<{ value: unknown; nested: boolean }> = Array.isArray(root?.body)
-    ? root.body.map((value) => ({ value, nested: false }))
-    : []
+  const topStatements = unwrapRootStatements(root)
+  const pending: Array<{ value: unknown; nested: boolean }> = topStatements.map((value) => ({
+    value,
+    nested: false,
+  }))
+  const visited = new Set<UnknownRecord>()
   while (pending.length > 0) {
     const entry = pending.pop()
     const candidate = asRecord(entry?.value)
-    if (!candidate) continue
+    if (!candidate || visited.has(candidate)) continue
+    visited.add(candidate)
 
-    const declaredName = candidate.type === 'VariableDeclaration'
-      ? getStringField(asRecord(candidate.id), 'name')
-      : undefined
-    const assignedName = candidate.type === 'AssignmentExpression'
-      ? getStringField(asRecord(candidate.left), 'name')
-      : undefined
+    const declaredName =
+      candidate.type === 'VariableDeclaration' ? getStringField(asRecord(candidate.id), 'name') : undefined
+    const assignedName =
+      candidate.type === 'AssignmentExpression' ? getStringField(asRecord(candidate.left), 'name') : undefined
     if (
       entry?.nested &&
       getNodePosition(candidate) < referencePosition &&
       (declaredName === localName || assignedName === localName)
-    ) return true
+    )
+      return true
     for (const [key, value] of Object.entries(candidate)) {
       if (key === 'parent' || key === 'loc' || key === '_meta') continue
-      const nested = entry?.nested || candidate.type === 'ScopedStatement' || candidate.type === 'IfStatement' || candidate.type === 'TryStatement'
+      const nested =
+        entry?.nested ||
+        candidate.type === 'ScopedStatement' ||
+        candidate.type === 'IfStatement' ||
+        candidate.type === 'TryStatement'
       if (Array.isArray(value)) {
         for (const item of value) pending.push({ value: item, nested })
       } else if (value && typeof value === 'object') {
@@ -117,9 +134,9 @@ function getImportBinding(node: unknown, localName: string): string | undefined 
   const declaration = asRecord(node)
   if (hasNestedBinding(declaration, localName)) return undefined
   const root = findRootNode(node)
-  const body = root?.body
+  const body = unwrapRootStatements(root)
   const referencePosition = getNodePosition(asRecord(node))
-  if (!Array.isArray(body) || referencePosition === Number.MAX_SAFE_INTEGER) return undefined
+  if (body.length === 0 || referencePosition === Number.MAX_SAFE_INTEGER) return undefined
 
   let binding: string | undefined
   for (const statement of body) {
@@ -137,7 +154,10 @@ function getImportBinding(node: unknown, localName: string): string | undefined 
         binding = `${fromModule}.BackgroundTasks`
       } else if (importedName === 'background' && fromModule === 'starlette') {
         binding = 'starlette.background'
-      } else if (!fromModule && (importedName === 'fastapi' || importedName === 'starlette.background' || importedName === 'starlette')) {
+      } else if (
+        !fromModule &&
+        (importedName === 'fastapi' || importedName === 'starlette.background' || importedName === 'starlette')
+      ) {
         binding = importedName
       } else {
         binding = undefined
@@ -188,19 +208,26 @@ function getMethodName(node: CallExpression, fclos: Value): string | undefined {
   return getStringField(fclos, 'sid')
 }
 
-export function dispatchPythonCallbackApiModel(context: PythonFrameworkCallContext, models?: CallbackApiModel[]): boolean {
+export function dispatchPythonCallbackApiModel(
+  context: PythonFrameworkCallContext,
+  models?: CallbackApiModel[]
+): boolean {
+  if (!context?.node || !context?.callInfo || !context?.analyzer) return false
   const methodName = getMethodName(context.node, context.fclos)
   if (!methodName) return false
 
   const receiverIdentities = getReceiverIdentities(context.callInfo.callArgs?.receiver)
   if (receiverIdentities.length === 0) return false
 
-  const callbackCall = getCallbackApiExecution({
-    language: 'python',
-    methodName,
-    receiverIdentities,
-    callInfo: context.callInfo,
-  }, models)
+  const callbackCall = getCallbackApiExecution(
+    {
+      language: 'python',
+      methodName,
+      receiverIdentities,
+      callInfo: context.callInfo,
+    },
+    models
+  )
   if (!callbackCall) return false
   return context.analyzer.executeCallbackModelCall(
     context.node,

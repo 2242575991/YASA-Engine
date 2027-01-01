@@ -23,7 +23,10 @@ export interface GoFrameworkCallContext extends GoFrameworkCallInput {
   receiver: Value | null | undefined
 }
 
-export function processGoFrameworkCall(input: GoFrameworkCallInput): Value | null {
+export function processGoFrameworkCall(input: GoFrameworkCallInput | null | undefined): Value | null {
+  if (!input || !input.node || !input.analyzer || typeof input.analyzer.processInstruction !== 'function') {
+    return null
+  }
   const { analyzer, scope, node, state } = input
   const callee = node.callee
   if (!callee || callee.type !== 'MemberAccess') return null
@@ -33,9 +36,11 @@ export function processGoFrameworkCall(input: GoFrameworkCallInput): Value | nul
     !canProcessGoContextBuiltinMethod(methodName) &&
     !canProcessGoJsonBuiltinMethod(methodName) &&
     !canProcessCobraContextMethod(methodName)
-  ) return null
+  )
+    return null
   const receiver = analyzer.processInstruction(scope, callee.object, state)
-  return handleGoFrameworkCall({ ...input, methodName, receiver })
+  const argvalues = Array.isArray(input.argvalues) ? input.argvalues : []
+  return handleGoFrameworkCall({ ...input, argvalues, methodName, receiver })
 }
 
 export function handleGoFrameworkCall(context: GoFrameworkCallContext): Value | null {
@@ -48,7 +53,9 @@ export function handleGoFrameworkCall(context: GoFrameworkCallContext): Value | 
   return processCobraContextCall(context)
 }
 
-export function getGoMemberName(property: { name?: unknown; value?: unknown; sid?: unknown } | null | undefined): string | null {
+export function getGoMemberName(
+  property: { name?: unknown; value?: unknown; sid?: unknown } | null | undefined
+): string | null {
   if (!property) return null
   if (typeof property.name === 'string') return property.name
   if (typeof property.value === 'string') return property.value
